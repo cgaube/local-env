@@ -1,5 +1,11 @@
 import { Glob } from 'bun'
-import { readFileSync } from 'fs'
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  utimesSync,
+  writeFileSync,
+} from 'fs'
 import { join, resolve } from 'path'
 import packageJson from '#package.json' with { type: 'json' }
 import { fakeFormula } from '#cli-tests/support/fake-formula.js'
@@ -421,5 +427,97 @@ describe.concurrent('local-env, telemetry', () => {
 
     expect(posthog.requests()).toEqual([])
     expect(logLines(cli)).toHaveLength(2)
+  })
+})
+
+// Another command holds the lock, as proper-lockfile leaves it: its folder,
+// refreshed `ageMs` ago, and who holds it
+const holdLock = (cli: Cli, { ageMs = 0 } = {}) => {
+  const lock = cli.home.path('command.lock')
+  mkdirSync(lock, { recursive: true })
+  const at = new Date(Date.now() - ageMs)
+  utimesSync(lock, at, at)
+  writeFileSync(
+    `${lock}.json`,
+    JSON.stringify({
+      command: 'install',
+      pid: 4242,
+      startedAt: at.toISOString(),
+    }),
+  )
+  return lock
+}
+
+describe.concurrent('local-env, one command that changes it at a time', () => {
+  test('stops when another command holds the lock', async () => {
+    await using cli = await createCli()
+    holdLock(cli)
+
+    const result = await cli.run(['stop'])
+
+    expect(result.exitCode).toBe(1)
+    expect(result.output).toContain(
+      'local-env install is running (pid 4242): wait for it to end, then try again',
+    )
+    expect(
+      cli.bin.calls('docker').some((call) => call.args.includes('down')),
+    ).toBe(false)
+    // Still the other command's
+    expect(existsSync(cli.home.path('command.lock'))).toBe(true)
+  })
+
+  test('runs a command that only reads beside it', async () => {
+    await using cli = await createCli()
+    cli.home.seedConfig({ domain: 'acme.test' })
+    holdLock(cli)
+
+    const result = await cli.run(['config', 'get', 'domain'])
+
+    expect(result.exitCode).toBe(0)
+    expect(result.output).toContain('acme.test')
+  })
+
+  test('takes over the lock of a command that was killed', async () => {
+    await using cli = await createCli()
+    holdLock(cli, { ageMs: 60_000 })
+    cli.bin.on('docker', ['compose', 'down'])
+
+    const result = await cli.run(['stop'])
+
+    expect(result.exitCode).toBe(0)
+    expect(result.output).toContain('Services stopped')
+  })
+
+  test('releases the lock once the command ends', async () => {
+    await using cli = await createCli()
+    cli.bin.on('docker', ['compose', 'down'])
+
+    expect((await cli.run(['stop'])).exitCode).toBe(0)
+
+    expect(existsSync(cli.home.path('command.lock'))).toBe(false)
+    expect(existsSync(cli.home.path('command.lock.json'))).toBe(false)
+  })
+
+  test('releases the lock when the command fails', async () => {
+    await using cli = await createCli()
+    cli.bin.on('docker', ['compose', 'down'], { exitCode: 1 })
+
+    expect((await cli.run(['stop'])).exitCode).toBe(1)
+
+    expect(existsSync(cli.home.path('command.lock'))).toBe(false)
+  })
+
+  test('the new version that update hands over to runs under its lock', async () => {
+    await using cli = await createCli()
+    holdLock(cli)
+    cli.bin.on('docker', ['compose', 'down'])
+
+    const result = await cli.run(['stop'], {
+      env: { LOCAL_ENV_COMMAND_LOCK_HELD: '1' },
+    })
+
+    expect(result.exitCode).toBe(0)
+    // Not its own to release
+    expect(existsSync(cli.home.path('command.lock'))).toBe(true)
   })
 })

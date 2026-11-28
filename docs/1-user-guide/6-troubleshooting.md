@@ -38,6 +38,15 @@ local-env attaches it to the network again when it starts.
 The services of local-env run an older version than the CLI: you updated
 local-env, but did not restart them. Run `local-env start`.
 
+## "local-env … is running: wait for it to end"
+
+Only one command that changes local-env runs at a time: another one runs, in
+another terminal or from the dashboard. Wait for it to end, then run your
+command again. `local-env status` and `local-env doctor` run at any time.
+
+If no other command runs, it was stopped by force: run your command again after
+10 seconds.
+
 ## The install of a tool fails
 
 - Read the task that failed: local-env shows its error under the tool.

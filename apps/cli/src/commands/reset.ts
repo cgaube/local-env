@@ -1,7 +1,7 @@
 import { Command } from 'commander'
 import { execa } from 'execa'
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'fs'
-import { join } from 'path'
+import { basename, join } from 'path'
 import { stopAgent } from '#cli/core/agent.js'
 import { PROXY_NETWORK } from '#cli/core/network.js'
 import { uninstallLocalCa } from '#cli/core/certificate.js'
@@ -13,6 +13,7 @@ import {
 } from '#cli/core/config.js'
 import { TELEMETRY_DIR } from '#cli/telemetry/telemetry.js'
 import { removeWildcardDns } from '#cli/core/dns.js'
+import { COMMAND_LOCK, COMMAND_LOCK_OWNER } from '#cli/core/command-lock.js'
 import { HOME_DIR, isCheckout } from '#cli/core/paths.js'
 import {
   askConfirm,
@@ -125,7 +126,11 @@ const telemetryOn = () => {
   }
 }
 
-// Everything of the home folder but volumes/telemetry. In a checkout
+const LOCK_FILES = new Set(
+  [COMMAND_LOCK, COMMAND_LOCK_OWNER].map((path) => basename(path)),
+)
+
+// Everything of the home folder but volumes/telemetry and the command lock. In a checkout
 // (LOCAL_ENV_HOME=.) only the runtime state goes, never the code.
 const homeTargets = () => {
   if (!existsSync(HOME_DIR)) return []
@@ -138,7 +143,8 @@ const homeTargets = () => {
   if (!isCheckout(HOME_DIR)) {
     return [
       ...readdirSync(HOME_DIR)
-        .filter((name) => name !== 'volumes')
+        // reset holds the command lock until it ends
+        .filter((name) => name !== 'volumes' && !LOCK_FILES.has(name))
         .map((name) => join(HOME_DIR, name)),
       ...inVolumes,
     ]

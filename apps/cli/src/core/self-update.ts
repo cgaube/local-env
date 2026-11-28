@@ -9,6 +9,7 @@ import {
   RELEASES_PAGE,
   UPGRADE_COMMAND,
 } from '#cli/core/homebrew.js'
+import { LOCK_HELD } from '#cli/core/command-lock.js'
 import { CHECKOUT_DIR } from '#cli/core/paths.js'
 import { checkLatestNow } from '#cli/core/update-check.js'
 import { ExitError } from '#cli/utils/exit.js'
@@ -80,11 +81,12 @@ export const updateSelf = async ({ dryRun }: { dryRun: boolean }) => {
     },
   )
   closeFrame(`Continuing with local-env ${latest}`)
-  // brew's link on PATH now points at the new version
+  // brew's link on PATH now points at the new version. It runs under this
+  // process's command lock, which stays held while it waits.
   const next = await execa('local-env', process.argv.slice(2), {
     stdio: 'inherit',
     reject: false,
-    env: { [UPDATED_FROM]: current },
+    env: { [UPDATED_FROM]: current, [LOCK_HELD]: '1' },
   })
   throw new ExitError(next.exitCode ?? 1, true)
 }

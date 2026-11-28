@@ -18,6 +18,7 @@ how it works, and why it works that way.
 | [Source bootstrap](source-bootstrap.md)     | Runs a source's setup roles before its logins                        |
 | [Wildcard DNS](wildcard-dns.md)             | Points every name of the domain to the Mac, with dnsmasq             |
 | [Telemetry](telemetry.md)                   | Logs what local-env does; sends the anonymous part to its maintainer |
+| [Command lock](command-lock.md)             | Runs one command that changes local-env at a time                    |
 
 ## Write a feature page
 
