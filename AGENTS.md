@@ -98,6 +98,13 @@ holds what we build:
   expiring within 30 days, wrong domain, other CA) and renews it. `start` and
   `update` call it. `src/core/dns.ts` sets up dnsmasq and `/etc/resolver`, and
   skips sudo when they are already correct.
+- One command that changes local-env runs at a time: `main.ts` lists them
+  (`LOCKED`) and takes the command lock (`src/core/command-lock.ts`,
+  proper-lockfile, `command.lock` in the home folder) once the frame is open; a
+  second one stops at once and names the first. A new command that writes state
+  goes in `LOCKED`. `update` hands its lock over to the new version
+  (`LOCAL_ENV_COMMAND_LOCK_HELD`). `docs/3-how-it-works/command-lock.md`
+  explains why.
 - Commands never call `process.exit()`: they throw with `exit(code)` or, in a
   `catch`, `fail(message, error)` (`src/utils/exit.ts`; a cancelled prompt
   throws too). `main.ts` ends every command in one place: commander's

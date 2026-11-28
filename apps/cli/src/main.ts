@@ -6,6 +6,7 @@ import { existsSync } from 'node:fs'
 import { styleText } from 'node:util'
 import packageJson from '#package.json' with { type: 'json' }
 import { commands, hiddenCommands } from '#cli/commands/index.js'
+import { releaseCommandLock, takeCommandLock } from '#cli/core/command-lock.js'
 import { CONFIG_PATH } from '#cli/core/config.js'
 import { prepareHome } from '#cli/core/home.js'
 import { UPDATE_COMMAND } from '#cli/core/homebrew.js'
@@ -27,7 +28,7 @@ import {
 import { findNewerVersion } from '#cli/core/update-check.js'
 import { brandTitle } from '#cli/utils/brand.js'
 import { isFrameClosed, logger, markIntro } from '#cli/utils/logger.js'
-import { isExitError } from '#cli/utils/exit.js'
+import { exit, isExitError } from '#cli/utils/exit.js'
 import { CANCELLED_EXIT_CODE } from '#cli/utils/prompt.js'
 
 const program = new Command()
@@ -65,6 +66,29 @@ const TITLES: Record<string, string> = {
   reset: 'Reset local-env',
   onboard: 'Welcome to local-env',
 }
+
+// The commands that change local-env: one at a time (core/command-lock.ts).
+// The others only read, and run beside them.
+const LOCKED = new Set([
+  'setup',
+  'start',
+  'stop',
+  'update',
+  'config set',
+  'sources add',
+  'sources remove',
+  'sources sync',
+  'sources links',
+  'sources bootstrap',
+  'login',
+  'logout',
+  'install',
+  'deploy',
+  'vars set',
+  'vars unset',
+  'reset',
+  'onboard',
+])
 
 // Set once the frame is open, so it is closed whichever way the command ends
 let framed = false
@@ -145,6 +169,16 @@ program.hook('preAction', async (_, command) => {
     markIntro()
     framed = true
   }
+  if (LOCKED.has(path)) {
+    const lock = await takeCommandLock(path)
+    if (!lock.held) {
+      const running = lock.owner
+        ? `local-env ${lock.owner.command} is running (pid ${lock.owner.pid})`
+        : 'Another local-env command is running'
+      logger.error(`${running}: wait for it to end, then try again`)
+      exit(1)
+    }
+  }
   if (outdated.length > 0) {
     logger.callout(
       'warn',
@@ -180,7 +214,8 @@ program.hook('preAction', async (_, command) => {
 })
 
 // The command succeeded
-program.hook('postAction', () => {
+program.hook('postAction', async () => {
+  await releaseCommandLock()
   recordRun(0)
   // Piped output (scripts, CI) gets no frame
   if (framed && !isFrameClosed()) outro('Done')
@@ -199,6 +234,7 @@ try {
   // Commands end with exit() and fail() (utils/exit.ts), which print what
   // went wrong first; anything else was not caught, and is printed here.
   if (!isExitError(error)) logger.error('Unexpected error:', error)
+  await releaseCommandLock()
   const code = isExitError(error) ? error.code : 1
   if (isExitError(error) && error.handedOver) ran = null
   recordRun(code)

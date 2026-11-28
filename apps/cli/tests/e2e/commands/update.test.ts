@@ -254,6 +254,8 @@ describe.concurrent('local-env update, of local-env itself', () => {
     const [next] = cli.bin.calls('local-env')
     expect(next?.args).toEqual(['update', '--yes'])
     expect(next?.env.LOCAL_ENV_UPDATED_FROM).toBe(packageJson.version)
+    // under this process's command lock
+    expect(next?.env.LOCAL_ENV_COMMAND_LOCK_HELD).toBe('1')
     expect(cli.bin.calls('docker')).toEqual([])
   })
 
