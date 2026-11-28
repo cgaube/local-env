@@ -5,7 +5,7 @@
 import { readdirSync, readFileSync } from 'fs'
 import { join, relative } from 'path'
 import { defineConfig } from 'vitepress'
-import { buildSidebar, pagePath, stripOrder } from './sidebar'
+import { buildSidebar, pagePath, stripOrder } from './sidebar.js'
 
 const DOCS = join(import.meta.dirname, '..')
 const REPO = 'https://github.com/cgaube/local-env'
@@ -83,6 +83,8 @@ export default defineConfig({
     sidebar: buildSidebar(files),
     search: { provider: 'local' },
     outline: 'deep',
+    // Callouts colored by severity: WARNING orange, CAUTION yellow
+    gradedContainers: true,
     socialLinks: [{ icon: 'github', link: REPO }],
     // :path is the file in docs/, numbers included
     editLink: {
