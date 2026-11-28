@@ -1,4 +1,5 @@
 import { Command } from 'commander'
+import { LocalEnvCommand } from '#cli/utils/command.js'
 import { existsSync, readFileSync } from 'fs'
 import { styleText } from 'node:util'
 import {
@@ -32,7 +33,10 @@ const readStoredKeys = () => {
   }
 }
 
-const getCommand = new Command('get')
+const getCommand = new LocalEnvCommand('get', {
+  title: 'Settings',
+  changesState: false,
+})
   .description('Show the settings, or one of them')
   .argument('[key]', `One of: ${KEYS}`)
   .action((key?: string) => {
@@ -63,7 +67,10 @@ const getCommand = new Command('get')
     }
   })
 
-const setCommand = new Command('set')
+const setCommand = new LocalEnvCommand('set', {
+  title: 'Change a setting',
+  changesState: true,
+})
   .description('Change a setting and apply it (certificate, DNS, proxy)')
   .argument('<key>', `One of: ${KEYS}`)
   .argument('<value>')

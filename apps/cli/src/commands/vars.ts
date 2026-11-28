@@ -1,4 +1,5 @@
 import { Command } from 'commander'
+import { LocalEnvCommand } from '#cli/utils/command.js'
 import { styleText } from 'node:util'
 import { inputText, type WantedInput } from '#services/dashboard/role-graph.js'
 import { readVariables, writeVariables } from '#services/dashboard/tools.js'
@@ -32,7 +33,7 @@ import { fail } from '#cli/utils/exit.js'
 const valueText = (value: unknown) =>
   typeof value === 'string' ? value : JSON.stringify(value)
 
-const listCommand = new Command('list')
+const listCommand = new LocalEnvCommand('list', { changesState: false })
   .description('List the variables of your tools and their values')
   .action(() => {
     const catalog = listCatalog()
@@ -167,7 +168,7 @@ const settableInput = (
   return { input, used: used !== undefined }
 }
 
-const setCommand = new Command('set')
+const setCommand = new LocalEnvCommand('set', { changesState: true })
   .description(
     'Save the value of a variable of your tools: without a value, asks for it; without a name, asks which ones',
   )
@@ -228,7 +229,7 @@ const setCommand = new Command('set')
     }
   })
 
-const unsetCommand = new Command('unset')
+const unsetCommand = new LocalEnvCommand('unset', { changesState: true })
   .description('Remove the value of a variable: its role uses its default')
   .argument('<name>', 'The variable')
   .action((name: string) => {

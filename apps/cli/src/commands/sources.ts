@@ -1,4 +1,5 @@
 import { Command } from 'commander'
+import { LocalEnvCommand } from '#cli/utils/command.js'
 import { homedir } from 'os'
 import { provisionProviders } from '#cli/providers/index.js'
 import { refreshDockhand } from '#cli/providers/docker/index.js'
@@ -45,7 +46,10 @@ const withErrors =
     }
   }
 
-const addCommand = new Command('add')
+const addCommand = new LocalEnvCommand('add', {
+  title: 'Add a source',
+  changesState: true,
+})
   .description('Clone a git repo of docker templates and ansible roles')
   .argument('<repo>', 'Git URL or path of a local git repo')
   .action(
@@ -62,32 +66,40 @@ const addCommand = new Command('add')
     }),
   )
 
-const listCommand = new Command('list').description('List sources').action(
-  withErrors(async () => {
-    const names = listSources()
-    if (names.length === 0) {
-      logger.info('No sources. Add one with: local-env sources add <repo>')
-      return
-    }
-    // Only asks Dockhand when a source needs a login
-    const registries =
-      sourcesNeedingLogin().length > 0
-        ? await getRegistries().catch(() => undefined)
-        : []
-    const status = createStatusCache()
-    // A group per source, like the other commands' output
-    for (const name of names) {
-      const url = await getSourceUrl(name).catch(() => 'no remote')
-      const logins = await sourceLoginLines(name, registries, status)
-      logger.group(describeSource(name))
-      logger.info(url.replace(homedir(), '~'))
-      logger.log(summarizeSourceContent(readSourceContent(name)))
-      if (logins.length > 0) logger.log(logins.join('\n'))
-    }
-  }),
-)
+const listCommand = new LocalEnvCommand('list', {
+  title: 'Sources',
+  changesState: false,
+})
+  .description('List sources')
+  .action(
+    withErrors(async () => {
+      const names = listSources()
+      if (names.length === 0) {
+        logger.info('No sources. Add one with: local-env sources add <repo>')
+        return
+      }
+      // Only asks Dockhand when a source needs a login
+      const registries =
+        sourcesNeedingLogin().length > 0
+          ? await getRegistries().catch(() => undefined)
+          : []
+      const status = createStatusCache()
+      // A group per source, like the other commands' output
+      for (const name of names) {
+        const url = await getSourceUrl(name).catch(() => 'no remote')
+        const logins = await sourceLoginLines(name, registries, status)
+        logger.group(describeSource(name))
+        logger.info(url.replace(homedir(), '~'))
+        logger.log(summarizeSourceContent(readSourceContent(name)))
+        if (logins.length > 0) logger.log(logins.join('\n'))
+      }
+    }),
+  )
 
-const removeCommand = new Command('remove')
+const removeCommand = new LocalEnvCommand('remove', {
+  title: 'Remove a source',
+  changesState: true,
+})
   .description('Delete a source and unregister it')
   .argument(
     '[name]',
@@ -122,7 +134,10 @@ const removeCommand = new Command('remove')
     }),
   )
 
-const syncCommand = new Command('sync')
+const syncCommand = new LocalEnvCommand('sync', {
+  title: 'Sync stacks with their templates',
+  changesState: true,
+})
   .description(
     'Pull the sources, compare deployed stacks with their template, apply changes and rebuild on approval',
   )
@@ -182,7 +197,7 @@ const syncCommand = new Command('sync')
     ),
   )
 
-const linksCommand = new Command('links')
+const linksCommand = new LocalEnvCommand('links', { changesState: true })
   .description('List the stacks deployed from a template, and their template')
   .option(
     '--forget <stack>',
@@ -204,7 +219,9 @@ const linksCommand = new Command('links')
     }),
   )
 
-const bootstrapCommand = new Command('bootstrap')
+const bootstrapCommand = new LocalEnvCommand('bootstrap', {
+  changesState: true,
+})
   .description(
     'Run the bootstrap of the sources: the roles of their manifest that make this Mac ready for their logins',
   )

@@ -1,4 +1,4 @@
-import { Command } from 'commander'
+import { LocalEnvCommand } from '#cli/utils/command.js'
 import { existsSync } from 'fs'
 import { CONFIG_PATH, readConfig } from '#cli/core/config.js'
 import { runStart } from '#cli/core/start.js'
@@ -20,7 +20,12 @@ import { fail } from '#cli/utils/exit.js'
 // --help: the everyday commands are start, update and install. Safe to run
 // again: each step skips what is done, so a fix (Docker started, git login)
 // goes on from where it stopped.
-export const onboardCommand = new Command('onboard')
+export const onboardCommand = new LocalEnvCommand('onboard', {
+  title: 'Welcome to local-env',
+  changesState: true,
+  recreatesServices: true,
+  hidden: true,
+})
   .description(
     "Set up local-env with your team's source, then install a profile",
   )

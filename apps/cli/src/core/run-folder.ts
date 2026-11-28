@@ -8,7 +8,11 @@ import {
 } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
-import { cancelFrame, isFrameClosed } from '#cli/utils/logger.js'
+import {
+  exitOnSignal,
+  type Signal,
+  SIGNAL_EXIT_CODES,
+} from '#cli/utils/exit.js'
 
 // A folder only you can read (mkdtemp makes it 0700), for the files of one
 // Ansible run: its playbook, the links to the collections, a Galaxy
@@ -20,26 +24,10 @@ import { cancelFrame, isFrameClosed } from '#cli/utils/logger.js'
 const PREFIX = 'local-env-install-'
 const OWNER_FILE = 'pid'
 
-// The exit code of a process that a signal stopped: 128 + the signal
-export const SIGNAL_EXIT_CODES = {
-  SIGINT: 130,
-  SIGTERM: 143,
-  SIGHUP: 129,
-} as const
-export type Signal = keyof typeof SIGNAL_EXIT_CODES
-
 // Run folders that are open: on a signal, theirs clean up and exit, and
 // main.ts's own handler steps aside
 let open = 0
 export const runFolderOpen = () => open > 0
-
-// How a signal ends a command, here and in main.ts: the output closes with
-// "Cancelled", and the exit code says which signal, which telemetry records
-// as cancelled. A signal handler is the one place that exits by itself.
-export const exitOnSignal = (signal: Signal): never => {
-  if (!isFrameClosed()) cancelFrame('Cancelled')
-  process.exit(SIGNAL_EXIT_CODES[signal])
-}
 
 const isRunning = (pid: number) => {
   try {

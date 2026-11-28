@@ -1,4 +1,4 @@
-import { Command } from 'commander'
+import { LocalEnvCommand } from '#cli/utils/command.js'
 import { existsSync } from 'fs'
 import { ANSIBLE_CORE_VERSION, ensureAnsible } from '#cli/core/ansible.js'
 import { installLocalCa } from '#cli/core/certificate.js'
@@ -112,7 +112,10 @@ export const runSetup = async ({ yes, values = {} }: SetupOptions) => {
   }
 }
 
-export const setupCommand = new Command('setup')
+export const setupCommand = new LocalEnvCommand('setup', {
+  title: 'Set up DNS and HTTPS',
+  changesState: true,
+})
   .description('Set up or review the domain, HTTPS certificate and DNS')
   .option('-d, --domain <domain>', 'Domain for local services (dev.test)')
   .option('-y, --yes', 'Accept the current values and defaults', false)

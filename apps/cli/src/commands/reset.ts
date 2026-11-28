@@ -1,4 +1,4 @@
-import { Command } from 'commander'
+import { LocalEnvCommand } from '#cli/utils/command.js'
 import { execa } from 'execa'
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'fs'
 import { basename, join } from 'path'
@@ -205,7 +205,10 @@ const showPlan = (plan: {
   if (!plan.telemetry) logger.info('Telemetry stays off')
 }
 
-export const resetCommand = new Command('reset')
+export const resetCommand = new LocalEnvCommand('reset', {
+  title: 'Reset local-env',
+  changesState: true,
+})
   .description(
     'Remove everything local-env created, to uninstall or start over',
   )

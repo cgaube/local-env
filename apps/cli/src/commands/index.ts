@@ -1,3 +1,4 @@
+import type { Command } from 'commander'
 import { agentCommand } from '#cli/commands/agent.js'
 import { configCommand } from '#cli/commands/config.js'
 import { deployCommand } from '#cli/commands/deploy.js'
@@ -17,7 +18,7 @@ import { uiCommand } from '#cli/commands/ui.js'
 import { updateCommand } from '#cli/commands/update.js'
 import { varsCommand } from '#cli/commands/vars.js'
 
-export const commands = [
+export const commands: Command[] = [
   setupCommand,
   startCommand,
   stopCommand,
@@ -38,12 +39,3 @@ export const commands = [
   onboardCommand,
   telemetryFlushCommand,
 ]
-
-// Not in --help: for working on local-env, run once by a company's
-// onboarding script, or in the background
-export const hiddenCommands = new Set([
-  uiCommand,
-  agentCommand,
-  onboardCommand,
-  telemetryFlushCommand,
-])

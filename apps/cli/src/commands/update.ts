@@ -1,4 +1,4 @@
-import { Command } from 'commander'
+import { LocalEnvCommand } from '#cli/utils/command.js'
 import { providers, provisionProviders } from '#cli/providers/index.js'
 import { ensureCertificate } from '#cli/core/certificate.js'
 import { readConfig } from '#cli/core/config.js'
@@ -67,7 +67,11 @@ const updateAnsible = async ({ dryRun }: { dryRun: boolean }) => {
   }
 }
 
-export const updateCommand = new Command('update')
+export const updateCommand = new LocalEnvCommand('update', {
+  title: 'Update everything',
+  changesState: true,
+  recreatesServices: true,
+})
   .description(
     'Update everything: local-env, core services, sources and what was installed from them',
   )

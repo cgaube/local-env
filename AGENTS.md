@@ -65,55 +65,59 @@ holds what we build:
   `volumes/telemetry/otlp/<UTC date>.jsonl` (OTLP JSON lines, built by hand in
   `otlp.ts`; 14 days kept): `main.ts` records a `command` span, with an
   `exception` event from the last `logger.error`, scrubbed, once the command
-  ends (commander's `postAction` hook, or the `catch` around `parseAsync()`).
-  Each line says whether the maintainer may get it
-  (`local_env.telemetry.shared`: the `telemetry` setting, on by default,
-  `LOCAL_ENV_DISABLE_TELEMETRY`, `DO_NOT_TRACK` and `CI`, both when a command
-  starts and when it ends; `reset` keeps `volumes/telemetry/`). A destination is
-  an adapter (`destinations/types.ts`, listed in `destinations/index.ts`) that
-  reads the log from its cursor (`volumes/telemetry/cursors.json`); the only one
-  is `otlp.ts` (OTLP/HTTP JSON), for both: the maintainer's PostHog project,
-  built in (its `/i/v1/traces`; only the shared records, `anonymize` on:
-  `anonymize.ts` drops `local_env.private.*` and takes the names of sources,
-  logins, hosts and AWS accounts out of error messages), and the company's, set
-  up only by OpenTelemetry's standard variables (`OTEL_EXPORTER_OTLP_ENDPOINT`,
-  `_HEADERS`, `OTEL_RESOURCE_ATTRIBUTES`;
-  `LOCAL_ENV_OTEL_EXPORTER_OTLP_ENDPOINT` and `_HEADERS` win over them;
-  `OTEL_SDK_DISABLED` sends nothing at all): every record, whatever the setting,
-  as OTLP/HTTP JSON, in place of the maintainer's (a `company-endpoint` block:
-  its lines are not shared); `doctor` and `config set telemetry` show it. A
-  company may also collect the file with its own collector. A detached
-  `local-env telemetry-flush` (hidden) runs them once a command ends, so it
-  never waits, one at a time (`flush.lock`, proper-lockfile); what failed goes
-  with the next one (no timer). Turning it off moves the maintainer's cursor to
-  the end. local-env gives the environment (a checkout is `development`), never
-  a config file. The tests get `DO_NOT_TRACK=1`; `tests/support/fake-otlp.ts` is
-  an OTLP receiver: its `env` is a company's endpoint, its `maintainerEnv`
-  points PostHog at it (`LOCAL_ENV_POSTHOG_URL`). Only the CLI changes the
-  setting: the dashboard has no switch for it, so nobody thinks about it again.
-  The dashboard records no signals of its own yet. A source never configures
-  telemetry. `docs/3-how-it-works/telemetry.md` gives the format, explains why,
-  and what is not built yet.
+  ends (`endCommand`, after `parseAsync()`). Each line says whether the
+  maintainer may get it (`local_env.telemetry.shared`: the `telemetry` setting,
+  on by default, `LOCAL_ENV_DISABLE_TELEMETRY`, `DO_NOT_TRACK` and `CI`, both
+  when a command starts and when it ends; `reset` keeps `volumes/telemetry/`). A
+  destination is an adapter (`destinations/types.ts`, listed in
+  `destinations/index.ts`) that reads the log from its cursor
+  (`volumes/telemetry/cursors.json`); the only one is `otlp.ts` (OTLP/HTTP
+  JSON), for both: the maintainer's PostHog project, built in (its
+  `/i/v1/traces`; only the shared records, `anonymize` on: `anonymize.ts` drops
+  `local_env.private.*` and takes the names of sources, logins, hosts and AWS
+  accounts out of error messages), and the company's, set up only by
+  OpenTelemetry's standard variables (`OTEL_EXPORTER_OTLP_ENDPOINT`, `_HEADERS`,
+  `OTEL_RESOURCE_ATTRIBUTES`; `LOCAL_ENV_OTEL_EXPORTER_OTLP_ENDPOINT` and
+  `_HEADERS` win over them; `OTEL_SDK_DISABLED` sends nothing at all): every
+  record, whatever the setting, as OTLP/HTTP JSON, in place of the maintainer's
+  (a `company-endpoint` block: its lines are not shared); `doctor` and
+  `config set telemetry` show it. A company may also collect the file with its
+  own collector. A detached `local-env telemetry-flush` (hidden) runs them once
+  a command ends, so it never waits, one at a time (`flush.lock`,
+  proper-lockfile); what failed goes with the next one (no timer). Turning it
+  off moves the maintainer's cursor to the end. local-env gives the environment
+  (a checkout is `development`), never a config file. The tests get
+  `DO_NOT_TRACK=1`; `tests/support/fake-otlp.ts` is an OTLP receiver: its `env`
+  is a company's endpoint, its `maintainerEnv` points PostHog at it
+  (`LOCAL_ENV_POSTHOG_URL`). Only the CLI changes the setting: the dashboard has
+  no switch for it, so nobody thinks about it again. The dashboard records no
+  signals of its own yet. A source never configures telemetry.
+  `docs/3-how-it-works/telemetry.md` gives the format, explains why, and what is
+  not built yet.
 - `src/core/certificate.ts` checks the mkcert certificate (missing, expired,
   expiring within 30 days, wrong domain, other CA) and renews it. `start` and
   `update` call it. `src/core/dns.ts` sets up dnsmasq and `/etc/resolver`, and
   skips sudo when they are already correct.
-- One command that changes local-env runs at a time: `main.ts` lists them
-  (`LOCKED`) and takes the command lock (`src/core/command-lock.ts`,
-  proper-lockfile, `command.lock` in the home folder) once the frame is open; a
-  second one stops at once and names the first. A new command that writes state
-  goes in `LOCKED`. `update` hands its lock over to the new version
-  (`LOCAL_ENV_COMMAND_LOCK_HELD`). `docs/3-how-it-works/command-lock.md`
+- Each command that runs something is a `LocalEnvCommand`
+  (`src/utils/command.ts`), not a plain commander `Command`: its info, beside
+  it, tells `main.ts` its title, whether it changes local-env (`changesState`,
+  required), runs in the background, is hidden from `--help`, or recreates the
+  core services. A test checks every one is (`tests/e2e/commands.test.ts`).
+- One command that changes local-env runs at a time: `main.ts` takes the command
+  lock (`src/core/command-lock.ts`, proper-lockfile, `command.lock` in the home
+  folder) for each `changesState` command once the frame is open; a second one
+  stops at once and names the first. `update` hands its lock over to the new
+  version (`LOCAL_ENV_COMMAND_LOCK_HELD`). `docs/3-how-it-works/command-lock.md`
   explains why.
 - Commands never call `process.exit()`: they throw with `exit(code)` or, in a
   `catch`, `fail(message, error)` (`src/utils/exit.ts`; a cancelled prompt
-  throws too). `main.ts` ends every command in one place: commander's
-  `postAction` hook on success, the `catch` around `parseAsync()` otherwise. A
-  `catch` that wraps a question rethrows an `ExitError` (`isExitError`). Only a
-  signal handler and the agent exit by themselves: `main.ts`'s, while a command
-  runs, closes the frame with "Cancelled" and exits with 128 + the signal, which
-  telemetry records as cancelled; `run-folder.ts`'s cleans up first, and
-  `main.ts`'s steps aside.
+  throws too). `main.ts` ends every command in one place, `endCommand`, after
+  `parseAsync()` resolves or rejects: the lock, telemetry, the frame. A `catch`
+  that wraps a question rethrows an `ExitError` (`isExitError`). Only a signal
+  handler and the agent exit by themselves: `main.ts`'s, while a command runs,
+  closes the frame with "Cancelled" and exits with 128 + the signal, which
+  telemetry records as cancelled (`exitOnSignal`, `src/utils/exit.ts`);
+  `run-folder.ts`'s cleans up first, and `main.ts`'s steps aside.
 - `src/utils/` holds shared helpers: logger, exec, brew, dnsmasq, prompts.
   `logger.callout(level, text)` (`callout.ts`: info, success, warn, error) is
   for what must not be missed; `logger.box` for summaries. `local-env ui`,
