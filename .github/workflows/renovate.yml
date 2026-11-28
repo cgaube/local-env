@@ -12,7 +12,7 @@ name: Renovate
 
 on:
   schedule:
-    # Inside the monthly window of the config: before 4am UTC on the 1st
+    # GitHub often starts it hours late: the config's window is the whole 1st
     - cron: '0 1 * * *'
   workflow_dispatch:
   # A ticked box edits the issue or the pull request's description

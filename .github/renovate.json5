@@ -8,9 +8,10 @@
     'config:recommended',
     // Every update in a single pull request, majors included
     'group:all',
-    // On the first day of the month, before 4am UTC: the workflow runs at 1am
-    'schedule:monthly',
   ],
+  // Any time on the 1st of the month (UTC). Not schedule:monthly (before 4am):
+  // GitHub starts the daily run hours late, at 7 to 10am on most days.
+  schedule: ['* * 1 * *'],
   // sourcery-review: Sourcery reviews only the pull requests with this label
   labels: ['dependencies', 'sourcery-review'],
   // package.json ranges follow the latest versions
