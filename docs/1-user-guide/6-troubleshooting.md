@@ -60,4 +60,6 @@ local-env reset
 
 It removes everything that local-env created: its services, its data and its DNS
 setup. It asks before it removes the certificate authority of mkcert, which
-other projects can use. Then run `local-env setup`.
+other projects can use. It keeps the telemetry log and install id
+(`~/.local-env/volumes/telemetry`): delete that folder by hand to remove them.
+Then run `local-env setup`.

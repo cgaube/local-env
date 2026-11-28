@@ -77,7 +77,15 @@ describe.concurrent('local-env reset', () => {
     expect(commands(cli)).not.toContain(
       'compose -p shop down --volumes --remove-orphans --rmi local',
     )
-    expect(cli.home.exists('')).toBe(false)
+    // Only the telemetry log and the install id stay
+    expect(cli.home.list('')).toEqual(['volumes'])
+    expect(cli.home.list('volumes')).toEqual(['telemetry'])
+    expect(result.output).toContain('The telemetry log and install id')
+    // The reset itself is in the log
+    const [log] = cli.home.list('volumes/telemetry/otlp')
+    expect(cli.home.read(`volumes/telemetry/otlp/${log}`)).toContain(
+      '{"key":"local_env.command","value":{"stringValue":"reset"}}',
+    )
     // --yes keeps the mkcert CA
     expect(cli.bin.calls('mkcert')).toEqual([])
   })
@@ -94,7 +102,44 @@ describe.concurrent('local-env reset', () => {
     expect(result.output).toContain(
       'Docker is not running: containers and images are skipped',
     )
-    expect(cli.home.exists('')).toBe(false)
+    expect(cli.home.list('')).toEqual(['volumes'])
+  })
+
+  test('keeps telemetry off after a reset when it was off', async () => {
+    await using cli = await createCli()
+    cli.home.seedConfig({ telemetry: false })
+    machineReady(cli)
+    dockerStopped(cli.bin)
+    // The notice was shown before
+    cli.home.write('volumes/telemetry/notice-shown', 'yes')
+
+    const result = await cli.run(['reset', '--yes'])
+    expect(result.exitCode).toBe(0)
+    expect(result.output).toContain('Telemetry stays off')
+    expect(cli.home.exists('config.json')).toBe(false)
+
+    // The next command takes the default, which stays off
+    const after = await cli.run(['config', 'get', 'telemetry'], {
+      env: { DO_NOT_TRACK: '' },
+    })
+    expect(after.output).toContain('false')
+    expect(after.output).not.toContain('local-env sends anonymous usage')
+  })
+
+  test('shows the telemetry notice again after a reset when it is on', async () => {
+    await using cli = await createCli()
+    cli.home.seedConfig({ telemetry: true })
+    machineReady(cli)
+    dockerStopped(cli.bin)
+    cli.home.write('volumes/telemetry/notice-shown', 'yes')
+
+    await cli.run(['reset', '--yes'])
+    const after = await cli.run(['config', 'get', 'telemetry'], {
+      env: { DO_NOT_TRACK: '' },
+    })
+
+    expect(after.output).toContain('true')
+    expect(after.output).toContain('local-env sends anonymous usage')
   })
 
   test.skipIf(!IS_MAC)('stops dnsmasq, which runs as the user', async () => {

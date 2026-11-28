@@ -241,6 +241,7 @@ describe.concurrent('local-env start', () => {
         { ask: 'Run setup now?', answer: true },
         { ask: 'Domain for local services', answer: TEST_DOMAIN },
         { ask: 'Port for template builds', answer: '47080' },
+        { ask: 'Send anonymous usage and errors', answer: true },
       ],
     })
 
@@ -248,6 +249,7 @@ describe.concurrent('local-env start', () => {
     expect(cli.home.readJson('config.json')).toEqual({
       domain: TEST_DOMAIN,
       buildPort: 47080,
+      telemetry: true,
     })
     expect(result.output).toContain('local-env is running')
   })

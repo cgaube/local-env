@@ -22,6 +22,15 @@ export type AskedQuestion = {
 
 export const CANCELLED_EXIT_CODE = 130
 
+// Like the real prompts: a cancel ends the command through main.ts
+// (src/utils/exit.ts knows it by its name and code)
+class ExitError extends Error {
+  constructor(readonly code: number) {
+    super(`Exited with code ${code}`)
+    this.name = 'ExitError'
+  }
+}
+
 const dir = process.env.FAKE_PROMPTS_DIR ?? ''
 const answersFile = join(dir, 'answers.json')
 const logFile = join(dir, 'questions.jsonl')
@@ -51,7 +60,7 @@ const next = (message: string) => {
   appendFileSync(logFile, `${JSON.stringify(question)}\n`)
   if ('cancel' in expected) {
     console.log('Cancelled')
-    process.exit(CANCELLED_EXIT_CODE)
+    throw new ExitError(CANCELLED_EXIT_CODE)
   }
   return expected.answer
 }

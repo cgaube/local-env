@@ -11,9 +11,11 @@ import { describeInstalled, runInstall } from '#cli/commands/install.js'
 import { logInToEveryLogin } from '#cli/commands/login.js'
 import { checkAddedSource } from '#cli/commands/sources.js'
 import { ensureBootstraps } from '#cli/core/bootstrap.js'
+import { fail } from '#cli/utils/exit.js'
 
 // A new employee's first run, from their company's onboarding script: setup
-// with the defaults, the team's source, start, the source's bootstrap, its
+// with the defaults, but telemetry off on a new Mac (a company rarely wants
+// its Macs to report to local-env's maintainer), the team's source, start, the source's bootstrap, its
 // logins, then the profile (docs/3-how-it-works/source-bootstrap.md). Hidden from
 // --help: the everyday commands are start, update and install. Safe to run
 // again: each step skips what is done, so a fix (Docker started, git login)
@@ -34,13 +36,17 @@ export const onboardCommand = new Command('onboard')
   .action(
     async (source: string, options: { profile?: string; domain?: string }) => {
       try {
-        // The domain of a Mac set up before stays: the employee may have
-        // changed it
         const configured = existsSync(CONFIG_PATH)
+        // A Mac set up before keeps its domain and its telemetry setting:
+        // the employee may have changed them
         await runSetup({
           yes: true,
-          values:
-            options.domain && !configured ? { domain: options.domain } : {},
+          values: configured
+            ? {}
+            : {
+                ...(options.domain ? { domain: options.domain } : {}),
+                telemetry: false,
+              },
         })
         const { domain } = readConfig()
         if (options.domain && configured && options.domain !== domain) {
@@ -69,8 +75,7 @@ export const onboardCommand = new Command('onboard')
           )
         }
       } catch (error) {
-        logger.error('Onboarding failed:', error)
-        process.exit(1)
+        fail('Onboarding failed:', error)
       }
 
       const installed = await runInstall(options.profile, {

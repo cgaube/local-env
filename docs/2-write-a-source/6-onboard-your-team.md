@@ -86,13 +86,40 @@ to fix, and the next run goes on from there. At the end, the employee opens a
 new terminal: the one that ran the script does not find `brew` and `local-env`
 when the script installed them.
 
-## Why `bash -c "$(curl …)"`
+## See how your team uses local-env
 
-With `curl … | bash`, the script comes on the standard input, where the
-questions would read their answers. The script works both ways: then the
-commands that ask questions read the terminal's own device (`/dev/ttys003`, not
-`/dev/tty`, which macOS can't watch with kqueue). But `bash -c "$(curl …)"`
-downloads the whole script before it runs, as the Homebrew installer does.
+`local-env onboard` turns off what goes to the maintainer of local-env on a new
+Mac: your team's Macs send it nothing. An employee can turn it on again with
+`local-env config set telemetry true`.
 
-The script is in functions that its last line runs, so a download cut in the
-middle runs nothing.
+local-env records each command it runs (which command, how long, how it ended,
+and the error when it failed) in OpenTelemetry's format. To get them in your own
+observability tool (an OpenTelemetry Collector, Datadog, Honeycomb, Grafana…),
+set OpenTelemetry's standard variables on your team's Macs, with your Mac
+management tool or in the shell profile your onboarding sets up:
+
+```sh
+export OTEL_EXPORTER_OTLP_ENDPOINT=https://otel.example.com
+export OTEL_EXPORTER_OTLP_HEADERS=api-key=xxxx
+export OTEL_RESOURCE_ATTRIBUTES="team=platform,user.name=$USER"
+```
+
+Every command then sends its span there, whatever the employee's telemetry
+setting, which is only about the maintainer of local-env, and nothing goes to
+the maintainer. `local-env doctor` shows where it goes. To send nothing at all,
+set `OTEL_SDK_DISABLED=true`. To send local-env somewhere else than your other
+tools, use `LOCAL_ENV_OTEL_EXPORTER_OTLP_ENDPOINT` and
+`LOCAL_ENV_OTEL_EXPORTER_OTLP_HEADERS` instead: they win over the standard
+variables. [Telemetry](../3-how-it-works/telemetry.md#for-a-company) lists the
+variables, the attributes, and how to collect the log file instead.
+[Team dashboards](8-team-dashboards.md) gives a ready-made Grafana dashboard.
+
+## Why `bash -c "$(curl …)"`, not `curl … | bash`
+
+The command downloads the script, then runs it, like the Homebrew installer.
+With `curl … | bash`, bash reads the script from the pipe, and the script's
+questions would read their answers from that pipe instead of the keyboard. The
+script handles this case too, so both commands work.
+
+If the download stops halfway, the script does nothing: it only starts at its
+very last line.

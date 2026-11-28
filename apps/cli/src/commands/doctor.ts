@@ -44,6 +44,9 @@ import {
   logger,
   testDnsmasqConfig,
 } from '#cli/utils/index.js'
+import { exit, fail } from '#cli/utils/exit.js'
+import { noteFindings } from '#cli/utils/last-error.js'
+import { describeTelemetry } from '#cli/telemetry/telemetry.js'
 
 type CheckLevel = 'pass' | 'warn' | 'fail'
 
@@ -51,6 +54,11 @@ interface CheckResult {
   level: CheckLevel
   message: string
 }
+
+// Where the telemetry goes: always a pass, said so nobody has to guess
+const checkTelemetry = (): CheckResult[] => [
+  { level: 'pass', message: describeTelemetry() },
+]
 
 // HEAD of the clone and of its remote; a different remote HEAD means new
 // commits that `local-env update` would pull
@@ -474,9 +482,14 @@ export const doctorCommand = new Command('doctor')
   .option('-H, --host <host>', 'Host to probe over DNS/HTTPS checks')
   .option('--https', 'Run HTTPS probe (use with --host)')
   .action(async (options) => {
-    const failures: CheckResult[] = []
+    const failures: (CheckResult & { group: string })[] = []
     const warnings: CheckResult[] = []
     let totalChecks = 0
+    let group = ''
+    const startGroup = (name: string) => {
+      group = name
+      logger.group(name)
+    }
 
     const addResult = (result: CheckResult) => {
       totalChecks += 1
@@ -491,7 +504,7 @@ export const doctorCommand = new Command('doctor')
         return
       }
 
-      failures.push(result)
+      failures.push({ ...result, group })
       logger.error(result.message)
     }
 
@@ -501,29 +514,18 @@ export const doctorCommand = new Command('doctor')
         logger.error(
           `Invalid domain "${rootDomain}". Expected a domain like "dev.test".`,
         )
-        process.exit(1)
+        exit()
       }
 
       const host = options.host ?? `doctor.${rootDomain}`
 
+      // First: what leaves this Mac, whatever else is wrong (telemetry/)
+      startGroup('Telemetry')
+      for (const result of checkTelemetry()) addResult(result)
+
+      // The Mac, as setup made it: names, HTTPS, the proxy, Ansible
+      startGroup('DNS')
       logger.info(`Domain ${rootDomain}, probe host ${host}`)
-
-      logger.group('Certificates')
-      const certificate = await checkCertificate(rootDomain)
-      addResult({
-        level:
-          certificate.state === 'valid'
-            ? 'pass'
-            : certificate.state === 'expiring'
-              ? 'warn'
-              : 'fail',
-        message:
-          certificate.state === 'valid' || certificate.state === 'expiring'
-            ? describeCertificate(rootDomain, certificate)
-            : `${describeCertificate(rootDomain, certificate)}. Run \`local-env start\` or \`local-env setup\` to create it.`,
-      })
-
-      logger.group('DNS')
       if (process.platform === 'darwin') {
         const resolverPath = `/etc/resolver/${rootDomain}`
         if (!existsSync(resolverPath)) {
@@ -555,7 +557,23 @@ export const doctorCommand = new Command('doctor')
       addResult(await checkWildcardDns(host))
       addResult(await checkSystemDns(host))
 
-      logger.group('Proxy')
+      // HTTPS for the names that DNS resolves
+      startGroup('Certificates')
+      const certificate = await checkCertificate(rootDomain)
+      addResult({
+        level:
+          certificate.state === 'valid'
+            ? 'pass'
+            : certificate.state === 'expiring'
+              ? 'warn'
+              : 'fail',
+        message:
+          certificate.state === 'valid' || certificate.state === 'expiring'
+            ? describeCertificate(rootDomain, certificate)
+            : `${describeCertificate(rootDomain, certificate)}. Run \`local-env start\` or \`local-env setup\` to create it.`,
+      })
+
+      startGroup('Proxy')
       addResult(await checkDockerProxy())
 
       if (options.https) {
@@ -586,25 +604,27 @@ export const doctorCommand = new Command('doctor')
       )
 
       // What install and the bootstraps run
-      logger.group('Ansible')
+      startGroup('Ansible')
       const ansible = describeAnsible()
       addResult({
         level: ansible.ok ? 'pass' : 'warn',
         message: ansible.message,
       })
 
-      logger.group('Sources')
+      // Then the sources, and what they need
+      startGroup('Sources')
       for (const result of await checkSources()) addResult(result)
 
-      logger.group('Templates')
-      for (const result of await checkTemplates()) addResult(result)
-
       // Before the registries: their tokens come from the logins' sessions
-      logger.group('Logins')
+      startGroup('Logins')
       for (const result of await checkLogins()) addResult(result)
 
-      logger.group('Registries')
+      startGroup('Registries')
       for (const result of await checkRegistries()) addResult(result)
+
+      // Last: they need the sources and the registry logins
+      startGroup('Templates')
+      for (const result of await checkTemplates()) addResult(result)
 
       logger.group('Summary')
       logger.success(
@@ -612,10 +632,11 @@ export const doctorCommand = new Command('doctor')
       )
 
       if (failures.length > 0) {
-        process.exit(1)
+        // Found on the Mac: telemetry records which checks, not an error
+        noteFindings([...new Set(failures.map((failure) => failure.group))])
+        exit()
       }
     } catch (error) {
-      logger.error('Doctor failed:', error)
-      process.exit(1)
+      fail('Doctor failed:', error)
     }
   })

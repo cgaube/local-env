@@ -2,16 +2,36 @@
 
 import { intro, outro } from '@clack/prompts'
 import { Command } from 'commander'
+import { existsSync } from 'node:fs'
 import { styleText } from 'node:util'
 import packageJson from '#package.json' with { type: 'json' }
 import { commands, hiddenCommands } from '#cli/commands/index.js'
+import { CONFIG_PATH } from '#cli/core/config.js'
 import { prepareHome } from '#cli/core/home.js'
 import { UPDATE_COMMAND } from '#cli/core/homebrew.js'
 import { findOutdatedServices } from '#cli/core/outdated.js'
 import { CHECKOUT_DIR } from '#cli/core/paths.js'
+import {
+  runFolderOpen,
+  type Signal,
+  SIGNAL_EXIT_CODES,
+} from '#cli/core/run-folder.js'
+import {
+  FLUSH_COMMAND,
+  flushInBackground,
+  recordCommand,
+  takeTelemetryNotice,
+  telemetryActive,
+} from '#cli/telemetry/telemetry.js'
 import { findNewerVersion } from '#cli/core/update-check.js'
 import { brandTitle } from '#cli/utils/brand.js'
-import { isFrameClosed, logger, markIntro } from '#cli/utils/logger.js'
+import {
+  cancelFrame,
+  isFrameClosed,
+  logger,
+  markIntro,
+} from '#cli/utils/logger.js'
+import { isExitError } from '#cli/utils/exit.js'
 import { CANCELLED_EXIT_CODE } from '#cli/utils/prompt.js'
 
 const program = new Command()
@@ -52,29 +72,80 @@ const TITLES: Record<string, string> = {
 
 // Set once the frame is open, so it is closed whichever way the command ends
 let framed = false
-// Core services running an older version of local-env, said inside the frame
-let outdated: string[] = []
-// A newer release of local-env, said inside the frame too
-let newer: string | null = null
+// The command that runs and when it started, for telemetry
+let ran: { command: string; startedAt: number; shared: boolean } | null = null
 
-// Commands exit with process.exit(1) on errors: close the frame in red then.
-// A cancelled prompt has closed it already.
-process.on('exit', (code) => {
-  if (
-    framed &&
-    !isFrameClosed() &&
-    code !== 0 &&
-    code !== CANCELLED_EXIT_CODE
-  ) {
-    outro(styleText('red', 'Failed'))
-  }
-})
+// Run by local-env itself, in the background: no frame of their own for the
+// user, no callouts, no telemetry
+const BACKGROUND = new Set(['agent', FLUSH_COMMAND])
 
-// Frames every command with its title
-program.hook('preAction', (_, command) => {
+// Every command ends here, once, whichever way: its signal is saved, and a
+// process of its own sends the log, so the command never waits for it
+const recordRun = (exitCode: number) => {
+  if (!ran) return
+  recordCommand({
+    command: ran.command,
+    exitCode,
+    durationMs: performance.now() - ran.startedAt,
+    // A cancelled question, Ctrl-C, a kill or a closed terminal: stopped by
+    // the user, not an error of local-env
+    cancelled:
+      exitCode === CANCELLED_EXIT_CODE ||
+      Object.values(SIGNAL_EXIT_CODES).some((code) => code === exitCode),
+    sharedAtStart: ran.shared,
+  })
+  ran = null
+  flushInBackground()
+}
+
+// Ctrl-C, a kill or a closed terminal while a command runs. Without a
+// listener, the process ends at once, and nothing records it. A run folder
+// cleans up and exits with its own handler (run-folder.ts). A spinner stops
+// first: clack's listener comes after this one, so the exit waits a tick.
+const stopOnSignal = (signal: Signal) => () => {
+  if (runFolderOpen()) return
+  setImmediate(() => {
+    if (framed && !isFrameClosed()) cancelFrame('Cancelled')
+    // A signal handler is the one place that exits by itself
+    process.exit(SIGNAL_EXIT_CODES[signal])
+  })
+}
+
+// Before each command: the home folder, then the frame with its title and
+// what the user must know
+program.hook('preAction', async (_, command) => {
   const names: string[] = []
   for (let c = command; c.parent; c = c.parent) names.unshift(c.name())
   const path = names.join(' ')
+  const top = names[0] ?? ''
+  const background = BACKGROUND.has(top)
+  let outdated: string[] = []
+  let newer: string | null = null
+  if (!background) {
+    // From here, the user waits: what follows counts in the duration
+    ran = {
+      command: path,
+      startedAt: performance.now(),
+      shared: telemetryActive(),
+    }
+    for (const signal of Object.keys(SIGNAL_EXIT_CODES) as Signal[]) {
+      process.on(signal, stopOnSignal(signal))
+    }
+    await prepareHome()
+    // start, update and onboard recreate them anyway
+    if (!['start', 'update', 'onboard'].includes(top)) {
+      outdated = await findOutdatedServices()
+    }
+    // A checkout is behind or ahead on purpose, and brew doesn't update it.
+    // Tests run one, with a fake formula. update checks itself, and installs
+    // the new version.
+    if (
+      top !== 'update' &&
+      (!CHECKOUT_DIR || process.env.LOCAL_ENV_FORMULA_URL)
+    ) {
+      newer = await findNewerVersion(packageJson.version)
+    }
+  }
   const title =
     TITLES[path] ?? `${path.charAt(0).toUpperCase()}${path.slice(1)}`
   if (process.stdout.isTTY) {
@@ -102,36 +173,51 @@ program.hook('preAction', (_, command) => {
       ].join('\n'),
     )
   }
+  // onboard turns telemetry off on a new Mac
+  const turnsTelemetryOff = top === 'onboard' && !existsSync(CONFIG_PATH)
+  if (!background && !turnsTelemetryOff && takeTelemetryNotice()) {
+    logger.callout(
+      'info',
+      [
+        'local-env sends anonymous usage and errors',
+        'The commands you run and what fails, with a random id: never a name, a path or a secret.',
+        'Turn it off with `local-env config set telemetry false`.',
+      ].join('\n'),
+    )
+  }
 })
 
-// Only for commands: --version and --help leave the home folder alone
-const command = process.argv[2] ?? ''
-// The agent runs in the background, for the dashboard: nobody reads its
-// callouts
-if (
-  command &&
-  !command.startsWith('-') &&
-  command !== 'help' &&
-  command !== 'agent'
-) {
-  await prepareHome()
-  // start, update and onboard recreate them anyway
-  if (!['start', 'update', 'onboard'].includes(command)) {
-    outdated = await findOutdatedServices()
-  }
-  // A checkout is behind or ahead on purpose, and brew doesn't update it.
-  // Tests run one, with a fake formula. update checks itself, and installs
-  // the new version.
+// The command succeeded
+program.hook('postAction', () => {
+  recordRun(0)
+  // Piped output (scripts, CI) gets no frame
+  if (framed && !isFrameClosed()) outro('Done')
+})
+
+// A process.exit() that is not ours: a signal during a run (run-folder.ts)
+process.on('exit', (code) => recordRun(code))
+
+try {
+  // No command: the help, as --help prints it. Commander's default prints it
+  // as an error, with exit code 1.
+  if (process.argv.length <= 2) program.outputHelp()
+  else await program.parseAsync()
+} catch (error) {
+  // The command failed or was cancelled: commander runs no hook then.
+  // Commands end with exit() and fail() (utils/exit.ts), which print what
+  // went wrong first; anything else was not caught, and is printed here.
+  if (!isExitError(error)) logger.error('Unexpected error:', error)
+  const code = isExitError(error) ? error.code : 1
+  if (isExitError(error) && error.handedOver) ran = null
+  recordRun(code)
+  // A cancelled prompt has closed the frame already
   if (
-    command !== 'update' &&
-    (!CHECKOUT_DIR || process.env.LOCAL_ENV_FORMULA_URL)
+    framed &&
+    !isFrameClosed() &&
+    code !== 0 &&
+    code !== CANCELLED_EXIT_CODE
   ) {
-    newer = await findNewerVersion(packageJson.version)
+    outro(styleText('red', 'Failed'))
   }
-}
-await program.parseAsync()
-// Piped output (scripts, CI) gets no frame
-if (framed && !isFrameClosed()) {
-  framed = false
-  outro('Done')
+  process.exitCode = code
 }

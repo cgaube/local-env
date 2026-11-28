@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'fs'
 import { join } from 'path'
 import { HOME_DIR } from '#cli/core/paths.js'
 import { execCompose, isDockerRunning, logger } from '#cli/utils/index.js'
+import { exit, fail } from '#cli/utils/exit.js'
 
 // Written by services/proxy-connector from the running containers
 const ROUTES_FILE = join(HOME_DIR, 'volumes/proxy/routes.json')
@@ -61,7 +62,7 @@ export const routesCommand = new Command('routes')
     try {
       if (!(await isDockerRunning())) {
         logger.error('Docker is not running. Start Docker and retry.')
-        process.exit(1)
+        exit()
       }
       if (!(await isProxyRunning()) || !existsSync(ROUTES_FILE)) {
         logger.warn(
@@ -79,7 +80,6 @@ export const routesCommand = new Command('routes')
       }
       renderRoutes(routes)
     } catch (error) {
-      logger.error('Error listing proxy routes:', error)
-      process.exit(1)
+      fail('Error listing proxy routes:', error)
     }
   })

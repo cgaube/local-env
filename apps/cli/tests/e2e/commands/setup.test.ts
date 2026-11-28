@@ -146,6 +146,7 @@ describe.concurrent('local-env setup', () => {
     const result = await cli.run(['setup', '--domain', TEST_DOMAIN], {
       answers: [
         { ask: 'Port for template builds', answer: '47080' },
+        { ask: 'Send anonymous usage and errors', answer: true },
         { ask: 'Start local-env now?', answer: true },
       ],
     })
@@ -166,6 +167,7 @@ describe.concurrent('local-env setup', () => {
       answers: [
         { ask: 'Domain for local services', answer: ` .${TEST_DOMAIN} ` },
         { ask: 'Port for template builds', answer: '47081' },
+        { ask: 'Send anonymous usage and errors', answer: false },
         { ask: 'Start local-env now?', answer: false },
       ],
     })
@@ -174,7 +176,9 @@ describe.concurrent('local-env setup', () => {
     expect(cli.home.readJson('config.json')).toEqual({
       domain: TEST_DOMAIN,
       buildPort: 47081,
+      telemetry: false,
     })
+    expect(result.output).toContain('Telemetry is off')
   })
 
   test.skipIf(COMPILED)(
@@ -189,6 +193,7 @@ describe.concurrent('local-env setup', () => {
         answers: [
           { ask: 'Domain for local services', answer: TEST_DOMAIN },
           { ask: 'Port for template builds', answer: '47080' },
+          { ask: 'Send anonymous usage and errors', answer: true },
           { ask: 'is valid. Replace it anyway?', answer: true },
           { ask: 'Start local-env now?', answer: false },
         ],
@@ -213,6 +218,7 @@ describe.concurrent('local-env setup', () => {
       const result = await cli.run(['setup', '--domain', TEST_DOMAIN], {
         answers: [
           { ask: 'Port for template builds', answer: '47080' },
+          { ask: 'Send anonymous usage and errors', answer: true },
           { ask: 'Remove the DNS setup of old-e2e.test?', answer: true },
           { ask: 'Remove the certificate of *.old-e2e.test?', answer: true },
           { ask: 'Start local-env now?', answer: false },

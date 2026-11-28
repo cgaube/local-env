@@ -20,8 +20,18 @@ import { cancelFrame } from '#cli/utils/logger.js'
 const PREFIX = 'local-env-install-'
 const OWNER_FILE = 'pid'
 
-const SIGNAL_EXIT_CODES = { SIGINT: 130, SIGTERM: 143, SIGHUP: 129 } as const
-type Signal = keyof typeof SIGNAL_EXIT_CODES
+// The exit code of a process that a signal stopped: 128 + the signal
+export const SIGNAL_EXIT_CODES = {
+  SIGINT: 130,
+  SIGTERM: 143,
+  SIGHUP: 129,
+} as const
+export type Signal = keyof typeof SIGNAL_EXIT_CODES
+
+// Run folders that are open: on a signal, theirs clean up and exit, and
+// main.ts's own handler steps aside
+let open = 0
+export const runFolderOpen = () => open > 0
 
 const isRunning = (pid: number) => {
   try {
@@ -80,6 +90,7 @@ export const createRunFolder = (): RunFolder => {
       ] as const,
   )
   for (const [signal, handler] of handlers) process.on(signal, handler)
+  open += 1
 
   return {
     path,
@@ -88,6 +99,7 @@ export const createRunFolder = (): RunFolder => {
     },
     [Symbol.dispose]: () => {
       for (const [signal, handler] of handlers) process.off(signal, handler)
+      open -= 1
       remove()
     },
   }

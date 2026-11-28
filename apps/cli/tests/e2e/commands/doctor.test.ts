@@ -4,6 +4,7 @@ import { buildTemplate } from '#cli-tests/support/factories/template.js'
 import { ansibleInstalled, machineReady } from '#cli-tests/support/machine.js'
 import { ANSIBLE_CORE_VERSION } from '#cli/core/ansible.js'
 import { createCli, type Cli } from '#cli-tests/support/run-cli.js'
+import { fakeOtlp, spanAttribute } from '#cli-tests/support/fake-otlp.js'
 
 // dnsmasq answers, the proxy runs and macOS resolves the probe host
 const dnsWorking = (cli: Cli) => {
@@ -62,6 +63,25 @@ describe.concurrent('local-env doctor', () => {
     expect(result.output).toContain(
       `✗ No certificate for *.${TEST_DOMAIN}. Run \`local-env start\``,
     )
+  })
+
+  test('records what it found as checks, not as an error of local-env', async () => {
+    await using cli = await createCli()
+    cli.home.seedConfig()
+    dnsWorking(cli)
+    using collector = fakeOtlp()
+
+    const result = await cli.run(['doctor'], { env: collector.env })
+
+    expect(result.exitCode).toBe(1)
+    const [span] = await collector.waitForSpans(1)
+    expect(span).toMatchObject({ status: { code: 1 }, events: [] })
+    expect(spanAttribute(span, 'local_env.outcome')).toBe('success')
+    expect(spanAttribute(span, 'process.exit.code')).toBe('1')
+    expect(spanAttribute(span, 'local_env.doctor.failed')).toContain(
+      'Certificates',
+    )
+    expect(spanAttribute(span, 'local_env.error.id')).toBeUndefined()
   })
 
   test('fails when dnsmasq does not answer', async () => {

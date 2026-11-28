@@ -22,6 +22,7 @@ import {
   canAsk,
 } from '#cli/utils/prompt.js'
 import { mkdirSync } from 'fs'
+import { fail } from '#cli/utils/exit.js'
 
 // The values of the variables the tools take (meta/argument_specs.yml), in
 // volumes/tools/variables.json: the same file as the dashboard's Variables
@@ -223,8 +224,7 @@ const setCommand = new Command('set')
         { tinted: true },
       )
     } catch (error) {
-      logger.error('Could not set the variable:', error)
-      process.exit(1)
+      fail('Could not set the variable:', error)
     }
   })
 

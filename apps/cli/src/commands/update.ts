@@ -20,6 +20,7 @@ import {
   isDockerRunning,
   logger,
 } from '#cli/utils/index.js'
+import { exit, fail } from '#cli/utils/exit.js'
 
 // Pulls and rebuilds the core stack, including the base images of the local
 // builds, then recreates whatever changed
@@ -86,7 +87,7 @@ export const updateCommand = new Command('update')
 
       if (!(await isDockerRunning())) {
         logger.error('Docker is not running. Start Docker and retry.')
-        process.exit(1)
+        exit()
       }
 
       logger.group('Certificate')
@@ -137,7 +138,6 @@ export const updateCommand = new Command('update')
         { tinted: true },
       )
     } catch (error) {
-      logger.error('Update failed:', error)
-      process.exit(1)
+      fail('Update failed:', error)
     }
   })

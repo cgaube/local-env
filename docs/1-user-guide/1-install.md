@@ -33,6 +33,8 @@ local-env setup
 - It installs Ansible for the tools of your sources: its own `ansible-core`,
   with uv, in `~/.local-env`. It does not use or change an Ansible that you
   installed yourself.
+- It asks whether local-env may send anonymous usage and errors to its
+  maintainer (yes by default; see [Telemetry](2-everyday.md#telemetry)).
 - It offers to start local-env: the proxy, Dockhand, the dashboard and the
   server of the templates.
 
@@ -52,6 +54,12 @@ source:
 `local-env sources add https://github.com/cgaube/local-env-templates-example`.
 If the source needs a login (a registry of private images), local-env asks for
 it now: see [Log in to your accounts](5-logins.md).
+
+> [!WARNING]
+> Add only the sources that you trust. A source's tools are Ansible roles that
+> run on your Mac as you, and with `sudo` when they ask for your password. They
+> can change any file, and install any program. Use the source that your team
+> gives you, and read the roles of any other source before you add it.
 
 Then:
 

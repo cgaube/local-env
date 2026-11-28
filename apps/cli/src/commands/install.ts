@@ -26,6 +26,7 @@ import { logger } from '#cli/utils/index.js'
 import { ensureAnsible } from '#cli/core/ansible.js'
 import { closeFrameWithCallout } from '#cli/utils/logger.js'
 import { askConfirm, askSelect, canAsk } from '#cli/utils/prompt.js'
+import { exit, isExitError } from '#cli/utils/exit.js'
 
 // "acme/cgaube.dev.git" -> "cgaube.dev.git": a role gone from the sources
 // has only its id left
@@ -321,9 +322,10 @@ export const runInstall = async (
     showForgotten(forgotten, catalog, left)
     return { ran, summary }
   } catch (error) {
+    if (isExitError(error)) throw error
     logger.error('Error installing tools:', error)
     showForgotten(forgotten, catalog, left)
-    process.exit(1)
+    exit()
   }
 }
 

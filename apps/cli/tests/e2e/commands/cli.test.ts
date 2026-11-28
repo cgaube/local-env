@@ -3,7 +3,13 @@ import { readFileSync } from 'fs'
 import { join, resolve } from 'path'
 import packageJson from '#package.json' with { type: 'json' }
 import { fakeFormula } from '#cli-tests/support/fake-formula.js'
-import { createCli } from '#cli-tests/support/run-cli.js'
+import {
+  attribute,
+  fakeOtlp,
+  spanAttribute,
+} from '#cli-tests/support/fake-otlp.js'
+import { machineReady } from '#cli-tests/support/machine.js'
+import { COMPILED, type Cli, createCli } from '#cli-tests/support/run-cli.js'
 
 // The core stack the CLI ships, at the repo root
 const REPO = resolve(import.meta.dir, '../../../../..')
@@ -40,11 +46,22 @@ describe.concurrent('local-env', () => {
     }
   })
 
-  test('--version and --help leave the home folder alone', async () => {
+  test('without a command, prints the help as --help does', async () => {
+    await using cli = await createCli()
+
+    const result = await cli.run([])
+    const help = await cli.run(['--help'])
+
+    expect(result.exitCode).toBe(0)
+    expect(result.stdout).toBe(help.stdout)
+  })
+
+  test('--version, --help and no command leave the home folder alone', async () => {
     await using cli = await createCli()
 
     await cli.run(['--version'])
     await cli.run(['--help'])
+    await cli.run([])
 
     expect(cli.home.exists('compose.yaml')).toBe(false)
   })
@@ -157,5 +174,252 @@ describe.concurrent('local-env, when a new version is out', () => {
     await cli.run(['--version'], { env: formula.env })
 
     expect(formula.requests()).toBe(0)
+  })
+})
+
+describe.concurrent('local-env, telemetry', () => {
+  // The lines of the telemetry log, as OTLP JSON
+  const logLines = (cli: Cli) =>
+    cli.home
+      .list('volumes/telemetry/otlp')
+      .flatMap((file) =>
+        cli.home.read(`volumes/telemetry/otlp/${file}`).trim().split('\n'),
+      )
+      .map((line) => JSON.parse(line))
+
+  test('sends each command in the background once it ends', async () => {
+    await using cli = await createCli()
+    cli.home.seedConfig()
+    using posthog = fakeOtlp()
+
+    const first = await cli.run(['config', 'get'], {
+      env: posthog.maintainerEnv,
+    })
+    expect(first.output).toContain('local-env sends anonymous usage and errors')
+
+    const [span] = await posthog.waitForSpans(1)
+    expect(spanAttribute(span, 'local_env.command')).toBe('config get')
+    expect(spanAttribute(span, 'local_env.outcome')).toBe('success')
+    const [request] = posthog.requests()
+    expect(request?.path).toBe('/i/v1/traces')
+    expect(request?.headers.authorization).toStartWith('Bearer phc_')
+    const resource = request?.body.resourceSpans?.[0]?.resource.attributes
+    expect(attribute(resource, 'service.instance.id')).toBe(
+      cli.home.read('volumes/telemetry/id').trim(),
+    )
+    // A checkout of the repo
+    expect(attribute(resource, 'deployment.environment.name')).toBe(
+      'development',
+    )
+
+    const second = await cli.run(['config', 'get', 'domain'], {
+      env: posthog.maintainerEnv,
+    })
+    // Said once
+    expect(second.output).not.toContain('sends anonymous usage')
+    await posthog.waitForSpans(2)
+  })
+
+  test('sends the error of a failed command, without the home folder', async () => {
+    await using cli = await createCli()
+    cli.home.seedConfig()
+    using posthog = fakeOtlp()
+
+    const result = await cli.run(['config', 'set', 'buildPort', '80'], {
+      env: posthog.maintainerEnv,
+    })
+    expect(result.exitCode).toBe(1)
+
+    const [span] = await posthog.waitForSpans(1)
+    expect(span).toMatchObject({ status: { code: 2 } })
+    expect(spanAttribute(span, 'local_env.command')).toBe('config set')
+    expect(spanAttribute(span, 'process.exit.code')).toBe('1')
+    const [exception] = (span?.events ?? []) as {
+      name: string
+      attributes: []
+    }[]
+    expect(exception?.name).toBe('exception')
+    expect(attribute(exception?.attributes, 'exception.message')).toContain(
+      'Invalid port "80"',
+    )
+    expect(JSON.stringify(posthog.requests())).not.toContain(cli.home.dir)
+  })
+
+  test.each(['SIGINT', 'SIGTERM'] as const)(
+    'records a command stopped with %s as cancelled, and closes its output',
+    async (send) => {
+      await using cli = await createCli()
+      cli.home.seedConfig()
+      machineReady(cli)
+      cli.bin.on('docker', [], { runMs: 30_000 })
+      using posthog = fakeOtlp()
+
+      const result = await cli.run(['status'], {
+        env: posthog.maintainerEnv,
+        signal: { send, after: 'docker' },
+      })
+
+      expect(result.exitCode).toBe(send === 'SIGINT' ? 130 : 143)
+      expect(result.output).not.toContain('Failed')
+      const [span] = await posthog.waitForSpans(1)
+      expect(spanAttribute(span, 'local_env.command')).toBe('status')
+      expect(spanAttribute(span, 'local_env.outcome')).toBe('cancelled')
+      expect(spanAttribute(span, 'local_env.error.id')).toBeUndefined()
+    },
+    20_000,
+  )
+
+  test.skipIf(COMPILED)(
+    'records a cancelled command as cancelled',
+    async () => {
+      await using cli = await createCli()
+      cli.home.seedConfig()
+      machineReady(cli)
+      cli.bin.on('docker', [], { stdout: '' })
+      using posthog = fakeOtlp()
+
+      const result = await cli.run(['reset'], {
+        env: posthog.maintainerEnv,
+        answers: [{ ask: 'Remove all of this?', cancel: true }],
+      })
+      expect(result.exitCode).toBe(130)
+
+      const [span] = await posthog.waitForSpans(1)
+      expect(spanAttribute(span, 'local_env.command')).toBe('reset')
+      expect(spanAttribute(span, 'local_env.outcome')).toBe('cancelled')
+      expect(spanAttribute(span, 'process.exit.code')).toBe('130')
+    },
+  )
+
+  test("sends every command to the company's OpenTelemetry endpoint, whatever the setting", async () => {
+    await using cli = await createCli()
+    cli.home.seedConfig({ telemetry: false })
+    using collector = fakeOtlp()
+
+    // The tests' DO_NOT_TRACK=1 stays: it is about the maintainer
+    const result = await cli.run(['config', 'set', 'buildPort', '80'], {
+      env: collector.env,
+    })
+    expect(result.exitCode).toBe(1)
+
+    const [span] = await collector.waitForSpans(1)
+    expect(span).toMatchObject({ name: 'command', status: { code: 2 } })
+    const attributes = span?.attributes as Parameters<typeof attribute>[0]
+    expect(attribute(attributes, 'local_env.command')).toBe('config set')
+    expect(attribute(attributes, 'process.exit.code')).toBe('1')
+    const [request] = collector.requests()
+    expect(request?.headers['x-api-key']).toBe('secret key')
+    const resource = request?.body.resourceSpans?.[0]?.resource.attributes
+    expect(attribute(resource, 'user.name')).toBe('sam')
+    expect(attribute(resource, 'local_env.telemetry.shared')).toBe(false)
+  })
+
+  test("sends to the company's OpenTelemetry endpoint in place of the maintainer", async () => {
+    await using cli = await createCli()
+    cli.home.seedConfig()
+    using posthog = fakeOtlp()
+    using collector = fakeOtlp()
+    const env = { ...posthog.maintainerEnv, ...collector.env }
+
+    await cli.run(['config', 'get'], { env })
+    await collector.waitForSpans(1)
+    await cli.run(['telemetry-flush'], { env })
+
+    expect(posthog.requests()).toEqual([])
+    const [line] = logLines(cli)
+    expect(line.resourceSpans[0].resource.attributes).toContainEqual({
+      key: 'local_env.telemetry.shared',
+      value: { boolValue: false },
+    })
+  })
+
+  test('sends to local-env’s own endpoint over the one other tools share', async () => {
+    await using cli = await createCli()
+    cli.home.seedConfig()
+    using shared = fakeOtlp()
+    using own = fakeOtlp()
+
+    await cli.run(['config', 'get'], {
+      env: {
+        ...shared.env,
+        LOCAL_ENV_OTEL_EXPORTER_OTLP_ENDPOINT: own.url,
+        LOCAL_ENV_OTEL_EXPORTER_OTLP_HEADERS: 'x-api-key=local-env',
+      },
+    })
+
+    const [span] = await own.waitForSpans(1)
+    expect(spanAttribute(span, 'local_env.command')).toBe('config get')
+    expect(own.requests()[0]?.headers['x-api-key']).toBe('local-env')
+    expect(shared.requests()).toEqual([])
+  })
+
+  test('sends nothing at all with OTEL_SDK_DISABLED, and still writes the log', async () => {
+    await using cli = await createCli()
+    cli.home.seedConfig()
+    using posthog = fakeOtlp()
+    using collector = fakeOtlp()
+    const env = {
+      ...posthog.maintainerEnv,
+      ...collector.env,
+      OTEL_SDK_DISABLED: 'true',
+    }
+
+    await cli.run(['config', 'get'], { env })
+    await cli.run(['telemetry-flush'], { env })
+
+    expect(posthog.requests()).toEqual([])
+    expect(collector.requests()).toEqual([])
+    expect(logLines(cli)).toHaveLength(1)
+  })
+
+  test('sends nothing to the maintainer while an endpoint over gRPC is set', async () => {
+    await using cli = await createCli()
+    cli.home.seedConfig()
+    using posthog = fakeOtlp()
+    const env = {
+      ...posthog.maintainerEnv,
+      OTEL_EXPORTER_OTLP_ENDPOINT: 'http://127.0.0.1:4317',
+      OTEL_EXPORTER_OTLP_PROTOCOL: 'grpc',
+    }
+
+    await cli.run(['config', 'get'], { env })
+    await cli.run(['telemetry-flush'], { env })
+
+    expect(posthog.requests()).toEqual([])
+  })
+
+  test('sends nothing with DO_NOT_TRACK, and still writes the log', async () => {
+    await using cli = await createCli()
+    cli.home.seedConfig()
+    using posthog = fakeOtlp()
+
+    const result = await cli.run(['config', 'get'], {
+      env: { ...posthog.maintainerEnv, DO_NOT_TRACK: '1' },
+    })
+    await cli.run(['telemetry-flush'], { env: posthog.maintainerEnv })
+
+    expect(result.output).not.toContain('sends anonymous usage')
+    expect(posthog.requests()).toEqual([])
+    const [line] = logLines(cli)
+    expect(line.resourceSpans[0].resource.attributes).toContainEqual({
+      key: 'local_env.telemetry.shared',
+      value: { boolValue: false },
+    })
+  })
+
+  test('sends nothing once turned off, and drops what waits', async () => {
+    await using cli = await createCli()
+    cli.home.seedConfig()
+    using posthog = fakeOtlp()
+    // A command that ran while on, not sent yet
+    await cli.run(['config', 'get'], { env: { DO_NOT_TRACK: '' } })
+
+    await cli.run(['config', 'set', 'telemetry', 'false'], {
+      env: posthog.maintainerEnv,
+    })
+    await cli.run(['telemetry-flush'], { env: posthog.maintainerEnv })
+
+    expect(posthog.requests()).toEqual([])
+    expect(logLines(cli)).toHaveLength(2)
   })
 })

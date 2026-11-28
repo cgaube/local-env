@@ -1,5 +1,4 @@
 import {
-  cancel,
   confirm,
   isCancel,
   multiselect,
@@ -7,6 +6,8 @@ import {
   select,
   text,
 } from '@clack/prompts'
+import { exit } from '#cli/utils/exit.js'
+import { cancelFrame } from '#cli/utils/logger.js'
 
 // The usual exit code of an interrupted command: main.ts closes the frame
 // with "Cancelled" only, not "Failed"
@@ -15,8 +16,8 @@ export const CANCELLED_EXIT_CODE = 130
 // Ctrl-C or Escape on a prompt ends the command
 const exitOnCancel = (value: unknown) => {
   if (isCancel(value)) {
-    cancel('Cancelled')
-    process.exit(CANCELLED_EXIT_CODE)
+    cancelFrame('Cancelled')
+    exit(CANCELLED_EXIT_CODE)
   }
 }
 

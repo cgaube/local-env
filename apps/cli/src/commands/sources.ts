@@ -27,6 +27,7 @@ import { checkManifest } from '#cli/logins/index.js'
 import { checkBootstrap, sourceBootstrap } from '#cli/core/bootstrap-plan.js'
 import { offerBootstraps, runBootstraps } from '#cli/core/bootstrap.js'
 import { listCatalog } from '#cli/core/tools.js'
+import { fail } from '#cli/utils/exit.js'
 
 // For `sources add` and `onboard`: refuses a source whose bootstrap can't
 // run (a role missing, one that gets a secret, names a login or needs a
@@ -40,8 +41,7 @@ const withErrors =
     try {
       await action(...args)
     } catch (error) {
-      logger.error('Sources failed:', error)
-      process.exit(1)
+      fail('Sources failed:', error)
     }
   }
 

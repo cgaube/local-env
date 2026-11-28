@@ -9,6 +9,7 @@ import {
 } from '#cli/core/config.js'
 import { findSetting, settings } from '#cli/core/settings/index.js'
 import { logger } from '#cli/utils/index.js'
+import { exit, fail } from '#cli/utils/exit.js'
 
 const KEYS = settings.map((setting) => setting.key).join(', ')
 
@@ -16,7 +17,7 @@ const requireSetting = (key: string) => {
   const setting = findSetting(key)
   if (!setting) {
     logger.error(`Unknown setting "${key}". Use one of: ${KEYS}`)
-    process.exit(1)
+    exit()
   }
   return setting
 }
@@ -91,8 +92,7 @@ const setCommand = new Command('set')
         await setting.apply(next, previous, { yes: false, review: false })
       }
     } catch (error) {
-      logger.error('Could not change the setting:', error)
-      process.exit(1)
+      fail('Could not change the setting:', error)
     }
   })
 
