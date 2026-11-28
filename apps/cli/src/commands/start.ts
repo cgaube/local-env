@@ -4,6 +4,7 @@ import { CONFIG_PATH } from '#cli/core/config.js'
 import { runStart } from '#cli/core/start.js'
 import { askConfirm, logger } from '#cli/utils/index.js'
 import { runSetup } from '#cli/commands/setup.js'
+import { fail } from '#cli/utils/exit.js'
 
 // Without a domain, certificate and DNS the proxy can't serve anything
 const ensureSetUp = async () => {
@@ -23,7 +24,6 @@ export const startCommand = new Command('start')
       await ensureSetUp()
       await runStart({ build: options.build })
     } catch (error) {
-      logger.error('Error starting services:', error)
-      process.exit(1)
+      fail('Error starting services:', error)
     }
   })

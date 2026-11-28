@@ -11,6 +11,7 @@ import {
 } from '#cli/core/homebrew.js'
 import { CHECKOUT_DIR } from '#cli/core/paths.js'
 import { checkLatestNow } from '#cli/core/update-check.js'
+import { ExitError } from '#cli/utils/exit.js'
 
 // Set for the new version that `update` hands over to: the version it came
 // from, so it doesn't check again
@@ -85,5 +86,5 @@ export const updateSelf = async ({ dryRun }: { dryRun: boolean }) => {
     reject: false,
     env: { [UPDATED_FROM]: current },
   })
-  process.exit(next.exitCode ?? 1)
+  throw new ExitError(next.exitCode ?? 1, true)
 }

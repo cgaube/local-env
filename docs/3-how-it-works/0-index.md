@@ -1,19 +1,23 @@
 # How local-env works
 
 One page for each feature of local-env. Each page tells what the feature does,
-how it works, and why it works that way. These pages are for the people who
-change local-env. The guides for users and source authors are the other sections
-of this site.
+how it works, and why it works that way.
 
-| Feature                                     | What it does                                                       |
-| ------------------------------------------- | ------------------------------------------------------------------ |
-| [Tools and profiles](tools-and-profiles.md) | Installs the Ansible roles of the sources on the Mac, by profile   |
-| [Docker catalog](docker-catalog.md)         | Deploys the sources' Docker templates from the dashboard           |
-| [Dashboard terminal](dashboard-terminal.md) | Runs `local-env install`, `update` and `deploy` from the dashboard |
-| [Source manifest](source-manifest.md)       | `local-env.yml` at a source's root: its name, label and logins     |
-| [Logins](logins.md)                         | Registries and secret managers that the sources need               |
-| [Source bootstrap](source-bootstrap.md)     | Runs a source's setup roles before its logins                      |
-| [Wildcard DNS](wildcard-dns.md)             | Points every name of the domain to the Mac, with dnsmasq           |
+> [!NOTE]
+> These pages are for the people who change local-env. To use it, read the
+> [User guide](../1-user-guide/1-install.md). To write a source, read
+> [Write a source](../2-write-a-source/1-source-repo.md).
+
+| Feature                                     | What it does                                                         |
+| ------------------------------------------- | -------------------------------------------------------------------- |
+| [Tools and profiles](tools-and-profiles.md) | Installs the Ansible roles of the sources on the Mac, by profile     |
+| [Docker catalog](docker-catalog.md)         | Deploys the sources' Docker templates from the dashboard             |
+| [Dashboard terminal](dashboard-terminal.md) | Runs `local-env install`, `update` and `deploy` from the dashboard   |
+| [Source manifest](source-manifest.md)       | `local-env.yml` at a source's root: its name, label and logins       |
+| [Logins](logins.md)                         | Registries and secret managers that the sources need                 |
+| [Source bootstrap](source-bootstrap.md)     | Runs a source's setup roles before its logins                        |
+| [Wildcard DNS](wildcard-dns.md)             | Points every name of the domain to the Mac, with dnsmasq             |
+| [Telemetry](telemetry.md)                   | Logs what local-env does; sends the anonymous part to its maintainer |
 
 ## Write a feature page
 

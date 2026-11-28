@@ -25,6 +25,7 @@ import type {
   RegistryTokenCommand,
   SessionLoginType,
 } from '#cli/logins/types.js'
+import { isExitError } from '#cli/utils/exit.js'
 
 // The tokens of the registries that take no fixed login (AWS ECR)
 // (docs/3-how-it-works/logins.md). Dockhand keeps a fixed username and
@@ -207,6 +208,8 @@ export const registryTokensStep: DockhandStep = {
         )
         changed = true
       } catch (error) {
+        // A cancelled login question ends the command
+        if (isExitError(error)) throw error
         logger.warn(
           `${registry.host}: no new token, the private images of ${registry.sources.join(', ')} may not pull. ${error instanceof Error ? error.message : String(error)}`,
         )

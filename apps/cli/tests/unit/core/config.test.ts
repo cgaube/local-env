@@ -1,11 +1,14 @@
-import { readFileSync, rmSync, writeFileSync } from 'fs'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs'
+import { dirname } from 'path'
 import {
   checkConfig,
   CONFIG_PATH,
   DEFAULT_CONFIG,
   isValidDomain,
   normalizeDomain,
+  parseTelemetry,
   readConfig,
+  TELEMETRY_OPT_OUT,
   writeConfig,
 } from '#cli/core/config.js'
 
@@ -47,6 +50,19 @@ describe('readConfig and writeConfig', () => {
     expect(readConfig()).toEqual(DEFAULT_CONFIG)
   })
 
+  test('keeps telemetry off by default after a reset that kept the opt-out', () => {
+    mkdirSync(dirname(TELEMETRY_OPT_OUT), { recursive: true })
+    writeFileSync(TELEMETRY_OPT_OUT, 'yes')
+    try {
+      expect(readConfig().telemetry).toBe(false)
+      // An explicit value wins
+      writeConfig({ telemetry: true })
+      expect(readConfig().telemetry).toBe(true)
+    } finally {
+      rmSync(TELEMETRY_OPT_OUT, { force: true })
+    }
+  })
+
   test('fills in the settings the file leaves out', () => {
     writeFileSync(CONFIG_PATH, JSON.stringify({ domain: 'acme.test' }))
     expect(readConfig()).toEqual({ ...DEFAULT_CONFIG, domain: 'acme.test' })
@@ -55,7 +71,11 @@ describe('readConfig and writeConfig', () => {
   test('merges a patch into the stored settings', () => {
     writeConfig({ domain: 'acme.test' })
     writeConfig({ buildPort: 18000 })
-    expect(readConfig()).toEqual({ domain: 'acme.test', buildPort: 18000 })
+    expect(readConfig()).toEqual({
+      ...DEFAULT_CONFIG,
+      domain: 'acme.test',
+      buildPort: 18000,
+    })
   })
 
   test('names the file when it is not valid JSON', () => {
@@ -88,6 +108,19 @@ describe('readConfig and writeConfig', () => {
     },
   )
 
+  test.each([
+    ['off', false],
+    [' Yes ', true],
+    ['0', false],
+  ])('reads the telemetry %p as %p', (raw, expected) => {
+    expect(parseTelemetry(raw)).toBe(expected)
+  })
+
+  test('rejects a telemetry that is not a boolean', () => {
+    writeFileSync(CONFIG_PATH, JSON.stringify({ telemetry: 'maybe' }))
+    expect(() => readConfig()).toThrow('Invalid telemetry "maybe".')
+  })
+
   test('normalizes a hand-edited domain', () => {
     writeFileSync(CONFIG_PATH, JSON.stringify({ domain: ' .Acme.Test ' }))
     expect(readConfig().domain).toBe('acme.test')
@@ -109,7 +142,7 @@ describe('readConfig and writeConfig', () => {
       JSON.stringify({ domain: '../sudoers', buildPort: 18000 }),
     )
     const { config, errors } = checkConfig()
-    expect(config).toEqual({ domain: DEFAULT_CONFIG.domain, buildPort: 18000 })
+    expect(config).toEqual({ ...DEFAULT_CONFIG, buildPort: 18000 })
     expect(errors.map((error) => error.key)).toEqual(['domain'])
   })
 
@@ -120,6 +153,7 @@ describe('readConfig and writeConfig', () => {
     expect(JSON.parse(readFileSync(CONFIG_PATH, 'utf8'))).toEqual({
       domain: '../sudoers',
       buildPort: 18000,
+      telemetry: true,
     })
   })
 })

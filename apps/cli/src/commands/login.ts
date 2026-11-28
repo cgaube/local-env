@@ -43,6 +43,7 @@ import {
   askSelect,
   canAsk,
 } from '#cli/utils/prompt.js'
+import { fail, isExitError } from '#cli/utils/exit.js'
 
 // `local-env login` makes every login of the sources work: it logs in to the
 // aws and vault sessions that are logged out, asks for the registry logins
@@ -71,8 +72,7 @@ const withErrors =
     try {
       await action(...args)
     } catch (error) {
-      logger.error('Login failed:', error)
-      process.exit(1)
+      fail('Login failed:', error)
     }
   }
 
@@ -303,6 +303,8 @@ const refreshToken = async (entry: RegistryEntry, run: Run) => {
     )
     run.newTokens += 1
   } catch (error) {
+    // A cancelled login question ends the command
+    if (isExitError(error)) throw error
     fail(messageOf(error))
   }
 }

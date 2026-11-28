@@ -1,10 +1,22 @@
-import { cancel, log, note, outro, S_BAR, S_STEP_ACTIVE } from '@clack/prompts'
+import {
+  log,
+  note,
+  outro,
+  S_BAR,
+  S_STEP_ACTIVE,
+  updateSettings,
+} from '@clack/prompts'
 import { styleText } from 'node:util'
 import {
   type CalloutLevel,
   type CalloutOptions,
   formatCallout,
 } from '#cli/utils/callout.js'
+import { noteError } from '#cli/utils/last-error.js'
+
+// What a spinner shows when Ctrl-C stops it, above the frame's own
+// "Cancelled" (main.ts): clack's default says "Canceled" again
+updateSettings({ messages: { cancel: 'Stopped' } })
 
 const describe = (error: unknown) =>
   error instanceof Error ? error.message : String(error)
@@ -25,10 +37,16 @@ export const closeFrame = (message: string) => {
   else log.message(message)
   frameClosed = true
 }
-// Closed in red by a command stopped halfway (Ctrl-C): main.ts adds nothing
+// Closed by a command stopped halfway (Ctrl-C, a cancelled question) like
+// "Done" and "Failed" (main.ts), with a guide line first, in yellow: the user
+// stopped it, nothing went wrong. main.ts adds nothing then.
 export const cancelFrame = (message: string) => {
-  if (process.stdout.isTTY) cancel(message)
-  else log.message(message)
+  // The terminal echoed ^C on the current line: cleared, so the frame ends
+  // on a line of its own
+  if (process.stdout.isTTY) {
+    process.stdout.write('\r\x1b[2K')
+    outro(styleText('yellow', message))
+  } else log.message(message)
   frameClosed = true
 }
 export const isFrameClosed = () => frameClosed
@@ -84,13 +102,15 @@ export const logger = {
     process.stdout.write(`${formatCallout(level, text, options).join('\n')}\n`)
     gapBefore = true
   },
-  error: (message: string, error?: unknown) =>
+  error: (message: string, error?: unknown) => {
+    noteError(message, error)
     line(
       styleText(
         'red',
         `✗ ${error === undefined ? message : `${message} ${describe(error)}`}`,
       ),
-    ),
+    )
+  },
   log: (message: string) => line(message),
   // Before another program takes the terminal (a vendor's login): what it
   // does and its command, then the guide line goes on dotted, so that its own

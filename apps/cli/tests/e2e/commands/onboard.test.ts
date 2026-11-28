@@ -111,6 +111,33 @@ describe.concurrent('local-env onboard', () => {
     expect(result.output).toContain('Installed the Backend profile')
   })
 
+  test('turns telemetry off on a new Mac, and never says it sends', async () => {
+    await using cli = await createOnboardCli()
+    const acme = teamSource(cli)
+
+    const result = await cli.run(
+      ['onboard', acme.dir, '--domain', TEST_DOMAIN, '--profile', 'backend'],
+      // Telemetry would be on: the tests' DO_NOT_TRACK is cleared
+      { env: { DO_NOT_TRACK: '' } },
+    )
+
+    expect(result.exitCode).toBe(0)
+    expect(cli.home.readJson('config.json')).toMatchObject({ telemetry: false })
+    expect(result.output).toContain('Telemetry is off')
+    expect(result.output).not.toContain('local-env sends anonymous usage')
+  })
+
+  test('keeps the telemetry setting of a Mac set up before', async () => {
+    await using cli = await createOnboardCli()
+    cli.home.seedConfig({ telemetry: true })
+    const acme = teamSource(cli)
+
+    const result = await cli.run(['onboard', acme.dir, '--profile', 'backend'])
+
+    expect(result.exitCode).toBe(0)
+    expect(cli.home.readJson('config.json')).toMatchObject({ telemetry: true })
+  })
+
   test('runs again: keeps the domain and the source, installs the saved profile', async () => {
     await using cli = await createOnboardCli()
     const acme = teamSource(cli)

@@ -28,10 +28,10 @@ holds what we build:
   `update`, `sources` (add, list, remove, sync, links, bootstrap), `login`,
   `logout`, `install`, `deploy`, `vars` (list, set, unset), `proxy routes`,
   `doctor`, and `onboard` (hidden): a company's onboarding script runs it once
-  Homebrew and local-env are installed. It chains `setup --yes` (its `--domain`
-  on the first setup only), `sources add`, `start`, the sources' bootstraps,
-  `login` (every login; one that fails only warns) and `install` (`--profile`,
-  else the profile select), with one summary at the end
+  Homebrew and local-env are installed. It chains `setup --yes` (its `--domain`,
+  and telemetry off, on the first setup only), `sources add`, `start`, the
+  sources' bootstraps, `login` (every login; one that fails only warns) and
+  `install` (`--profile`, else the profile select), with one summary at the end
   (`docs/2-write-a-source/6-onboard-your-team.md`; the script is `onboarding.sh`
   in the template source). `update` first upgrades local-env with Homebrew when
   a newer version is out, then hands over to the new version
@@ -59,10 +59,54 @@ holds what we build:
 - `src/core/settings/` defines each `config.json` setting once (`parse`, `ask`,
   `apply`). `local-env setup` asks for all of them and applies them;
   `local-env config set` applies one. `apply` must be idempotent.
+- `src/telemetry/` writes the telemetry log and sends it: its anonymous part to
+  the maintainer, all of it to a company's OpenTelemetry endpoint.
+  `telemetry.ts` appends every signal, whatever the setting, to
+  `volumes/telemetry/otlp/<UTC date>.jsonl` (OTLP JSON lines, built by hand in
+  `otlp.ts`; 14 days kept): `main.ts` records a `command` span, with an
+  `exception` event from the last `logger.error`, scrubbed, once the command
+  ends (commander's `postAction` hook, or the `catch` around `parseAsync()`).
+  Each line says whether the maintainer may get it
+  (`local_env.telemetry.shared`: the `telemetry` setting, on by default,
+  `LOCAL_ENV_DISABLE_TELEMETRY`, `DO_NOT_TRACK` and `CI`, both when a command
+  starts and when it ends; `reset` keeps `volumes/telemetry/`). A destination is
+  an adapter (`destinations/types.ts`, listed in `destinations/index.ts`) that
+  reads the log from its cursor (`volumes/telemetry/cursors.json`); the only one
+  is `otlp.ts` (OTLP/HTTP JSON), for both: the maintainer's PostHog project,
+  built in (its `/i/v1/traces`; only the shared records, `anonymize` on:
+  `anonymize.ts` drops `local_env.private.*` and takes the names of sources,
+  logins, hosts and AWS accounts out of error messages), and the company's, set
+  up only by OpenTelemetry's standard variables (`OTEL_EXPORTER_OTLP_ENDPOINT`,
+  `_HEADERS`, `OTEL_RESOURCE_ATTRIBUTES`;
+  `LOCAL_ENV_OTEL_EXPORTER_OTLP_ENDPOINT` and `_HEADERS` win over them;
+  `OTEL_SDK_DISABLED` sends nothing at all): every record, whatever the setting,
+  as OTLP/HTTP JSON, in place of the maintainer's (a `company-endpoint` block:
+  its lines are not shared); `doctor` and `config set telemetry` show it. A
+  company may also collect the file with its own collector. A detached
+  `local-env telemetry-flush` (hidden) runs them once a command ends, so it
+  never waits, one at a time (`flush.lock`, proper-lockfile); what failed goes
+  with the next one (no timer). Turning it off moves the maintainer's cursor to
+  the end. local-env gives the environment (a checkout is `development`), never
+  a config file. The tests get `DO_NOT_TRACK=1`; `tests/support/fake-otlp.ts` is
+  an OTLP receiver: its `env` is a company's endpoint, its `maintainerEnv`
+  points PostHog at it (`LOCAL_ENV_POSTHOG_URL`). Only the CLI changes the
+  setting: the dashboard has no switch for it, so nobody thinks about it again.
+  The dashboard records no signals of its own yet. A source never configures
+  telemetry. `docs/3-how-it-works/telemetry.md` gives the format, explains why,
+  and what is not built yet.
 - `src/core/certificate.ts` checks the mkcert certificate (missing, expired,
   expiring within 30 days, wrong domain, other CA) and renews it. `start` and
   `update` call it. `src/core/dns.ts` sets up dnsmasq and `/etc/resolver`, and
   skips sudo when they are already correct.
+- Commands never call `process.exit()`: they throw with `exit(code)` or, in a
+  `catch`, `fail(message, error)` (`src/utils/exit.ts`; a cancelled prompt
+  throws too). `main.ts` ends every command in one place: commander's
+  `postAction` hook on success, the `catch` around `parseAsync()` otherwise. A
+  `catch` that wraps a question rethrows an `ExitError` (`isExitError`). Only a
+  signal handler and the agent exit by themselves: `main.ts`'s, while a command
+  runs, closes the frame with "Cancelled" and exits with 128 + the signal, which
+  telemetry records as cancelled; `run-folder.ts`'s cleans up first, and
+  `main.ts`'s steps aside.
 - `src/utils/` holds shared helpers: logger, exec, brew, dnsmasq, prompts.
   `logger.callout(level, text)` (`callout.ts`: info, success, warn, error) is
   for what must not be missed; `logger.box` for summaries. `local-env ui`,
@@ -395,6 +439,11 @@ holds what we build:
 - `mise install` also installs lefthook and the git hooks (`lefthook.yml`).
   Before a commit, the hooks fix the staged files with oxlint and oxfmt; before
   a push, they run `bun run check`.
+- `dependencies` is what the binary and the dashboard ship: the packages their
+  code imports (`bun add`). `devDependencies` is the build, test and lint
+  tooling, and the types (`bun add -d`). Bun bundles both the same way, and
+  nothing is installed at runtime: the split says what ships, for a review of
+  the third-party code.
 - `bun install` installs the dependencies and builds the `./local-env` binary.
   Every script runs from the root. `bun run local-env <command>` runs the CLI
   from source, in the current directory.

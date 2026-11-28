@@ -138,6 +138,10 @@ export const createCli = async ({
         // Nothing listens there: the new version check fails at once, and
         // never reaches GitHub. Tests of the check pass their own.
         LOCAL_ENV_FORMULA_URL: 'http://127.0.0.1:9/',
+        // A checkout sends, as development: the tests send nothing, and
+        // never reach PostHog. Tests of telemetry pass DO_NOT_TRACK: ''.
+        DO_NOT_TRACK: '1',
+        LOCAL_ENV_POSTHOG_URL: 'http://127.0.0.1:9',
         FAKE_PROMPTS_DIR: prompts,
         ...bin.env,
         ...GIT_ENV,

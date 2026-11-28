@@ -15,6 +15,7 @@ import {
   prepareStacks,
   readCandidate,
 } from '#cli/providers/docker/stack-deploy.js'
+import { exit, fail } from '#cli/utils/exit.js'
 
 // Deploys one template of the sources as a Dockhand stack: from the
 // dashboard's Docker page (the agent runs it in its terminal) or here. What
@@ -111,7 +112,7 @@ export const deployCommand = new Command('deploy')
 
       const plan = await prepareStacks(environmentId, [candidate], retry)
       const done = plan ? await deployStacks(plan, retry) : []
-      if (done.length === 0) process.exit(1)
+      if (done.length === 0) exit()
       const urls = appUrls(template.hosts, readConfig().domain)
       closeFrameWithCallout(
         'success',
@@ -121,7 +122,6 @@ export const deployCommand = new Command('deploy')
         { tinted: true },
       )
     } catch (error) {
-      logger.error('Error deploying:', error)
-      process.exit(1)
+      fail('Error deploying:', error)
     }
   })

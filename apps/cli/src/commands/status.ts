@@ -15,6 +15,7 @@ import {
   summarizeSourceContent,
 } from '#cli/sources/sources.js'
 import { execCompose, isDockerRunning, logger } from '#cli/utils/index.js'
+import { fail } from '#cli/utils/exit.js'
 
 const ROUTES_FILE = join(HOME_DIR, 'volumes/proxy/routes.json')
 // The compose project of the core services
@@ -255,7 +256,6 @@ export const statusCommand = new Command('status')
       await showSources()
       await showRoutes(running, dockhand)
     } catch (error) {
-      logger.error('Error checking status:', error)
-      process.exit(1)
+      fail('Error checking status:', error)
     }
   })

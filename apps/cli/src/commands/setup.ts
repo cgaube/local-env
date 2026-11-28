@@ -19,6 +19,7 @@ import {
   isBrewPackageInstalled,
   logger,
 } from '#cli/utils/index.js'
+import { fail } from '#cli/utils/exit.js'
 
 const BREW_PACKAGES = [
   { name: 'mkcert', description: 'local certificate authority' },
@@ -136,15 +137,13 @@ export const setupCommand = new Command('setup')
         ].join('\n'),
       )
     } catch (error) {
-      logger.error('Setup failed:', error)
-      process.exit(1)
+      fail('Setup failed:', error)
     }
 
     if (!startNow) return
     try {
       await runStart({ build: false })
     } catch (error) {
-      logger.error('Error starting services:', error)
-      process.exit(1)
+      fail('Error starting services:', error)
     }
   })

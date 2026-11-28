@@ -8,5 +8,6 @@ export const TEST_BUILD_PORT = 47080
 export const buildConfig = (overrides: Partial<Config> = {}): Config => ({
   domain: TEST_DOMAIN,
   buildPort: TEST_BUILD_PORT,
+  telemetry: true,
   ...overrides,
 })

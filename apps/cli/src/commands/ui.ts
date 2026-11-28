@@ -13,6 +13,7 @@ import {
   canAsk,
 } from '#cli/utils/prompt.js'
 import { runStep } from '#cli/utils/task.js'
+import { exit } from '#cli/utils/exit.js'
 
 // Ansible's events (ansible-callback/local_env.py) for a sample run: what
 // playbook-output.ts reads from `local-env install`
@@ -65,7 +66,7 @@ export const uiCommand = new Command('ui')
         logger.error(
           '--prompts needs a terminal: the questions wait for answers.',
         )
-        process.exit(1)
+        exit()
       }
       await askSelect('askSelect', [
         { value: 'one', label: 'One', hint: 'a hint' },

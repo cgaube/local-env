@@ -38,11 +38,40 @@ local-env tells you when a new version is out, at most once a day.
 - **Docker**: the templates of your sources, to deploy (see
   [Deploy apps](3-apps.md)), and every route of the proxy, with a link to each
   app.
+- **Settings**: turn telemetry on or off (see below).
 
 Press `⌘K` (or click the terminal button beside the theme switcher) to run
 `local-env install` or `local-env update` from any page, or to go to a page.
 
 Dockhand, at `https://docker.dev.test`, manages your containers and stacks.
+
+## Telemetry
+
+local-env sends anonymous usage and errors to its maintainer: the commands you
+run, how long they take, and what fails, with a random id. It never sends a
+name, a path, a secret, or the arguments of a command.
+
+To turn it off, use the dashboard's **Settings** page, or:
+
+```sh
+local-env config set telemetry false
+```
+
+`LOCAL_ENV_DISABLE_TELEMETRY=1` or `DO_NOT_TRACK=1` in your shell turns it off
+too. Nothing is sent when `CI` is set.
+
+local-env also keeps a log of what it does on your Mac, in
+`~/.local-env/volumes/telemetry/otlp/`, for 14 days, whether telemetry is on or
+off. Your company can get it in its own tools: with OpenTelemetry variables on
+your Mac (`OTEL_EXPORTER_OTLP_ENDPOINT`), every command goes to its endpoint,
+whatever this setting says, and nothing goes to local-env's maintainer.
+`local-env doctor` says when it does.
+
+> [!TIP]
+> The
+> [public dashboard](https://us.posthog.com/shared/ZghVbqyy0krNxOnT7Lo7QBU90bkiYA)
+> shows everything the maintainer receives, live.
+> [Telemetry](../3-how-it-works/telemetry.md) lists every event.
 
 ## Sources
 

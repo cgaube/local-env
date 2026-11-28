@@ -8,7 +8,7 @@ import {
 } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
-import { cancelFrame } from '#cli/utils/logger.js'
+import { cancelFrame, isFrameClosed } from '#cli/utils/logger.js'
 
 // A folder only you can read (mkdtemp makes it 0700), for the files of one
 // Ansible run: its playbook, the links to the collections, a Galaxy
@@ -20,8 +20,26 @@ import { cancelFrame } from '#cli/utils/logger.js'
 const PREFIX = 'local-env-install-'
 const OWNER_FILE = 'pid'
 
-const SIGNAL_EXIT_CODES = { SIGINT: 130, SIGTERM: 143, SIGHUP: 129 } as const
-type Signal = keyof typeof SIGNAL_EXIT_CODES
+// The exit code of a process that a signal stopped: 128 + the signal
+export const SIGNAL_EXIT_CODES = {
+  SIGINT: 130,
+  SIGTERM: 143,
+  SIGHUP: 129,
+} as const
+export type Signal = keyof typeof SIGNAL_EXIT_CODES
+
+// Run folders that are open: on a signal, theirs clean up and exit, and
+// main.ts's own handler steps aside
+let open = 0
+export const runFolderOpen = () => open > 0
+
+// How a signal ends a command, here and in main.ts: the output closes with
+// "Cancelled", and the exit code says which signal, which telemetry records
+// as cancelled. A signal handler is the one place that exits by itself.
+export const exitOnSignal = (signal: Signal): never => {
+  if (!isFrameClosed()) cancelFrame('Cancelled')
+  process.exit(SIGNAL_EXIT_CODES[signal])
+}
 
 const isRunning = (pid: number) => {
   try {
@@ -74,12 +92,12 @@ export const createRunFolder = (): RunFolder => {
         () => {
           stop(signal)
           remove()
-          cancelFrame('Cancelled')
-          process.exit(SIGNAL_EXIT_CODES[signal])
+          exitOnSignal(signal)
         },
       ] as const,
   )
   for (const [signal, handler] of handlers) process.on(signal, handler)
+  open += 1
 
   return {
     path,
@@ -88,6 +106,7 @@ export const createRunFolder = (): RunFolder => {
     },
     [Symbol.dispose]: () => {
       for (const [signal, handler] of handlers) process.off(signal, handler)
+      open -= 1
       remove()
     },
   }

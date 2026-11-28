@@ -1,11 +1,17 @@
 import { Command } from 'commander'
 import { execa } from 'execa'
-import { existsSync, readdirSync, rmSync } from 'fs'
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'fs'
 import { join } from 'path'
 import { stopAgent } from '#cli/core/agent.js'
 import { PROXY_NETWORK } from '#cli/core/network.js'
 import { uninstallLocalCa } from '#cli/core/certificate.js'
-import { CONFIG_PATH, readConfig } from '#cli/core/config.js'
+import {
+  CONFIG_PATH,
+  checkConfig,
+  readConfig,
+  TELEMETRY_OPT_OUT,
+} from '#cli/core/config.js'
+import { TELEMETRY_DIR } from '#cli/telemetry/telemetry.js'
 import { removeWildcardDns } from '#cli/core/dns.js'
 import { HOME_DIR, isCheckout } from '#cli/core/paths.js'
 import {
@@ -14,6 +20,7 @@ import {
   logger,
   runTask,
 } from '#cli/utils/index.js'
+import { fail } from '#cli/utils/exit.js'
 
 const PROJECT = 'local-env'
 // Created by the CLI before each `up`: compose's down leaves it
@@ -93,19 +100,53 @@ const findImages = async () => {
   return [...present, ...built]
 }
 
-// In a checkout (LOCAL_ENV_HOME=.) only the runtime state goes, never the code
-const homeTargets = () => {
-  if (!isCheckout(HOME_DIR)) return existsSync(HOME_DIR) ? [HOME_DIR] : []
+// Kept: the telemetry log and the install id, so that a reset is recorded
+// like any command, and the Mac stays one install (telemetry.md)
+const KEPT_VOLUME = 'telemetry'
 
+// config.json goes, but an opt-out stays: the default after a reset is off
+// when telemetry was off. The notice is shown again when it is on.
+const keepTelemetryChoice = (on: boolean) => {
+  rmSync(join(TELEMETRY_DIR, 'notice-shown'), { force: true })
+  if (on) {
+    rmSync(TELEMETRY_OPT_OUT, { force: true })
+    return
+  }
+  mkdirSync(TELEMETRY_DIR, { recursive: true })
+  writeFileSync(TELEMETRY_OPT_OUT, `${new Date().toISOString()}\n`)
+}
+
+const telemetryOn = () => {
+  try {
+    return checkConfig().config.telemetry
+  } catch {
+    // config.json is not valid JSON: nothing is sent until it is repaired
+    return false
+  }
+}
+
+// Everything of the home folder but volumes/telemetry. In a checkout
+// (LOCAL_ENV_HOME=.) only the runtime state goes, never the code.
+const homeTargets = () => {
+  if (!existsSync(HOME_DIR)) return []
   const volumes = join(HOME_DIR, 'volumes')
+  const inVolumes = existsSync(volumes)
+    ? readdirSync(volumes)
+        .filter((name) => name !== '.keep' && name !== KEPT_VOLUME)
+        .map((name) => join(volumes, name))
+    : []
+  if (!isCheckout(HOME_DIR)) {
+    return [
+      ...readdirSync(HOME_DIR)
+        .filter((name) => name !== 'volumes')
+        .map((name) => join(HOME_DIR, name)),
+      ...inVolumes,
+    ]
+  }
   return [
     CONFIG_PATH,
     join(HOME_DIR, 'services/proxy/certs'),
-    ...(existsSync(volumes)
-      ? readdirSync(volumes)
-          .filter((name) => name !== '.keep')
-          .map((name) => join(volumes, name))
-      : []),
+    ...inVolumes,
   ].filter((path) => existsSync(path))
 }
 
@@ -116,6 +157,7 @@ const showPlan = (plan: {
   images: string[]
   home: string[]
   domain: string
+  telemetry: boolean
 }) => {
   logger.group('Will be removed')
   if (plan.docker) {
@@ -134,7 +176,13 @@ const showPlan = (plan: {
   } else {
     logger.warn('Docker is not running: containers and images are skipped')
   }
-  for (const path of plan.home) logger.success(path)
+  if (plan.home.length > 0) {
+    logger.success(
+      isCheckout(HOME_DIR)
+        ? plan.home.join(', ')
+        : `${HOME_DIR}, all but volumes/${KEPT_VOLUME}`,
+    )
+  }
   if (process.platform === 'darwin') {
     logger.success(`DNS for *.${plan.domain} (/etc/resolver, dnsmasq config)`)
   }
@@ -145,6 +193,10 @@ const showPlan = (plan: {
   )
   logger.info('Base images nginx:alpine and oven/bun')
   logger.info('The repos your sources were cloned from')
+  logger.info(
+    `The telemetry log and install id (${join(HOME_DIR, 'volumes', KEPT_VOLUME)}): delete it by hand to remove them`,
+  )
+  if (!plan.telemetry) logger.info('Telemetry stays off')
 }
 
 export const resetCommand = new Command('reset')
@@ -164,6 +216,7 @@ export const resetCommand = new Command('reset')
         images: docker ? await findImages() : [],
         home: homeTargets(),
         domain: readConfig().domain,
+        telemetry: telemetryOn(),
       }
       showPlan(plan)
       if (options.dryRun) return
@@ -258,6 +311,7 @@ export const resetCommand = new Command('reset')
         rmSync(path, { recursive: true, force: true })
         logger.success(`Removed ${path}`)
       }
+      keepTelemetryChoice(plan.telemetry)
 
       if (removeCa) {
         logger.group('Certificate authority')
@@ -271,7 +325,6 @@ export const resetCommand = new Command('reset')
         ].join('\n'),
       )
     } catch (error) {
-      logger.error('Reset failed:', error)
-      process.exit(1)
+      fail('Reset failed:', error)
     }
   })

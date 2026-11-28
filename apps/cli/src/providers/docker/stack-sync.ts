@@ -31,6 +31,7 @@ import {
   rebuildChangedStacks,
 } from '#cli/providers/docker/stack-builds.js'
 import { hashTemplate } from '#cli/providers/docker/template-link.js'
+import { isExitError } from '#cli/utils/exit.js'
 
 // git diff --no-index gives the familiar coloured output; run from a temp dir
 // so the headers read a/current/compose.yaml -> b/template/compose.yaml
@@ -128,6 +129,8 @@ const saveStackSecrets = async (
     reportStackSecrets(stack, names)
     return true
   } catch (error) {
+    // A cancelled login question ends the command
+    if (isExitError(error)) throw error
     logger.warn(`${stack}: ${(error as Error).message}`)
     return false
   }
