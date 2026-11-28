@@ -161,7 +161,6 @@ const isActive = () => readEnabled() && telemetryBlock() === null
 // Sending to the maintainer is allowed now
 export const telemetryActive = isActive
 
-const ESCAPE = /[.*+?^${}()|[\]\\]/g
 const SECRET_QUERY =
   /([?&](?:X-Amz-[\w-]+|X-Goog-[\w-]+|Signature|Credential|sig|token|access_token|api_key|apikey|key|password)=)[^&\s'"`)]+/gi
 
@@ -179,7 +178,7 @@ export const scrub = (text: string) => {
   try {
     const user = userInfo().username
     if (user.length > 2) {
-      const pattern = new RegExp(`\\b${user.replace(ESCAPE, '\\$&')}\\b`, 'g')
+      const pattern = new RegExp(`\\b${RegExp.escape(user)}\\b`, 'g')
       clean = clean.replace(pattern, '<user>')
     }
   } catch {

@@ -14,9 +14,8 @@ import { tryReadSourceManifest } from '#services/dashboard/source-manifest.js'
 // `anonymize`). scrub() in telemetry.ts already took out what names the
 // person (paths, user name, email) when the record was written.
 
-const ESCAPE = /[.*+?^${}()|[\]\\]/g
 const word = (name: string) =>
-  new RegExp(`(?<![\\w.-])${name.replace(ESCAPE, '\\$&')}(?![\\w-])`, 'g')
+  new RegExp(`(?<![\\w.-])${RegExp.escape(name)}(?![\\w-])`, 'g')
 
 // A host of three labels or more (an ECR registry, vault.acme.internal): a
 // company's own. Two labels (ghcr.io, github.com) are public services.
@@ -70,7 +69,7 @@ export const anonymizeText = (text: string, names: Names) => {
   let clean = text.replace(QUERY, '$1?<query>').replace(PATH, '<path>')
   for (const source of byLength(names.sources)) {
     clean = clean.replace(
-      new RegExp(`${source.replace(ESCAPE, '\\$&')}/[\\w-]+`, 'g'),
+      new RegExp(`${RegExp.escape(source)}/[\\w-]+`, 'g'),
       '<source>/<login>',
     )
   }

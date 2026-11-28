@@ -12,6 +12,7 @@ import { UPDATE_COMMAND } from '#cli/core/homebrew.js'
 import { findOutdatedServices } from '#cli/core/outdated.js'
 import { CHECKOUT_DIR } from '#cli/core/paths.js'
 import {
+  exitOnSignal,
   runFolderOpen,
   type Signal,
   SIGNAL_EXIT_CODES,
@@ -25,12 +26,7 @@ import {
 } from '#cli/telemetry/telemetry.js'
 import { findNewerVersion } from '#cli/core/update-check.js'
 import { brandTitle } from '#cli/utils/brand.js'
-import {
-  cancelFrame,
-  isFrameClosed,
-  logger,
-  markIntro,
-} from '#cli/utils/logger.js'
+import { isFrameClosed, logger, markIntro } from '#cli/utils/logger.js'
 import { isExitError } from '#cli/utils/exit.js'
 import { CANCELLED_EXIT_CODE } from '#cli/utils/prompt.js'
 
@@ -104,11 +100,7 @@ const recordRun = (exitCode: number) => {
 // first: clack's listener comes after this one, so the exit waits a tick.
 const stopOnSignal = (signal: Signal) => () => {
   if (runFolderOpen()) return
-  setImmediate(() => {
-    if (framed && !isFrameClosed()) cancelFrame('Cancelled')
-    // A signal handler is the one place that exits by itself
-    process.exit(SIGNAL_EXIT_CODES[signal])
-  })
+  setImmediate(() => exitOnSignal(signal))
 }
 
 // Before each command: the home folder, then the frame with its title and
