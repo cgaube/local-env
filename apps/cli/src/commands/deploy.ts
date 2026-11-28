@@ -1,4 +1,4 @@
-import { Command } from 'commander'
+import { LocalEnvCommand } from '#cli/utils/command.js'
 import {
   appUrls,
   type CatalogTemplate,
@@ -60,7 +60,10 @@ const pickTemplate = async (templates: CatalogTemplate[]) => {
   return templates.find((template) => template.id === id)!
 }
 
-export const deployCommand = new Command('deploy')
+export const deployCommand = new LocalEnvCommand('deploy', {
+  title: 'Deploy a template',
+  changesState: true,
+})
   .description('Deploy a template of your sources in Docker (Dockhand)')
   .argument(
     '[template]',

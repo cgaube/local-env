@@ -1,4 +1,4 @@
-import { Command } from 'commander'
+import { LocalEnvCommand } from '#cli/utils/command.js'
 import { randomBytes } from 'node:crypto'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { execa } from 'execa'
@@ -33,7 +33,11 @@ const installedVersion = async () => {
 
 // Started by `local-env start` (src/core/agent.ts), detached, with its output
 // in volumes/agent/agent.log. Hidden from --help.
-export const agentCommand = new Command('agent')
+export const agentCommand = new LocalEnvCommand('agent', {
+  changesState: false,
+  background: true,
+  hidden: true,
+})
   .description('Run install and update for the dashboard (started by start)')
   .action(async () => {
     const port = agentPort()

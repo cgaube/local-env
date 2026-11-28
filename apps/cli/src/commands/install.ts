@@ -1,4 +1,4 @@
-import { Command } from 'commander'
+import { LocalEnvCommand } from '#cli/utils/command.js'
 import { wantedRoles } from '#services/dashboard/role-graph.js'
 import type { Role } from '#services/dashboard/tools.js'
 import { readConfig } from '#cli/core/config.js'
@@ -329,7 +329,10 @@ export const runInstall = async (
   }
 }
 
-export const installCommand = new Command('install')
+export const installCommand = new LocalEnvCommand('install', {
+  title: 'Install tools',
+  changesState: true,
+})
   .description(
     'Install your profile and the tools picked in the dashboard (Tools)',
   )

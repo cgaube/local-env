@@ -1,4 +1,4 @@
-import { Command } from 'commander'
+import { LocalEnvCommand } from '#cli/utils/command.js'
 import { dockhandApi } from '#cli/providers/docker/api.js'
 import {
   findLoginsByRef,
@@ -361,7 +361,10 @@ export const logInToEveryLogin = async (): Promise<string[]> => {
   return run.failed
 }
 
-export const loginCommand = new Command('login')
+export const loginCommand = new LocalEnvCommand('login', {
+  title: 'Log in',
+  changesState: true,
+})
   .description(
     'Make the logins of the sources work: AWS and Vault sessions, registry logins and tokens in Dockhand. Named logins are logged in to again.',
   )
@@ -464,7 +467,10 @@ const logOut = async (entry: Entry, registries: DockhandRegistry[]) => {
   logger.success(`Logged out of ${titleOf(entry)}`)
 }
 
-export const logoutCommand = new Command('logout')
+export const logoutCommand = new LocalEnvCommand('logout', {
+  title: 'Log out',
+  changesState: true,
+})
   .description(
     'Log out of logins of the sources: a registry login in Dockhand, an AWS or Vault session',
   )

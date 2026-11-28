@@ -1,4 +1,4 @@
-import { Command } from 'commander'
+import { LocalEnvCommand } from '#cli/utils/command.js'
 import { existsSync } from 'fs'
 import { CONFIG_PATH } from '#cli/core/config.js'
 import { runStart } from '#cli/core/start.js'
@@ -16,7 +16,11 @@ const ensureSetUp = async () => {
   await runSetup({ yes: false })
 }
 
-export const startCommand = new Command('start')
+export const startCommand = new LocalEnvCommand('start', {
+  title: 'Start local-env',
+  changesState: true,
+  recreatesServices: true,
+})
   .description('Start the proxy, Dockhand and the helper services')
   .option('-b, --build', 'Rebuild local images before starting', false)
   .action(async (options: { build: boolean }) => {

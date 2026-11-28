@@ -24,7 +24,7 @@ A run from the dashboard is a command like the others: the dashboard agent runs
 
 ```mermaid
 flowchart TD
-  pre["main.ts preAction"] --> locked{"command in LOCKED?"}
+  pre["main.ts preAction"] --> locked{"changesState?"}
   locked -- no --> run["run the command"]
   locked -- yes --> inherited{"LOCAL_ENV_COMMAND_LOCK_HELD set?"}
   inherited -- yes --> run
@@ -33,7 +33,7 @@ flowchart TD
   owner --> run
   take -- exists, refreshed < 10 s ago --> stop["error: local-env &lt;command&gt; is running"]
   take -- exists, older --> takeover["take it over<br/>(the command was killed)"] --> owner
-  run --> release["postAction or catch: remove both"]
+  run --> release["endCommand: remove both"]
 ```
 
 ```mermaid
@@ -57,11 +57,13 @@ sequenceDiagram
 - `command.lock.json`, beside it, says which command holds it, for the message
   of the next one. It cannot go inside the folder: `proper-lockfile` releases
   the lock with `rmdir`, which fails on a folder that is not empty.
-- `apps/cli/src/main.ts` lists the commands that take it (`LOCKED`), takes it in
-  the `preAction` hook, once the frame is open, and releases it in the
-  `postAction` hook or in the `catch` around `parseAsync()`. On a signal, the
-  process exits: `proper-lockfile` removes the folder on exit, and
-  `command-lock.ts` removes the JSON file.
+- Each command says whether it takes it: `changesState` in its info
+  (`new LocalEnvCommand('install', { changesState: true })`,
+  `apps/cli/src/utils/command.ts`). It is required, so a new command cannot
+  forget it. `apps/cli/src/main.ts` takes the lock in the `preAction` hook, once
+  the frame is open, and releases it in `endCommand`, once `parseAsync()`
+  resolves or rejects. On a signal, the process exits: `proper-lockfile` removes
+  the folder on exit, and `command-lock.ts` removes the JSON file.
 - `update` hands over to the new version (`apps/cli/src/core/self-update.ts`)
   with `LOCAL_ENV_COMMAND_LOCK_HELD=1`. The old process keeps the lock, and
   refreshes it, while it waits for the new one.

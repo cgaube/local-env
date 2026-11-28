@@ -181,7 +181,7 @@ sequenceDiagram
   participant flush as local-env telemetry-flush (detached)
   participant cursors as volumes/telemetry/cursors.json
   participant dest as Destination (OTLP)
-  Note over cli: postAction hook, or the catch of parseAsync()
+  Note over cli: endCommand, once parseAsync() resolves or rejects
   cli->>file: append the span of the command, one line
   cli->>flush: start it, detached, then exit at once
   flush->>flush: take flush.lock, or stop
@@ -209,9 +209,9 @@ sequenceDiagram
 ### The rules
 
 - **Every command ends in one place.** Commands never call `process.exit()`.
-  They throw with `exit()` or `fail()`. `main.ts` records the command in the
-  `postAction` hook of commander (success) or in the `catch` around
-  `parseAsync()` (failure, cancel).
+  They throw with `exit()` or `fail()`. `main.ts` records the command in
+  `endCommand`, once `parseAsync()` resolves (success) or rejects (failure,
+  cancel).
 - **"Shared" is decided when a line is written.** Each line says if the
   maintainer may get it (`local_env.telemetry.shared`): the setting is on and no
   variable blocks it, when the command starts and when it ends. A company

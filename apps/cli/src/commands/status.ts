@@ -1,5 +1,5 @@
 import { execa } from 'execa'
-import { Command } from 'commander'
+import { LocalEnvCommand } from '#cli/utils/command.js'
 import { existsSync, readFileSync } from 'fs'
 import { homedir } from 'os'
 import { styleText } from 'node:util'
@@ -244,7 +244,10 @@ const showRoutes = async (running: boolean, dockhand: string | null) => {
   logger.log(rows.join('\n'))
 }
 
-export const statusCommand = new Command('status')
+export const statusCommand = new LocalEnvCommand('status', {
+  title: 'Status',
+  changesState: false,
+})
   .description('Show what is running, the domain, sources and routes')
   .option('--services', 'Only show the core services', false)
   .action(async (options: { services: boolean }) => {

@@ -1,5 +1,5 @@
 import { log } from '@clack/prompts'
-import { Command } from 'commander'
+import { LocalEnvCommand } from '#cli/utils/command.js'
 import { styleText } from 'node:util'
 import { galaxyLine } from '#cli/core/galaxy-collections.js'
 import { loginLineText } from '#cli/logins/listing.js'
@@ -56,7 +56,11 @@ async function* sampleEvents() {
 // Every piece of the CLI's output, to see them together while changing one:
 // ours (utils/logger.ts, utils/callout.ts, the task lines) and clack's own.
 // Hidden from --help: it is for working on local-env.
-export const uiCommand = new Command('ui')
+export const uiCommand = new LocalEnvCommand('ui', {
+  title: 'Every piece of the output',
+  changesState: false,
+  hidden: true,
+})
   .description('Show every piece of the CLI output (for working on local-env)')
   .option('--prompts', 'Run the questions instead (needs a terminal)', false)
   .action(async (options: { prompts: boolean }) => {

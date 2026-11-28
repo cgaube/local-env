@@ -1,4 +1,4 @@
-import { Command } from 'commander'
+import { LocalEnvCommand } from '#cli/utils/command.js'
 import { existsSync, readFileSync } from 'fs'
 import { join } from 'path'
 import { HOME_DIR } from '#cli/core/paths.js'
@@ -56,7 +56,10 @@ const renderRoutes = (routes: Route[]) => {
   logger.log([format(headers), ...rows.map(format)].join('\n'))
 }
 
-export const routesCommand = new Command('routes')
+export const routesCommand = new LocalEnvCommand('routes', {
+  title: 'Proxy routes',
+  changesState: false,
+})
   .description('List active proxy routes from running containers')
   .action(async () => {
     try {

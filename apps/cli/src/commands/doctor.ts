@@ -3,7 +3,7 @@ import { BOOTSTRAP_COMMAND, pendingBootstraps } from '#cli/core/bootstrap.js'
 import { listCatalog } from '#cli/core/tools.js'
 import { describeAgent } from '#cli/core/agent.js'
 import { describeAnsible } from '#cli/core/ansible.js'
-import { Command } from 'commander'
+import { LocalEnvCommand } from '#cli/utils/command.js'
 import { execa } from 'execa'
 import { existsSync, readdirSync, readFileSync } from 'fs'
 import { homedir } from 'os'
@@ -473,7 +473,10 @@ const checkTemplates = async (): Promise<CheckResult[]> => {
   return results
 }
 
-export const doctorCommand = new Command('doctor')
+export const doctorCommand = new LocalEnvCommand('doctor', {
+  title: 'Doctor',
+  changesState: false,
+})
   .description('Run local proxy DNS/HTTPS diagnostics')
   .option(
     '-d, --domain <domain>',
