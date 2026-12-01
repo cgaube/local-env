@@ -59,7 +59,7 @@ services:
 
   # Serves the docker/ folder of every source to Dockhand
   catalog-server:
-    image: oven/bun:1.4.4-alpine
+    image: oven/bun:1.4.5-alpine
     container_name: local-env-catalog
     restart: 'no'
     working_dir: /app
@@ -123,7 +123,7 @@ services:
   # network and generates the nginx config. VIRTUAL_HOST=mail is served at
   # https://mail.<domain>
   proxy-connector:
-    image: oven/bun:1.4.4-alpine
+    image: oven/bun:1.4.5-alpine
     container_name: local-env-proxy-connector
     restart: 'no'
     working_dir: /app
