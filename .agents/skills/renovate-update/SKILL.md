@@ -12,7 +12,10 @@ description:
 Renovate (`.github/renovate.json5`) opens its pull requests on the 1st of the
 month: one for every minor and patch (`renovate/all-minor-patch`) and one for
 each major (`renovate/<package>-<major>.x`). Security fixes come any day, one
-per package. Each one carries a patch changeset (`.changeset/renovate-*.md`).
+per package. Each one carries a changeset (`.changeset/renovate-*.md`): a patch
+one when the update ships (`dependencies`, the images), an empty one when it is
+tooling only (`devDependencies`). `.github/scripts/renovate-changeset.sh` writes
+it.
 
 Never merge, push or comment without asking first.
 
@@ -54,14 +57,14 @@ CI runs typecheck, oxlint, oxfmt and every test (`test:cli`, `test:web`,
 `test:ansible`). It does not run the compiled binary, Docker, the dashboard in a
 browser, or the release and docs workflows.
 
-| The update is in…                                   | Test                                                                                        |
-| --------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| Dev and test tooling (jsdom, vitest, oxlint, types) | Green CI is enough                                                                          |
-| What the CLI ships (commander, execa, clack…)       | `bun run test:cli:bin`, then a few commands: `local-env status`, `local-env ui`             |
-| The dashboard or the images (react, vite, oven/bun) | `bun run compile`, `local-env start`, `local-env status`, open `https://local-env.<domain>` |
-| `bun` or `uv` in `mise.toml`                        | `mise install`, then `bun run test`                                                         |
-| A GitHub Action                                     | Read its notes; one in `release.yml` or `docs.yml` is only tested by the next release       |
-| ansible-core (pinned in `src/core/ansible.ts`)      | `bun run test:ansible`                                                                      |
+| The update is in…                                                   | Test                                                                                        |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| Dev and test tooling (jsdom, vitest, oxlint, types)                 | Green CI is enough                                                                          |
+| What the CLI ships (commander, execa, clack…)                       | `bun run test:cli:bin`, then a few commands: `local-env status`, `local-env ui`             |
+| The dashboard or the images (react, vite, oven/bun)                 | `bun run compile`, `local-env start`, `local-env status`, open `https://local-env.<domain>` |
+| `bun` or `uv` in `mise.toml`                                        | `mise install`, then `bun run test`                                                         |
+| A GitHub Action                                                     | Read its notes; one in `release.yml` or `docs.yml` is only tested by the next release       |
+| ansible-core and its packages (`src/core/ansible-requirements.txt`) | `bun run test:ansible`                                                                      |
 
 A minor or patch group with green CI needs nothing more, unless a note in it
 says otherwise.

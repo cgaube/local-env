@@ -46,7 +46,7 @@ describe.concurrent('local-env doctor', () => {
     const result = await cli.run(['doctor'])
 
     expect(result.output).toContain(
-      `ansible-core is not ${ANSIBLE_CORE_VERSION}: \`local-env update\` updates it`,
+      `ansible-core is not installed as ${ANSIBLE_CORE_VERSION} with its pinned packages: \`local-env update\` updates it`,
     )
     // Doctor installs nothing
     expect(cli.bin.calls('uv')).toEqual([])

@@ -251,18 +251,28 @@ sequenceDiagram
 
 - `apps/cli/src/core/tools.ts` finds the profile, forgets the tools and runs the
   playbook.
-- local-env runs its own Ansible: `ansible-core`, at the version that
-  `apps/cli/src/core/ansible.ts` pins (`ANSIBLE_CORE_VERSION`), with its own
-  Python (`ANSIBLE_PYTHON_VERSION`). `ensureAnsible` installs both with
-  `uv tool install` into `volumes/ansible/` in the home folder: `tools/` (the
-  virtual environment), `bin/` (`ansible-playbook`, `ansible-galaxy`) and
-  `python/`. `UV_PYTHON_PREFERENCE=only-managed` keeps the Mac's Pythons out.
-  `volumes/ansible/version` records the version that the last install installed.
-  When it is missing or not the pinned one, `setup`, `update`, `install` and the
-  bootstraps install the pinned one first; the same command with the same pin
-  does nothing. `doctor` only checks it. The CLI runs
+- local-env runs its own Ansible: `ansible-core` and its dependencies, each at
+  the version that `apps/cli/src/core/ansible-requirements.txt` pins, with its
+  own Python (`ANSIBLE_PYTHON_VERSION` in `apps/cli/src/core/ansible.ts`; the
+  version of `ansible-core` is `ANSIBLE_CORE_VERSION`, read from that file). The
+  binary holds the file. `ensureAnsible` writes it to
+  `volumes/ansible/requirements.txt` and installs both with
+  `uv tool install --constraints`, into `volumes/ansible/` in the home folder:
+  `tools/` (the virtual environment), `bin/` (`ansible-playbook`,
+  `ansible-galaxy`) and `python/`. `UV_PYTHON_PREFERENCE=only-managed` keeps the
+  Mac's Pythons out. `volumes/ansible/version` records what the last install
+  installed: the `ansible-core` version, the Python and a hash of the
+  requirements file. When it is missing or not the pinned one, `setup`,
+  `update`, `install` and the bootstraps install the pinned one first
+  (`--reinstall`, so that a changed dependency installs too); the same command
+  with the same pin does nothing. `doctor` only checks it. The CLI runs
   `volumes/ansible/bin/ansible-playbook` and `ansible-galaxy` by their paths,
   never the ones on the `PATH`.
+- Renovate updates the pins of `ansible-requirements.txt`, with its
+  `pip_requirements` manager, in the monthly pull request.
+  `bun run test:ansible` installs the same pins, so a pin that breaks Ansible
+  fails the pull request. To write the file again, for a new `ansible-core` with
+  its dependencies, run the `uv pip compile` command in its header.
 - The tasks on the Mac run with that Python too (`ANSIBLE_PYTHON_INTERPRETER`),
   not the Python that Ansible would discover on the Mac.
 - Ansible finds a collection only in an `ansible_collections/<namespace>/<name>`
@@ -470,6 +480,14 @@ sequenceDiagram
   version, the one that `bun run test:ansible` tests, whatever the user
   installed. A user's own Ansible, for other work, never changes what local-env
   runs, and local-env never changes it.
+- **Every dependency is pinned, not only `ansible-core`.** `ansible-core`
+  depends on packages that have no upper limit (`cryptography`, `packaging`). A
+  new release of one of them changes what Ansible prints or does, on the Macs
+  that install after it and not on the others: `cryptography` 51 made
+  `ansible-core` 2.22 print a `CryptographyDeprecationWarning` on every run. The
+  pins make every install the one that the tests ran. Renovate updates them in a
+  pull request, so a change reaches us as a failing test and not as a surprise
+  on a Mac.
 - **Its own Python, for Ansible and for the tasks.** The Python of macOS can be
   too old for `ansible-core`, or only a stub that asks to install the Command
   Line Tools. The Python that Ansible discovers changes from Mac to Mac. uv
@@ -672,6 +690,9 @@ sequenceDiagram
 - The scan for `become` finds only `become: true` or `yes`. A role with a
   templated value (`become: "{{ … }}"`) fails without the password. The CLI then
   names the role.
+- `cryptography` stays below 51 until `ansible-core` stops importing DSA, which
+  `cryptography` 51 warns about (a comment in `ansible-requirements.txt` says
+  so). Renovate proposes 51, and its pull request fails until then.
 - local-env's Python has only what `ansible-core` needs. A module that needs
   another Python library (`boto3`, `hvac`) fails.
 - The first install of `ansible-core` needs the network: uv downloads it from
