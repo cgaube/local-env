@@ -1203,8 +1203,18 @@ describe.concurrent('local-env install', () => {
       'install',
       '--python',
       ANSIBLE_PYTHON_VERSION,
+      '--constraints',
+      cli.home.path('volumes/ansible/requirements.txt'),
+      '--reinstall',
       `ansible-core==${ANSIBLE_CORE_VERSION}`,
     ])
+    // Every package at its pinned version, not only ansible-core
+    expect(cli.home.read('volumes/ansible/requirements.txt')).toContain(
+      `ansible-core==${ANSIBLE_CORE_VERSION}`,
+    )
+    expect(cli.home.read('volumes/ansible/requirements.txt')).toMatch(
+      /^cryptography==/m,
+    )
     // Its own folders, and its own Python, never the Mac's
     const ansible = cli.home.path('volumes/ansible')
     expect(uv?.env).toMatchObject({

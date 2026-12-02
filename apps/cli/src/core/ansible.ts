@@ -1,18 +1,26 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
 import { join } from 'path'
+import requirements from '#cli/core/ansible-requirements.txt' with { type: 'text' }
 import { HOME_DIR } from '#cli/core/paths.js'
 import { hasCommand } from '#cli/utils/brew.js'
 import { runTask } from '#cli/utils/task.js'
 
-// local-env's own Ansible: ansible-core, pinned, installed with uv into the
-// home folder. Not Homebrew's `ansible` (about 600 MB of collections local-env
+// local-env's own Ansible: ansible-core and its dependencies, all pinned
+// (ansible-requirements.txt, which Renovate updates), installed with uv into
+// the home folder. Not Homebrew's `ansible` (about 600 MB of collections local-env
 // doesn't use), and never the user's own: every Mac runs the version that
 // `bun run test:ansible` tests. The roles' collections come from Galaxy
 // (galaxy-collections.ts). docs/3-how-it-works/tools-and-profiles.md says
 // why.
 
-// Bump with tests/support/ansible-samples.ts (test:ansible), which tests it
-export const ANSIBLE_CORE_VERSION = '2.22.0'
+// The version of ansible-core in ansible-requirements.txt, which
+// tests/support/ansible-samples.ts (test:ansible) tests as well. After a bump:
+// `UPDATE_ANSIBLE_FIXTURES=1 bun run test:ansible`.
+export const ANSIBLE_CORE_VERSION = (() => {
+  const version = /^ansible-core==(\S+)/m.exec(requirements)?.[1]
+  if (!version) throw new Error('ansible-requirements.txt pins no ansible-core')
+  return version
+})()
 // The Python uv installs for it: its own, never the Mac's
 export const ANSIBLE_PYTHON_VERSION = '3.13'
 
@@ -23,7 +31,23 @@ const PYTHON_DIR = join(ANSIBLE_DIR, 'python')
 // What the last install installed: compared with the pins
 export const ANSIBLE_VERSION_FILE = join(ANSIBLE_DIR, 'version')
 
-export const ANSIBLE_PIN = `${ANSIBLE_CORE_VERSION} python ${ANSIBLE_PYTHON_VERSION}`
+// What an install is compared with: a changed dependency installs again, even
+// with the same ansible-core
+export const ANSIBLE_PIN = `${ANSIBLE_CORE_VERSION} python ${ANSIBLE_PYTHON_VERSION} requirements ${new Bun.CryptoHasher(
+  'sha256',
+)
+  .update(requirements)
+  .digest('hex')
+  .slice(0, 12)}`
+
+// The pinned packages as a file, for uv's --constraints. Written into a folder
+// the caller owns: the home folder for the install, a temporary one for tests.
+export const writeAnsibleRequirements = (folder: string) => {
+  mkdirSync(folder, { recursive: true })
+  const file = join(folder, 'requirements.txt')
+  writeFileSync(file, requirements)
+  return file
+}
 
 // The path of one of its commands: ansible-playbook, ansible-galaxy
 export const ansibleBin = (command: string) => join(BIN_DIR, command)
@@ -66,7 +90,7 @@ export const ensureAnsible = async (): Promise<AnsibleState> => {
       'local-env installs Ansible with uv, which is missing. Run `brew install uv`, or `local-env setup`.',
     )
   }
-  mkdirSync(ANSIBLE_DIR, { recursive: true })
+  const constraints = writeAnsibleRequirements(ANSIBLE_DIR)
   await runTask(
     state === 'missing'
       ? `Installing ansible-core ${ANSIBLE_CORE_VERSION}`
@@ -77,6 +101,11 @@ export const ensureAnsible = async (): Promise<AnsibleState> => {
       'install',
       '--python',
       ANSIBLE_PYTHON_VERSION,
+      // Every package at its pinned version, not only ansible-core. Install
+      // again when a pin moves: uv may keep the tool as it is otherwise.
+      '--constraints',
+      constraints,
+      '--reinstall',
       `ansible-core==${ANSIBLE_CORE_VERSION}`,
     ],
     { done: `ansible-core ${ANSIBLE_CORE_VERSION} installed`, env: uvEnv() },
@@ -96,7 +125,7 @@ export const describeAnsible = () => {
     case 'outdated':
       return {
         ok: false,
-        message: `ansible-core is not ${ANSIBLE_CORE_VERSION}: \`local-env update\` updates it`,
+        message: `ansible-core is not installed as ${ANSIBLE_CORE_VERSION} with its pinned packages: \`local-env update\` updates it`,
       }
     case 'missing':
       return {
