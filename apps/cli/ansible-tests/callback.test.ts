@@ -15,6 +15,7 @@ import { CALLBACK_NAME, writeCallback } from '#cli/core/ansible-callback.js'
 import {
   ANSIBLE_CORE_VERSION,
   ANSIBLE_PYTHON_VERSION,
+  writeAnsibleRequirements,
 } from '#cli/core/ansible.js'
 import {
   ANSIBLE_CORE_VERSIONS,
@@ -47,9 +48,15 @@ const runSample = async (version: string) => {
       'uvx',
       [
         '--quiet',
-        // The one local-env installs runs on its Python, as on the Macs
+        // The one local-env installs runs on its Python, with its pinned
+        // packages, as on the Macs
         ...(version === ANSIBLE_CORE_VERSION
-          ? ['--python', ANSIBLE_PYTHON_VERSION]
+          ? [
+              '--python',
+              ANSIBLE_PYTHON_VERSION,
+              '--constraints',
+              writeAnsibleRequirements(join(dir, 'pins')),
+            ]
           : []),
         '--from',
         `ansible-core==${version}`,
