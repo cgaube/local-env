@@ -1,0 +1,22 @@
+# Every package of local-env's Ansible, pinned: ansible-core and what it needs.
+# `uv tool install` takes this file as its constraints (core/ansible.ts), so
+# every Mac runs the packages that `bun run test:ansible` tests, not whatever
+# is newest. Renovate updates the versions; the first line gives ansible-core's.
+#
+# cryptography stays below 51: since 51, ansible-core's own import of DSA
+# (ansible/_internal/_ssh/_ssh_agent.py) prints a CryptographyDeprecationWarning
+# on every run. Drop `cryptography<51` below once ansible-core stops importing it.
+#
+# Written by (nothing else edits it by hand):
+#   printf 'ansible-core==2.22.0\ncryptography<51\n' | uv pip compile - \
+#     --universal --python-version 3.13 --no-header --no-annotate \
+#     -o apps/cli/src/core/ansible-requirements.txt
+ansible-core==2.22.0
+cffi==2.1.1 ; platform_python_implementation != 'PyPy'
+cryptography==50.0.2
+jinja2==3.1.6
+markupsafe==3.0.4
+packaging==26.4
+pycparser==3.12 ; implementation_name != 'PyPy' and platform_python_implementation != 'PyPy'
+pyyaml==6.0.4
+resolvelib==1.2.1
