@@ -12,7 +12,10 @@ description:
 Renovate (`.github/renovate.json5`) opens its pull requests on the 1st of the
 month: one for every minor and patch (`renovate/all-minor-patch`) and one for
 each major (`renovate/<package>-<major>.x`). Security fixes come any day, one
-per package. Each one carries a patch changeset (`.changeset/renovate-*.md`).
+per package. Each one carries a changeset (`.changeset/renovate-*.md`): a patch
+one when the update ships (`dependencies`, the images), an empty one when it is
+tooling only (`devDependencies`). `.github/scripts/renovate-changeset.sh` writes
+it.
 
 Never merge, push or comment without asking first.
 

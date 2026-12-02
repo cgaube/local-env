@@ -15,6 +15,8 @@
   schedule: ['* * 1 * *'],
   // sourcery-review: Sourcery reviews only the pull requests with this label
   labels: ['dependencies', 'sourcery-review'],
+  // Every pull request, security ones included, is assigned to the maintainer
+  assignees: ['cgaube'],
   // package.json ranges follow the latest versions
   rangeStrategy: 'bump',
   // "update all dependencies", like our own commit messages
@@ -30,9 +32,11 @@
     labels: ['dependencies', 'security', 'sourcery-review'],
   },
 
-  // CI wants a changeset when bun.lock or the images change: one patch
-  // changeset per pull request, in the same commit. The workflow allows this
-  // command (RENOVATE_ALLOWED_COMMANDS).
+  // CI wants a changeset when bun.lock or the images change: one per pull
+  // request, in the same commit. The script writes a patch one when the update
+  // ships (dependencies, images) and an empty one for tooling only
+  // (devDependencies). The workflow allows this command
+  // (RENOVATE_ALLOWED_COMMANDS).
   postUpgradeTasks: {
     commands: ['sh .github/scripts/renovate-changeset.sh {{{branchName}}}'],
     fileFilters: ['.changeset/*.md'],
