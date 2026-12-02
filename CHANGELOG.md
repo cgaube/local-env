@@ -1,5 +1,15 @@
 # local-env
 
+## 0.13.1
+
+### Patch Changes
+
+- 6804135: Update dependencies.
+- a49383f: local-env's Ansible now installs the same version of every package it
+  needs, not only ansible-core, so a new release of one of them no longer
+  changes what Ansible prints. Run `local-env update` once: it installs Ansible
+  again.
+
 ## 0.13.0
 
 ### Minor Changes
