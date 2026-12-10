@@ -25,7 +25,8 @@ export type OwnedSkill = {
   installedAt: string
 }
 
-export type SkillsError = { code: string; message: string }
+export type { SkillsError } from '#services/dashboard/agent-protocol.js'
+import type { SkillsError } from '#services/dashboard/agent-protocol.js'
 
 export type CatalogSkill = {
   name: string
