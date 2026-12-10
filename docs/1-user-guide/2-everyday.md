@@ -19,10 +19,10 @@ local-env update
 ```
 
 `update` updates everything, in this order: local-env itself (with Homebrew),
-its services, your sources, the stacks deployed from their templates, and the
-images of your containers. When a template changed, it shows the change and asks
-before it applies it. Your own edits to the stack are kept.
-`local-env update --dry-run` only shows what would change.
+its services, your sources, the stacks deployed from their templates, the images
+of your containers, and your [skills](7-skills.md). When a template changed, it
+shows the change and asks before it applies it. Your own edits to the stack are
+kept. `local-env update --dry-run` only shows what would change.
 
 local-env tells you when a new version is out, at most once a day.
 
@@ -99,6 +99,7 @@ it too, with everything else.
 | `login` / `logout [login]`         | Fix the logins that do not work, or log out of one     |
 | `deploy [template]`                | Deploy a template of your sources in Docker            |
 | `install [profile]`                | Install your profile and the tools you picked          |
+| `skills update`                    | Install the required skills and update your skills     |
 | `vars` (`list`, `set`, `unset`)    | Show or set the variables of your tools                |
 | `proxy routes`                     | Show the hosts that the proxy serves                   |
 | `config get` / `set <key> <value>` | Read or change a setting, and apply it                 |

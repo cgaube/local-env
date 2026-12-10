@@ -94,7 +94,7 @@ export const addSource = async (
     checkSource,
   }: {
     checkManifest?: (manifest: SourceManifest) => void
-    checkSource?: (name: string) => void
+    checkSource?: (name: string) => void | Promise<void>
   } = {},
 ) => {
   let origin = location
@@ -152,7 +152,7 @@ export const addSource = async (
     renameSync(cloned, dir)
     // Its roles are read from the sources folder, with the other sources'
     try {
-      checkSource?.(name)
+      await checkSource?.(name)
     } catch (error) {
       rmSync(dir, { recursive: true, force: true })
       throw new Error(

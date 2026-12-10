@@ -29,12 +29,16 @@ import { checkBootstrap, sourceBootstrap } from '#cli/core/bootstrap-plan.js'
 import { offerBootstraps, runBootstraps } from '#cli/core/bootstrap.js'
 import { listCatalog } from '#cli/core/tools.js'
 import { fail } from '#cli/utils/exit.js'
+import { checkSourceSkills } from '#cli/skills/catalog.js'
+import { runSkillsStep } from '#cli/skills/update.js'
 
 // For `sources add` and `onboard`: refuses a source whose bootstrap can't
 // run (a role missing, one that gets a secret, names a login or needs a
-// stack)
-export const checkAddedSource = (name: string) =>
+// stack), or whose required skills are not in its skill repositories
+export const checkAddedSource = async (name: string) => {
   checkBootstrap(listCatalog(), name)
+  await checkSourceSkills(name)
+}
 
 const withErrors =
   <A extends unknown[]>(action: (...args: A) => Promise<void>) =>
@@ -63,6 +67,8 @@ const addCommand = new LocalEnvCommand('add', {
       // Before the provisioning: it may set up what the registry logins use
       await offerBootstraps({ sources: [added] })
       await provisionProviders()
+      // Its required skills
+      await runSkillsStep()
     }),
   )
 
@@ -177,6 +183,9 @@ const syncCommand = new LocalEnvCommand('sync', {
           ...options,
           source,
         })
+        // The pulled sources may list new skill repositories, or change
+        // their skills
+        const skills = options.dryRun ? [] : await runSkillsStep()
         // Last, in place of "Done", like update: green, its lines dimmed;
         // yellow when a rebuild failed, blue for a dry run
         closeFrameWithCallout(
@@ -190,6 +199,7 @@ const syncCommand = new LocalEnvCommand('sync', {
             ...applied.map((stack) => `${stack}: updated and redeployed`),
             ...rebuilt.map((stack) => `${stack}: rebuilt and redeployed`),
             ...failed.map((stack) => `${stack}: rebuild failed`),
+            ...skills,
           ].join('\n'),
           { tinted: true },
         )

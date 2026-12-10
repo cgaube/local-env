@@ -15,6 +15,7 @@ import {
 } from '#cli/core/ansible.js'
 import { offerBootstraps } from '#cli/core/bootstrap.js'
 import { runStep } from '#cli/utils/task.js'
+import { runSkillsStep } from '#cli/skills/update.js'
 import {
   runCompose,
   execDocker,
@@ -135,6 +136,13 @@ export const updateCommand = new LocalEnvCommand('update', {
       summary.push(...(await updateAnsible(options)))
       // After the pull: the ranges of galaxy.yml are the sources' latest
       summary.push(...(await upgradeGalaxyCollections(options)))
+      // Last: the pulled sources may list new skill repositories
+      if (options.dryRun) {
+        logger.group('Skills')
+        logger.info('Skipped (dry run)')
+      } else {
+        summary.push(...(await runSkillsStep()))
+      }
 
       // Last, in place of "Done": green, its lines dimmed; blue for a dry run
       closeFrameWithCallout(

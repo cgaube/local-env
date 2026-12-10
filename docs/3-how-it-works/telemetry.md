@@ -9,11 +9,12 @@ maintainer sees which commands people use, how long they take, and what fails.
 
 ### What is recorded
 
-| Signal            | When                    | What it holds                                                            |
-| ----------------- | ----------------------- | ------------------------------------------------------------------------ |
-| A command run     | A command ends          | The command (`sources add`), the outcome, exit code, duration            |
-| Its error         | A command fails         | The type and the message of the error, and an error id                   |
-| What doctor found | `doctor` finds problems | The groups of the checks that failed (`DNS`, `Registries`). Not an error |
+| Signal            | When                                           | What it holds                                                                                           |
+| ----------------- | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| A command run     | A command ends                                 | The command (`sources add`), the outcome, exit code, duration                                           |
+| Its error         | A command fails                                | The type and the message of the error, and an error id                                                  |
+| What doctor found | `doctor` finds problems                        | The groups of the checks that failed (`DNS`, `Registries`). Not an error                                |
+| A skill change    | local-env installs, updates or removes a skill | The action, the outcome, the error code, the skill, its repository and its source. For the company only |
 
 Each signal also has the local-env version, the environment, the Darwin version,
 the architecture and the install id. A command run also says if the dashboard
@@ -23,6 +24,11 @@ local-env never records the arguments of a command, a secret, or what you type.
 Error messages lose the home folder, the user name, email addresses and the
 tokens of URLs. The maintainer's copy also loses the paths and the names of your
 company's things (see below).
+
+A skill change is a log record (`skill`). Its lines are never shared, so the
+maintainer gets none of them: only the count of `skills update` runs. The
+[skills](skills.md) library has its own telemetry, which local-env always turns
+off.
 
 The dashboard records nothing of its own yet. The actions of the dashboard run
 as commands (`install`, `update`, `deploy`), so local-env records them like the

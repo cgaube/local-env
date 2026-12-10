@@ -47,9 +47,64 @@
         "pattern": "^[A-Za-z0-9_][\\w.-]*$"
       },
       "uniqueItems": true
+    },
+    "skills": {
+      "type": "object",
+      "description": "The AI agent skills that the source offers: the repositories that hold them, and the skills that every Mac gets. Employees install the others from the Skills page of the dashboard (https://cgaube.github.io/local-env/write-a-source/skills).",
+      "additionalProperties": false,
+      "properties": {
+        "required": {
+          "type": "array",
+          "description": "Skills that local-env installs on every Mac with no question, by name. Each name must be a skill of one of the repositories below.",
+          "items": { "$ref": "#/definitions/skillName" },
+          "uniqueItems": true
+        },
+        "repositories": {
+          "type": "array",
+          "description": "The repositories of skills that the source offers: owner/repo, a git URL, or the URL of one skill folder. A mapping narrows a repository to some of its skills, or pins it to a tag or a commit.",
+          "items": { "$ref": "#/definitions/skillRepository" }
+        }
+      }
     }
   },
   "definitions": {
+    "skillName": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]*$",
+      "description": "The name of a skill: lowercase letters, digits, dots, underscores and dashes."
+    },
+    "skillRepository": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^\\S+$",
+          "description": "A repository: owner/repo, a git URL, or the URL of one skill folder. The source offers all its skills."
+        },
+        {
+          "type": "object",
+          "required": ["source"],
+          "additionalProperties": false,
+          "properties": {
+            "source": {
+              "type": "string",
+              "pattern": "^\\S+$",
+              "description": "The repository: owner/repo, a git URL, or the URL of one skill folder."
+            },
+            "skills": {
+              "type": "array",
+              "description": "Only these skills of the repository, by name.",
+              "items": { "$ref": "#/definitions/skillName" },
+              "uniqueItems": true
+            },
+            "ref": {
+              "type": "string",
+              "pattern": "^\\S+$",
+              "description": "A tag, a branch or a commit to use in place of the default branch."
+            }
+          }
+        }
+      ]
+    },
     "login": {
       "type": "object",
       "required": ["type"],
