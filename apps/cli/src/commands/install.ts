@@ -17,6 +17,7 @@ import {
   unpickTools,
 } from '#cli/core/tools.js'
 import { planRequiredStacks } from '#cli/providers/docker/required-stacks.js'
+import { runSkillsStep } from '#cli/skills/update.js'
 import { registryTokensStep } from '#cli/logins/registry-tokens.js'
 import { ensureBootstraps, pendingBootstraps } from '#cli/core/bootstrap.js'
 import { describeRoles } from '#cli/core/bootstrap-plan.js'
@@ -207,12 +208,18 @@ export type InstallOptions = {
 
 // What an install ran: "the Backend profile", and the counts of its tasks
 // (none with --verbose: Ansible's recap says them)
-export type Installed = { ran: string; summary: PlaybookSummary | null }
+export type Installed = {
+  ran: string
+  summary: PlaybookSummary | null
+  // What the skills step did: "1 skill installed"
+  skills: string[]
+}
 
 // The lines of the closing callout: what the install did, its counts dimmed
-export const describeInstalled = ({ ran, summary }: Installed) => [
+export const describeInstalled = ({ ran, summary, skills }: Installed) => [
   `Installed ${ran}`,
   ...(summary ? [describeTasks(summary)] : []),
+  ...skills,
 ]
 
 // Tools are picked in the dashboard, which can't run anything on the Mac:
@@ -319,8 +326,11 @@ export const runInstall = async (
       // Each stack says how it went, in its own group
       await deployStacks(stacks, 'local-env install')
     }
+    // The skills that the roles of your tools install (local-env.yml,
+    // `skills:`), and the update of the managed ones
+    const skills = await runSkillsStep()
     showForgotten(forgotten, catalog, left)
-    return { ran, summary }
+    return { ran, summary, skills }
   } catch (error) {
     if (isExitError(error)) throw error
     logger.error('Error installing tools:', error)

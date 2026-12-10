@@ -12,7 +12,7 @@ const updateCommand = new LocalEnvCommand('update', {
   changesState: true,
 })
   .description(
-    'Fetch the skill repositories of the sources, install the required skills and update the installed ones',
+    'Fetch the skill repositories of the sources, install the skills of your tools and update the installed ones',
   )
   .action(async () => {
     try {

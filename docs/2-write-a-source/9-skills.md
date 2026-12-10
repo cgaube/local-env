@@ -2,25 +2,34 @@
 
 Your team can give each employee the same AI agent skills: a code review, the
 rules of your design system, the steps of your release. A skill is a folder with
-a `SKILL.md`, in a git repository. List the repository in the manifest of your
-source. Then each employee installs its skills from the **Skills** page of the
-dashboard.
+a `SKILL.md`, in a git repository. Two files decide what each Mac gets:
+
+- The manifest of your source lists the repositories. Their skills are the
+  catalog of the **Skills** page of the dashboard. An employee can install any
+  of them from there.
+- The `local-env.yml` of a role or a profile names the skills that it installs.
+  `local-env install` installs them with the tools.
 
 ```yaml
-# local-env.yml
+# local-env.yml, at the root of the source
 name: acme
 skills:
-  required: [code-review]
-  repositories:
-    - acme/ai-skills # all the skills of the repository
-    - source: anthropics/skills
-      skills: [pdf, docx] # only these skills
-      ref: v1.4.0 # optional: a tag, a branch or a commit
+  - acme/ai-skills # all the skills of the repository
+  - source: anthropics/skills
+    skills: [pdf, docx] # only these skills
+    ref: v1.4.0 # optional: a tag, a branch or a commit
+```
+
+```yaml
+# ansible/profiles/roles/frontend/local-env.yml
+label: Frontend
+skills: [code-review, pdf]
 ```
 
 ## The repositories
 
-An entry of `repositories` is the repository, or a mapping with a `source`:
+An entry of `skills` in the manifest is the repository, or a mapping with a
+`source`:
 
 - `source` is what `npx skills add` accepts: `owner/repo` on GitHub, a git URL
   (`https://git.acme.com/ai/skills.git`, `git@git.acme.com:ai/skills.git`), or
@@ -40,19 +49,29 @@ it. Git never asks for a password: if the clone fails, the dashboard and
 To keep your skills in the source repository itself, list the source repository.
 local-env does not read a `skills/` folder of the source on its own.
 
-## Required skills
+`local-env sources add` refuses the source when a repository can't be fetched,
+or has no skill of a name that `skills` gives.
 
-`required` names the skills that every Mac gets, with no question. Each name
-must be a skill of one of your repositories. `local-env sources add` refuses the
-source when a required skill is in none of them, or in two of them.
+## The skills of a role
 
-- `sources add`, `sources sync`, `update`, `skills update` and `onboard` install
-  them.
-- The Skills page has no Remove button for them.
-- When an employee removes one by hand, the next update installs it again.
+`skills` in the `local-env.yml` of a role names the skills that it installs.
+Each name is a skill of the catalog: of a repository of your source, or of
+another source. Write a role for a set of skills that people pick together, or
+add the skills to a profile.
+
+- The skills of a profile are for the whole profile, the roles that it includes
+  among them. A role picked on the **Tools** page brings its skills too.
+- `local-env install` installs them after the playbook. `sources add`,
+  `sources sync`, `update`, `skills update` and `onboard` install them too.
+- The Skills page has no Remove button for them. When an employee removes one by
+  hand, the next update installs it again.
+- When the profile changes, local-env keeps the skills that the old profile
+  installed. The employee can remove them from the Skills page.
 - When a skill with the same name is already installed outside local-env,
   local-env does not replace it. The employee sees a warning, and
   `local-env doctor` reports it.
+- When no repository of the catalog has a skill of that name, the update and
+  `local-env doctor` say so.
 
 ## Change a skill
 

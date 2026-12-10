@@ -21,8 +21,8 @@ export const isLoginRef = (ref: string) =>
 // role's name
 export const isRoleName = (name: string) => /^[A-Za-z0-9_][\w.-]*$/.test(name)
 
-// A skill as `skills.required` and `skills.repositories[].skills` name it:
-// the folder name the skills library gives it (lowercase letters, digits,
+// A skill as `skills[].skills` of the manifest and `skills` of a role's
+// local-env.yml name it: the folder name the skills library gives it (lowercase letters, digits,
 // dots, underscores and dashes)
 export const isSkillName = (name: string) => /^[a-z0-9][a-z0-9._-]*$/.test(name)
 
@@ -37,13 +37,6 @@ export type SkillRepository = {
   ref: string | null
 }
 
-export type SourceSkills = {
-  // Installed on every Mac with no question: names of skills of the
-  // repositories
-  required: string[]
-  repositories: SkillRepository[]
-}
-
 export type SourceManifest = {
   name: string
   label: string | null
@@ -56,8 +49,9 @@ export type SourceManifest = {
   // (docs/3-how-it-works/source-bootstrap.md): by name, as dependencies
   // name roles
   bootstrap: string[]
-  // The AI agent skills it offers, from skill repositories
-  skills: SourceSkills
+  // The skill repositories it offers in the catalog of the Skills page. The
+  // roles say which skills a Mac gets (`skills` of their local-env.yml).
+  skills: SkillRepository[]
 }
 
 // A manifest that is there but wrong. The message names the field.
@@ -75,65 +69,42 @@ const isSkillList = (value: unknown): value is string[] =>
 
 const unique = (names: string[]) => [...new Set(names)]
 
-const readSkills = (skills: unknown): SourceSkills => {
-  if (skills === undefined || skills === null) {
-    return { required: [], repositories: [] }
-  }
+const readSkills = (skills: unknown): SkillRepository[] => {
+  if (skills === undefined || skills === null) return []
   const fail = (message: string) =>
     new SourceManifestError(`${SOURCE_MANIFEST_FILE}: skills${message}`)
-  if (!isRecord(skills)) throw fail(' must be a mapping')
-  const { required, repositories, ...others } = skills
-  const unknown = Object.keys(others)
-  if (unknown.length > 0) {
-    throw fail(` has no field ${unknown.map((key) => `"${key}"`).join(', ')}`)
-  }
-  if (required !== undefined && required !== null && !isSkillList(required)) {
-    throw fail('.required must be a list of skill names')
-  }
-  if (
-    repositories !== undefined &&
-    repositories !== null &&
-    !Array.isArray(repositories)
-  ) {
-    throw fail('.repositories must be a list')
-  }
-  const entries = ((repositories as unknown[] | null) ?? []).map(
-    (entry, index): SkillRepository => {
-      const at = `.repositories[${index}]`
-      if (isText(entry))
-        return { source: entry.trim(), skills: null, ref: null }
-      if (!isRecord(entry) || !isText(entry.source)) {
-        throw fail(`${at} must be a repository, or a mapping with a source`)
-      }
-      const { source, skills: names, ref, ...rest } = entry
-      const extra = Object.keys(rest)
-      if (extra.length > 0) {
-        throw fail(
-          `${at} has no field ${extra.map((key) => `"${key}"`).join(', ')}`,
-        )
-      }
-      if (names !== undefined && names !== null && !isSkillList(names)) {
-        throw fail(`${at}.skills must be a list of skill names`)
-      }
-      if (ref !== undefined && ref !== null && !isText(ref)) {
-        throw fail(`${at}.ref must be a tag, a branch or a commit`)
-      }
-      return {
-        source: source.trim(),
-        skills: names ? unique(names as string[]) : null,
-        ref: typeof ref === 'string' ? ref.trim() : null,
-      }
-    },
-  )
+  if (!Array.isArray(skills)) throw fail(' must be a list of repositories')
+  const entries = skills.map((entry: unknown, index): SkillRepository => {
+    const at = `[${index}]`
+    if (isText(entry)) return { source: entry.trim(), skills: null, ref: null }
+    if (!isRecord(entry) || !isText(entry.source)) {
+      throw fail(`${at} must be a repository, or a mapping with a source`)
+    }
+    const { source, skills: names, ref, ...rest } = entry
+    const extra = Object.keys(rest)
+    if (extra.length > 0) {
+      throw fail(
+        `${at} has no field ${extra.map((key) => `"${key}"`).join(', ')}`,
+      )
+    }
+    if (names !== undefined && names !== null && !isSkillList(names)) {
+      throw fail(`${at}.skills must be a list of skill names`)
+    }
+    if (ref !== undefined && ref !== null && !isText(ref)) {
+      throw fail(`${at}.ref must be a tag, a branch or a commit`)
+    }
+    return {
+      source: source.trim(),
+      skills: names ? unique(names as string[]) : null,
+      ref: typeof ref === 'string' ? ref.trim() : null,
+    }
+  })
   const seen = new Set<string>()
   for (const { source } of entries) {
-    if (seen.has(source)) throw fail(`.repositories lists ${source} twice`)
+    if (seen.has(source)) throw fail(` lists ${source} twice`)
     seen.add(source)
   }
-  return {
-    required: unique((required as string[] | null) ?? []),
-    repositories: entries,
-  }
+  return entries
 }
 
 // null when the source has no manifest. Throws a SourceManifestError when it

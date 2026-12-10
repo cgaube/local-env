@@ -32,7 +32,11 @@ import {
   titleize,
   wantedInputs,
 } from './role-graph.js'
-import { isLoginRef, tryReadSourceManifest } from './source-manifest.js'
+import {
+  isLoginRef,
+  isSkillName,
+  tryReadSourceManifest,
+} from './source-manifest.js'
 
 export type Role = GraphRole & {
   source: string
@@ -126,15 +130,16 @@ const readYaml = (path: string): unknown => {
 }
 
 // What local-env.yml says: its label, its stacks as <source>/<folder>, the
-// logins it needs and the secrets it asks for. A stack that names no folder
-// (a path, not a string), or a login or a secret that is not a name, is left
-// out.
+// logins it needs, the secrets it asks for and the skills it installs. A
+// stack that names no folder (a path, not a string), or a login, a secret or
+// a skill that is not a name, is left out.
 const readSettings = (dir: string, source: string) => {
   const settings = readYaml(join(dir, ROLE_SETTINGS_FILE)) as {
     label?: unknown
     stacks?: unknown
     logins?: unknown
     secrets?: unknown
+    skills?: unknown
   } | null
   const label =
     typeof settings?.label === 'string' && settings.label.trim()
@@ -143,8 +148,17 @@ const readSettings = (dir: string, source: string) => {
   const stacks = Array.isArray(settings?.stacks) ? settings.stacks : []
   const logins = Array.isArray(settings?.logins) ? settings.logins : []
   const secrets = Array.isArray(settings?.secrets) ? settings.secrets : []
+  const skills = Array.isArray(settings?.skills) ? settings.skills : []
   return {
     label,
+    skills: [
+      ...new Set(
+        skills.filter(
+          (entry): entry is string =>
+            typeof entry === 'string' && isSkillName(entry),
+        ),
+      ),
+    ],
     secrets: [
       ...new Set(
         secrets.filter(
@@ -458,6 +472,7 @@ const readRole = (
     isProfile: tags.includes(PROFILE_TAG),
     ...readDependencyEntries(meta),
     stacks: settings.stacks,
+    skills: settings.skills,
     logins: settings.logins,
     secrets: [
       ...new Set([

@@ -1,5 +1,6 @@
 import { existsSync } from 'fs'
-import { listedSkills } from '#cli/skills/catalog.js'
+import { listedRepositories, wantedSkillsOfTools } from '#cli/skills/catalog.js'
+import { labels } from '#cli/skills/plan.js'
 import { sharedSkillPath } from '#cli/skills/library.js'
 import { readCatalog, readInstalled } from '#cli/skills/state.js'
 
@@ -10,9 +11,14 @@ const UPDATE = '`local-env skills update`'
 // For `local-env doctor`, from the files of the last skills update: no
 // network. Empty when no source offers skills and none is managed.
 export const checkSkills = (): SkillCheck[] => {
-  const { repositories, required } = listedSkills()
+  const repositories = listedRepositories()
+  const wanted = wantedSkillsOfTools()
   const installed = readInstalled()
-  if (repositories.length === 0 && Object.keys(installed).length === 0) {
+  if (
+    repositories.length === 0 &&
+    wanted.size === 0 &&
+    Object.keys(installed).length === 0
+  ) {
     return []
   }
   const catalog = readCatalog()
@@ -28,18 +34,24 @@ export const checkSkills = (): SkillCheck[] => {
       message: `${repository} (${source}) could not be fetched at the last skills update: ${error.message.split('\n')[0]}`,
     })
   }
-  for (const [name, sources] of required) {
+  for (const [name, wanters] of wanted) {
     if (installed[name]) continue
+    const by = labels(wanters).join(', ')
     results.push(
-      existsSync(sharedSkillPath(name))
+      !offered.has(name)
         ? {
             level: 'warn',
-            message: `${name}, required by ${sources.join(', ')}, is not installed: a skill with this name is already installed outside local-env. Remove or rename yours, then run ${UPDATE}.`,
+            message: `${by} installs ${name}, but no skill repository of your sources offers it.`,
           }
-        : {
-            level: 'warn',
-            message: `${name}, required by ${sources.join(', ')}, is not installed. Run ${UPDATE}.`,
-          },
+        : existsSync(sharedSkillPath(name))
+          ? {
+              level: 'warn',
+              message: `${name}, for ${by}, is not installed: a skill with this name is already installed outside local-env. Remove or rename yours, then run ${UPDATE}.`,
+            }
+          : {
+              level: 'warn',
+              message: `${name}, for ${by}, is not installed. Run ${UPDATE}.`,
+            },
     )
   }
   for (const name of Object.keys(installed)) {

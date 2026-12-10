@@ -15,7 +15,8 @@ import {
   disposeAll,
   type Fetched,
   fetchRepositories,
-  listedSkills,
+  listedRepositories,
+  wantedSkillsOfTools,
 } from '#cli/skills/catalog.js'
 import {
   installGlobally,
@@ -143,9 +144,9 @@ const report = (
   done: { installed: string[]; updated: string[]; failed: string[] },
 ) => {
   const summary: string[] = []
-  for (const { name, requiredBy } of plan.install) {
+  for (const { name, wantedBy } of plan.install) {
     if (done.installed.includes(name)) {
-      logger.success(`Installed ${name} (required by ${requiredBy.join(', ')})`)
+      logger.success(`Installed ${name}, for ${wantedBy.join(', ')}`)
     }
   }
   for (const { name, edited } of plan.update) {
@@ -170,9 +171,14 @@ const report = (
       `${name} is no longer offered by a source. Remove it or keep it on the Skills page of the dashboard.`,
     )
   }
-  for (const { name, requiredBy } of plan.clashes) {
+  for (const { name, wantedBy } of plan.clashes) {
     logger.warn(
-      `${name}, required by ${requiredBy.join(', ')}, is not installed: a skill with this name is already installed outside local-env`,
+      `${name}, for ${wantedBy.join(', ')}, is not installed: a skill with this name is already installed outside local-env`,
+    )
+  }
+  for (const { name, wantedBy } of plan.unknown) {
+    logger.warn(
+      `${wantedBy.join(', ')} installs ${name}, but no skill repository of your sources offers it`,
     )
   }
   for (const name of done.failed) logger.warn(`${name} could not be installed`)
@@ -192,12 +198,15 @@ const report = (
   if (done.failed.length > 0) {
     summary.push(count(done.failed.length, 'could not be installed'))
   }
+  if (plan.unknown.length > 0) {
+    summary.push(count(plan.unknown.length, 'not offered by any repository'))
+  }
   return summary
 }
 
 // The skills update (docs/3-how-it-works/skills.md): fetches every listed
 // repository, writes the catalog, takes over the skills on disk that come
-// from them, installs the required skills, installs again the managed
+// from them, installs the skills of your tools' roles, installs again the managed
 // skills that differ from their repository (local edits too) and links them
 // to each agent. A repository that fails is reported, never thrown: the
 // commands that end with this step (update, sources sync) go on.
@@ -206,7 +215,8 @@ const report = (
 export const runSkillsUpdate = async ({
   silentWithout = false,
 }: { silentWithout?: boolean } = {}): Promise<SkillsUpdateResult> => {
-  const { repositories, required } = listedSkills()
+  const repositories = listedRepositories()
+  const wanted = wantedSkillsOfTools()
   if (repositories.length === 0 && Object.keys(readInstalled()).length === 0) {
     // The page drops the skills of a repository no source lists now
     if (readCatalog().length > 0) writeCatalog([])
@@ -287,7 +297,7 @@ export const runSkillsUpdate = async ({
       }
       const input = {
         offers,
-        required,
+        wanted,
         owned: readInstalled(),
         disk,
         linkedAgents,
@@ -373,8 +383,8 @@ export const runSkillsUpdate = async ({
   })
 }
 
-// The skills update as the last step of another command (update, sources
-// sync, sources add, onboard): it never fails the command. Returns the
+// The skills update as the last step of another command (install, update,
+// sources sync, sources add, onboard): it never fails the command. Returns the
 // lines for its summary.
 export const runSkillsStep = async (): Promise<string[]> => {
   try {

@@ -11,21 +11,26 @@ import {
 const APPLY = 'Apply template changes to "mail" and redeploy?'
 
 describe.concurrent('local-env sources sync', () => {
-  test('installs the skills that a pulled source requires', async () => {
+  test('installs the skills that a pulled role installs for your tools', async () => {
     const { cli, repo } = await createLinkedStack()
     await using _ = cli
     const skills = createSkillsRepo(cli, 'acme-skills', { hello: 'Hi.' })
     repo.commit(
       {
-        'local-env.yml': `name: acme\nskills:\n  required: [hello]\n  repositories: [${skills.dir}]\n`,
+        'local-env.yml': `name: acme\nskills: [${skills.dir}]\n`,
+        'ansible/ai_tools/tasks/main.yml': '- ping:\n',
+        'ansible/ai_tools/local-env.yml': 'label: AI tools\nskills: [hello]\n',
       },
       'offer skills',
     )
+    cli.home.writeJson('volumes/tools/picked.json', {
+      picked: ['acme/ai_tools'],
+    })
 
     const result = await cli.run(['sources', 'sync'])
 
     expect(result.exitCode).toBe(0)
-    expect(result.output).toContain('Installed hello (required by acme)')
+    expect(result.output).toContain('Installed hello, for AI tools')
     expect(result.output).toContain('1 skill installed')
     expect(sharedSkills(cli)).toEqual(['hello'])
   })

@@ -34,7 +34,7 @@ import { runSkillsStep } from '#cli/skills/update.js'
 
 // For `sources add` and `onboard`: refuses a source whose bootstrap can't
 // run (a role missing, one that gets a secret, names a login or needs a
-// stack), or whose required skills are not in its skill repositories
+// stack), or whose skill repositories can't be fetched
 export const checkAddedSource = async (name: string) => {
   checkBootstrap(listCatalog(), name)
   await checkSourceSkills(name)
@@ -67,7 +67,8 @@ const addCommand = new LocalEnvCommand('add', {
       // Before the provisioning: it may set up what the registry logins use
       await offerBootstraps({ sources: [added] })
       await provisionProviders()
-      // Its required skills
+      // Its skill repositories, and the skills its roles install for your
+      // tools
       await runSkillsStep()
     }),
   )

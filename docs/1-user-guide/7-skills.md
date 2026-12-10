@@ -9,8 +9,11 @@ and keeps them current.
 Open the **Skills** page of the dashboard. It shows the skills of your sources.
 Search by name, or filter by repository, then click **Install**.
 
-Some skills are required by a source. local-env installs them with no question,
-and they have no **Remove** button.
+Your profile and the tools that you pick can install skills too. The Tools page
+and the details of a profile name them. local-env installs them with
+`local-env install`, with no question, and they have no **Remove** button. When
+you change your profile, local-env keeps the skills of the old one: remove them
+from the Skills page.
 
 Each skill has one copy in `~/.agents/skills`. Most agents read this folder.
 Agents with their own folder, such as Claude Code, get a link to the copy. On
@@ -23,8 +26,8 @@ local-env skills update
 ```
 
 This command fetches the skill repositories of your sources. It installs the
-required skills, and updates the skills that changed. `local-env update` and
-`local-env sources sync` do the same as their last step.
+skills of your tools, and updates the skills that changed. `local-env install`,
+`local-env update` and `local-env sources sync` do the same as their last step.
 
 > [!WARNING]
 > Do not edit an installed skill. The next update replaces your edit with the

@@ -1,6 +1,11 @@
 import { spinner } from '@clack/prompts'
 import { resolveInside } from '#cli/core/paths.js'
 import { listSources, SOURCES_DIR } from '#cli/sources/sources.js'
+import { currentRoots, listCatalog } from '#cli/core/tools.js'
+import {
+  type SkillWanter,
+  wantedSkills,
+} from '#services/dashboard/role-graph.js'
 import {
   readSourceManifest,
   type SkillRepository,
@@ -21,29 +26,29 @@ import { canRedraw } from '#cli/utils/task.js'
 // A repository that a source lists in its manifest
 export type ListedRepository = SkillRepository & { owner: string }
 
-export type ListedSkills = {
-  repositories: ListedRepository[]
-  // By skill name: the sources that require it
-  required: Map<string, string[]>
-}
+// The skill repositories of the sources, in the order of the sources, then
+// of their manifest: the catalog. A source whose manifest is not valid
+// offers nothing: `local-env doctor` says why.
+export const listedRepositories = (
+  sources = listSources(),
+): ListedRepository[] =>
+  sources.flatMap((source) =>
+    (
+      tryReadSourceManifest(resolveInside(SOURCES_DIR, source))?.skills ?? []
+    ).map((repository) => ({ ...repository, owner: source })),
+  )
 
-// The skill repositories and required skills of the sources, in the order
-// of the sources, then of their manifest. A source whose manifest is not
-// valid offers nothing: `local-env doctor` says why.
-export const listedSkills = (sources = listSources()): ListedSkills => {
-  const repositories: ListedRepository[] = []
-  const required = new Map<string, string[]>()
-  for (const source of sources) {
-    const manifest = tryReadSourceManifest(resolveInside(SOURCES_DIR, source))
-    if (!manifest) continue
-    for (const repository of manifest.skills.repositories) {
-      repositories.push({ ...repository, owner: source })
-    }
-    for (const name of manifest.skills.required) {
-      required.set(name, [...(required.get(name) ?? []), source])
-    }
-  }
-  return { repositories, required }
+// By skill name: the roles that install it. Those of your tools (the
+// profile, the picks and the bootstraps, and the roles they include), as
+// `local-env install` installs them: a Mac gets their skills.
+export type WantedSkills = Map<string, SkillWanter[]>
+
+export const wantedSkillsOfTools = (): WantedSkills => {
+  const catalog = listCatalog()
+  return wantedSkills(
+    catalog,
+    currentRoots(catalog).map(({ id }) => id),
+  )
 }
 
 export type Fetched = {
@@ -146,27 +151,17 @@ export const disposeAll = async (fetched: Fetched[]) => {
   await Promise.all(fetched.map(({ handle }) => handle?.dispose()))
 }
 
-// A required name of the source that none of its repositories offers, or
-// that two of them offer: the source can't be added
+// A repository of the source that can't be fetched, or that has no skill of
+// a name the manifest gives: the source can't be added
 export class SkillsManifestError extends Error {}
 
 // For `sources add` and `onboard`: fetches the repositories of the added
-// source and checks its required skills, before anything is installed
+// source before anything is installed
 export const checkSourceSkills = async (name: string) => {
   const manifest = readSourceManifest(resolveInside(SOURCES_DIR, name))
-  if (!manifest || manifest.skills.repositories.length === 0) {
-    if (manifest && manifest.skills.required.length > 0) {
-      throw new SkillsManifestError(
-        'local-env.yml: skills.required needs skills.repositories, which hold the skills',
-      )
-    }
-    return
-  }
+  if (!manifest || manifest.skills.length === 0) return
   const fetched = await fetchRepositories(
-    manifest.skills.repositories.map((repository) => ({
-      ...repository,
-      owner: name,
-    })),
+    manifest.skills.map((repository) => ({ ...repository, owner: name })),
   )
   try {
     const failed = fetched.find(({ error }) => error)
@@ -182,21 +177,6 @@ export const checkSourceSkills = async (name: string) => {
       if (missing.length > 0) {
         throw new SkillsManifestError(
           `skills: ${listed.source} has no skill named ${missing.join(', ')}`,
-        )
-      }
-    }
-    for (const skill of manifest.skills.required) {
-      const offers = fetched.filter(({ entry }) =>
-        entry.skills.some(({ name }) => name === skill),
-      )
-      if (offers.length === 0) {
-        throw new SkillsManifestError(
-          `skills.required: no listed repository has a skill named ${skill}`,
-        )
-      }
-      if (offers.length > 1) {
-        throw new SkillsManifestError(
-          `skills.required: ${skill} is in ${offers.map(({ listed }) => listed.source).join(' and ')}. Keep it in one of them with skills:`,
         )
       }
     }

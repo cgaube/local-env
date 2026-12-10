@@ -4,6 +4,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  rmSync,
   writeFileSync,
 } from 'fs'
 import { dirname, join } from 'path'
@@ -50,6 +51,28 @@ export const seedSkillsSource = (cli: Cli, manifest: string, name = 'acme') => {
     setManifest: (content: string) =>
       writeFileSync(join(dir, 'local-env.yml'), content),
   }
+}
+
+// A role of the source that installs these skills (`skills` of its
+// local-env.yml), picked in the dashboard: a skills update installs them.
+// Its label is AI tools. Written in the clone, as a pull would. Empty
+// skills drop the role and the pick.
+export const wantSkills = (cli: Cli, skills: string[], source = 'acme') => {
+  const role = cli.home.path(`volumes/sources/${source}/ansible/ai_tools`)
+  rmSync(role, { recursive: true, force: true })
+  const tools = cli.home.path('volumes/tools')
+  mkdirSync(tools, { recursive: true })
+  writeFileSync(
+    join(tools, 'picked.json'),
+    JSON.stringify({ picked: skills.length > 0 ? [`${source}/ai_tools`] : [] }),
+  )
+  if (skills.length === 0) return
+  mkdirSync(join(role, 'tasks'), { recursive: true })
+  writeFileSync(join(role, 'tasks/main.yml'), '- ping:\n')
+  writeFileSync(
+    join(role, 'local-env.yml'),
+    `label: AI tools\nskills: [${skills.join(', ')}]\n`,
+  )
 }
 
 // The user's home folder of the CLI runs (HOME)

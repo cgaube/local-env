@@ -49,22 +49,9 @@
       "uniqueItems": true
     },
     "skills": {
-      "type": "object",
-      "description": "The AI agent skills that the source offers: the repositories that hold them, and the skills that every Mac gets. Employees install the others from the Skills page of the dashboard (https://cgaube.github.io/local-env/write-a-source/skills).",
-      "additionalProperties": false,
-      "properties": {
-        "required": {
-          "type": "array",
-          "description": "Skills that local-env installs on every Mac with no question, by name. Each name must be a skill of one of the repositories below.",
-          "items": { "$ref": "#/definitions/skillName" },
-          "uniqueItems": true
-        },
-        "repositories": {
-          "type": "array",
-          "description": "The repositories of skills that the source offers: owner/repo, a git URL, or the URL of one skill folder. A mapping narrows a repository to some of its skills, or pins it to a tag or a commit.",
-          "items": { "$ref": "#/definitions/skillRepository" }
-        }
-      }
+      "type": "array",
+      "description": "The repositories of AI agent skills that the source shows in the catalog of the Skills page: owner/repo, a git URL, or the URL of one skill folder. A mapping narrows a repository to some of its skills, or pins it to a tag or a commit. The roles say which skills a Mac gets: `skills` of their local-env.yml (https://cgaube.github.io/local-env/write-a-source/skills).",
+      "items": { "$ref": "#/definitions/skillRepository" }
     }
   },
   "definitions": {

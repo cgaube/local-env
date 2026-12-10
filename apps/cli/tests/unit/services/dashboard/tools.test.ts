@@ -59,6 +59,7 @@ describe('listRoles', () => {
         dependencyVars: [{}, {}],
         isProfile: false,
         stacks: [],
+        skills: [],
         revision: expect.stringMatching(/^[0-9a-f]{12}$/),
         needsSudo: false,
         galaxy: {},
@@ -267,6 +268,22 @@ describe('listRoles', () => {
     ).toEqual([
       ['backend', true],
       ['git', false],
+    ])
+  })
+
+  test('reads the skills of local-env.yml, each once', () => {
+    const { sources, write } = createVolumes()
+    write(
+      'acme/ansible/backend/local-env.yml',
+      'skills: [code-review, code-review, Not-A-Name, 42, commit]\n',
+    )
+    write('acme/ansible/git/tasks/main.yml', '- ping:\n')
+
+    expect(
+      listRoles(sources).map(({ name, skills }) => [name, skills]),
+    ).toEqual([
+      ['backend', ['code-review', 'commit']],
+      ['git', []],
     ])
   })
 

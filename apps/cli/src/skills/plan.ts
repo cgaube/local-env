@@ -1,4 +1,5 @@
 import type { OwnedSkill } from '#cli/skills/state.js'
+import type { SkillWanter } from '#services/dashboard/role-graph.js'
 
 // What a skills update does, decided from what it read: the catalog, the
 // skills on disk and installed.json. No I/O: skills/update.ts reads, then
@@ -25,8 +26,8 @@ export type PlanInput = {
   // By skill name: each repository that offers it, in the order of the
   // sources, then of their manifest
   offers: Map<string, Offer[]>
-  // By skill name: the sources that require it
-  required: Map<string, string[]>
+  // By skill name: the roles of your tools that install it
+  wanted: Map<string, SkillWanter[]>
   owned: Record<string, OwnedSkill>
   disk: Map<string, DiskSkill>
   // The agents with their own folder that get the skills
@@ -47,8 +48,8 @@ export type Step = { name: string; offer: Offer }
 export type SkillsPlan = {
   // On disk from a listed repository, not managed yet: managed from now on
   adopt: Step[]
-  // Required, and not on disk
-  install: (Step & { requiredBy: string[] })[]
+  // Wanted by a role of your tools, and not on disk
+  install: (Step & { wantedBy: string[] })[]
   // Different from the repository: installed again
   update: (Step & { edited: boolean })[]
   // A link missing for an agent that gets the skills
@@ -58,8 +59,10 @@ export type SkillsPlan = {
   // Managed, and no source offers it any more: kept, until the employee
   // removes or keeps it
   noLongerOffered: string[]
-  // Required, and a skill of that name is installed outside local-env
-  clashes: { name: string; requiredBy: string[] }[]
+  // Wanted, and a skill of that name is installed outside local-env
+  clashes: { name: string; wantedBy: string[] }[]
+  // Wanted, and no repository of the catalog offers it
+  unknown: { name: string; wantedBy: string[] }[]
   // installed.json once the steps succeed
   owned: Record<string, OwnedSkill>
 }
@@ -107,6 +110,11 @@ export const skillsToCompare = (input: Omit<PlanInput, 'now'>): Step[] => {
   return steps
 }
 
+// The roles that want a skill, as the output names them, each once
+export const labels = (wanters: SkillWanter[]) => [
+  ...new Set(wanters.map(({ label }) => label)),
+]
+
 export const planSkills = (input: PlanInput, changes: Changes): SkillsPlan => {
   const plan: SkillsPlan = {
     adopt: [],
@@ -116,6 +124,7 @@ export const planSkills = (input: PlanInput, changes: Changes): SkillsPlan => {
     forget: [],
     noLongerOffered: [],
     clashes: [],
+    unknown: [],
     owned: {},
   }
 
@@ -150,12 +159,12 @@ export const planSkills = (input: PlanInput, changes: Changes): SkillsPlan => {
       keep(name, offer, disk)
       continue
     }
-    const requiredBy = input.required.get(name)
-    if (!requiredBy) {
+    const wanters = input.wanted.get(name)
+    if (!wanters) {
       plan.forget.push(name)
       delete plan.owned[name]
     } else if (offer.fresh) {
-      plan.install.push({ name, offer, requiredBy })
+      plan.install.push({ name, offer, wantedBy: labels(wanters) })
     }
   }
 
@@ -174,18 +183,25 @@ export const planSkills = (input: PlanInput, changes: Changes): SkillsPlan => {
       keep(name, offer, disk)
       continue
     }
-    const requiredBy = input.required.get(name)
-    if (requiredBy) plan.clashes.push({ name, requiredBy })
+    const wanters = input.wanted.get(name)
+    if (wanters) plan.clashes.push({ name, wantedBy: labels(wanters) })
   }
 
-  for (const [name, requiredBy] of input.required) {
+  for (const [name, wanters] of input.wanted) {
     if (plan.owned[name] || input.disk.has(name)) continue
     const offers = input.offers.get(name)
-    if (!offers) continue
-    // From the repositories of the source that requires it
+    if (!offers) {
+      plan.unknown.push({ name, wantedBy: labels(wanters) })
+      continue
+    }
+    // From a repository of the source of a role that wants it
     const offer =
-      offers.find(({ source }) => requiredBy.includes(source)) ?? offers[0]!
-    if (offer.fresh) plan.install.push({ name, offer, requiredBy })
+      offers.find(({ source }) =>
+        wanters.some(({ id }) => id.startsWith(`${source}/`)),
+      ) ?? offers[0]!
+    if (offer.fresh) {
+      plan.install.push({ name, offer, wantedBy: labels(wanters) })
+    }
   }
 
   return plan
