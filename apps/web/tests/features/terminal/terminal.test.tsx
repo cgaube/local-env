@@ -128,6 +128,45 @@ describe('Terminal', () => {
     expect(FakeWebSocket.sockets).toEqual([])
   })
 
+  test('updates the skills from the Skills page, in a terminal', async () => {
+    const user = userEvent.setup()
+    const { events } = await renderApp('/skills')
+    act(() => {
+      events.emit('agent', available)
+      events.emit('skills', {
+        available: true,
+        agents: { shared: [], linked: [] },
+        repositories: [],
+        skills: [],
+        noLongerOffered: [],
+        others: [],
+        clashes: [],
+      })
+    })
+
+    await user.click(await screen.findByRole('button', { name: 'Update' }))
+
+    const sheet = await screen.findByRole('dialog', { name: /Terminal/ })
+    const socket = FakeWebSocket.last()
+    act(() => {
+      socket.accept()
+      socket.receive({ type: 'state', run: null, replay: true })
+    })
+    expect(socket.sent).toContainEqual(
+      expect.objectContaining({ type: 'start', command: 'skills' }),
+    )
+    act(() => {
+      socket.receive({
+        type: 'state',
+        run: run({ command: 'skills' }),
+        replay: false,
+      })
+    })
+    expect(
+      await within(sheet).findByText('local-env skills update'),
+    ).toBeVisible()
+  })
+
   test('updates from the overview, across a restart of the dashboard', async () => {
     const user = userEvent.setup()
     const { events } = await renderApp('/')

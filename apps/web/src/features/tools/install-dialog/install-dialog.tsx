@@ -96,7 +96,7 @@ export function InstallDialog({
           </DialogTitle>
           <DialogDescription>
             {pending.length > 0
-              ? 'Picked in the catalog or in your profile, not installed on this Mac yet, or changed since. '
+              ? 'Picked in the catalog or in your profile, not installed on this computer yet, or changed since. '
               : null}
             {onInstall
               ? 'Install from here, or run this in your terminal.'
@@ -108,7 +108,7 @@ export function InstallDialog({
             <ToolList title={`${profile.label} profile`} tools={inProfile} />
           ) : null}
           <ToolList title="Picked" tools={picked} />
-          <ToolList title="Unpicked, stay on this Mac" tools={unpicked} />
+          <ToolList title="Unpicked, stay on this computer" tools={unpicked} />
         </div>
         {missing.length > 0 ? (
           <Alert variant="warning">
@@ -148,7 +148,7 @@ export function InstallDialog({
           <p className="text-muted-foreground text-sm">
             To install from here, run{' '}
             <code className="font-mono">local-env start</code>: it starts the
-            agent that runs the install on this Mac.
+            agent that runs the install on this computer.
           </p>
         )}
         {sudo.length > 0 ? (

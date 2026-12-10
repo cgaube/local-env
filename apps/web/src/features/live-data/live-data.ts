@@ -42,6 +42,8 @@ export type Source = {
   origin: string | null
   docker: number
   ansible: number
+  // Its skill repositories (local-env.yml)
+  skills: number
 }
 
 // An Ansible role of a source

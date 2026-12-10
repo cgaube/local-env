@@ -27,20 +27,21 @@ holds what we build:
 - `src/commands/*.ts` implements commands: `setup`, `start`, `stop`, `status`,
   `update`, `sources` (add, list, remove, sync, links, bootstrap), `login`,
   `logout`, `install`, `deploy`, `vars` (list, set, unset), `proxy routes`,
-  `doctor`, and `onboard` (hidden): a company's onboarding script runs it once
-  Homebrew and local-env are installed. It chains `setup --yes` (its `--domain`,
-  and telemetry off, on the first setup only), `sources add`, `start`, the
-  sources' bootstraps, `login` (every login; one that fails only warns) and
-  `install` (`--profile`, else the profile select), with one summary at the end
-  (`docs/2-write-a-source/6-onboard-your-team.md`; the script is `onboarding.sh`
-  in the template source). `update` first upgrades local-env with Homebrew when
-  a newer version is out, then hands over to the new version
-  (`src/core/self-update.ts`; a checkout skips it). It refreshes the core stack
-  and the sources, then lists the stacks whose template changed and offers to
-  run the `sources sync` flow. Last, it upgrades the Galaxy collections of the
-  wanted tools (`upgradeGalaxyCollections`), without running the playbook.
-  `sources sync` pulls the sources first (`--no-pull` to skip): it is the
-  everyday command after a template change, `update` refreshes everything.
+  `skills update`, `doctor`, and `onboard` (hidden): a company's onboarding
+  script runs it once Homebrew and local-env are installed. It chains
+  `setup --yes` (its `--domain`, and telemetry off, on the first setup only),
+  `sources add`, `start`, the sources' bootstraps, `login` (every login; one
+  that fails only warns) and `install` (`--profile`, else the profile select),
+  with one summary at the end (`docs/2-write-a-source/6-onboard-your-team.md`;
+  the script is `onboarding.sh` in the template source). `update` first upgrades
+  local-env with Homebrew when a newer version is out, then hands over to the
+  new version (`src/core/self-update.ts`; a checkout skips it). It refreshes the
+  core stack and the sources, then lists the stacks whose template changed and
+  offers to run the `sources sync` flow. Last, it upgrades the Galaxy
+  collections of the wanted tools (`upgradeGalaxyCollections`), without running
+  the playbook, and ends with the skills step (`runSkillsStep`). `sources sync`
+  pulls the sources first (`--no-pull` to skip): it is the everyday command
+  after a template change, `update` refreshes everything.
 - `~/.local-env` (or `$LOCAL_ENV_HOME`) is the home folder: `HOME_DIR` in
   `src/core/paths.ts`. Before each command, `src/core/home.ts` writes the
   shipped files (`compose.yaml`, `services/`) there. The
@@ -131,18 +132,19 @@ holds what we build:
   network, `local-env`, is `external`: `runCompose` creates it before each `up`
   (`src/core/network.ts`), so `stop` (`compose down`) leaves it, and the stopped
   apps attached to it can still start. `reset` removes it.
-- The dashboard agent runs `local-env install` and `update` for the dashboard,
-  in a pty (`Bun.Terminal`), on the Mac. `local-env start` and `update` spawn
-  `local-env agent` (hidden) detached (`src/core/agent.ts`), or replace one of
-  another program (an `update` from the dashboard leaves that to the agent,
-  which replaces itself once the run ends); `stop` and `reset` end it. It
-  listens on `127.0.0.1:17081` (`LOCAL_ENV_AGENT_PORT`; tests give `0`, a free
-  port, which `agent.json` gives) and wants the token it writes to
-  `volumes/agent/token`, which only the dashboard mounts. The dashboard pipes
-  `/api/terminal` (WebSocket, its own Origin only) to it; the page shows it with
-  xterm.js (`features/terminal/`). The agent also watches `volumes/tools/` and
-  `volumes/sources/` on the Mac and streams each change, and each run's start
-  and end, on `GET /events`, which the dashboard follows: on some engines
+- The dashboard agent runs `local-env install`, `update`, `deploy` and
+  `skills update` for the dashboard, in a pty (`Bun.Terminal`), on the Mac.
+  `local-env start` and `update` spawn `local-env agent` (hidden) detached
+  (`src/core/agent.ts`), or replace one of another program (an `update` from the
+  dashboard leaves that to the agent, which replaces itself once the run ends);
+  `stop` and `reset` end it. It listens on `127.0.0.1:17081`
+  (`LOCAL_ENV_AGENT_PORT`; tests give `0`, a free port, which `agent.json`
+  gives) and wants the token it writes to `volumes/agent/token`, which only the
+  dashboard mounts. The dashboard pipes `/api/terminal` (WebSocket, its own
+  Origin only) to it; the page shows it with xterm.js (`features/terminal/`).
+  The agent also watches `volumes/tools/`, `volumes/sources/`, `volumes/skills/`
+  and `~/.agents/skills` on the Mac and streams each change, and each run's
+  start and end, on `GET /events`, which the dashboard follows: on some engines
   (Lima), the Mac's file events never reach the container.
   `services/dashboard/agent-protocol.ts` holds the messages.
   `docs/3-how-it-works/dashboard-terminal.md` explains why.
@@ -277,9 +279,41 @@ holds what we build:
   coming back (`src/providers/docker/required-stacks.ts`, on top of
   `stack-deploy.ts`). The dashboard runs nothing on the Mac itself: it asks the
   dashboard agent. `docs/3-how-it-works/tools-and-profiles.md` explains why.
+- AI skills (`docs/3-how-it-works/skills.md`): a source lists skill repositories
+  in the `skills` of its manifest (`repositories`, each narrowed by `skills` and
+  pinned by `ref`; `required`: names installed on every Mac).
+  `apps/cli/src/skills/` installs them with the Vercel `skills` package, used as
+  a library: `library.ts` is the only module that imports it, every call is
+  global with its telemetry off, and git never prompts. Each skill has one copy
+  in `~/.agents/skills/<name>` (the agents that read this folder can't be turned
+  off); each detected agent with its own folder (Claude Code) gets a relative
+  link to it, unless `volumes/skills/agents.json` turns it off.
+  `volumes/skills/installed.json` records only the skills local-env installed
+  (never touch the others), `catalog.json` the last fetch of each repository (a
+  failed fetch keeps the skills of the one before), `skills.lock` the skills
+  lock (not the command lock: the dashboard installs while a long `install`
+  runs). `local-env skills update` (`update.ts`) fetches every repository,
+  stages each skill in a temp folder and compares it with the installed copy (a
+  folder digest), then acts on the pure plan of `plan.ts`: install the required
+  ones, install again a changed one (local edits are reset), adopt a required
+  one installed from the same repository, keep and report one that no source
+  offers now, refuse a name that a skill outside local-env takes. `update`,
+  `sources sync`, `sources add` (which first refuses a source whose repositories
+  can't be fetched or whose required names resolve to no skill or to two:
+  `checkSourceSkills`) and `onboard` run the same step, which never stops the
+  command; `doctor` reports it (`checks.ts`). The dashboard's Skills page
+  (`features/skills/`) gets the `skills` topic of `/api/events` from the agent's
+  `GET /skills` (`report.ts`: files and the disk, no network) and posts
+  `/api/skills/<action>` (install, remove, keep, agent; own Origin only), which
+  the agent runs as JSON (`actions.ts`), checked against `catalog.json` and the
+  detected agents. Each install, update and remove writes a `skill` log record
+  that only the company's endpoint gets (`telemetry.ts`, `shared` false). Tests
+  run the real library on local git repositories with a temporary `HOME`
+  (`tests/support/skills.ts`): Bun's `os.homedir()` reads `HOME` only at start,
+  so never test it in-process.
 - `volumes/` in the home folder holds runtime data: the Dockhand database, the
-  sources, the tools (`volumes/tools/`) and the dashboard agent's files
-  (`volumes/agent/`).
+  sources, the tools (`volumes/tools/`), the skills (`volumes/skills/`) and the
+  dashboard agent's files (`volumes/agent/`).
 
 ## Docs (the site)
 

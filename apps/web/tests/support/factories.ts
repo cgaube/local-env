@@ -36,6 +36,7 @@ export const buildSource = (overrides: Partial<Source> = {}): Source => ({
   origin: 'https://github.com/acme/local-env-templates',
   docker: 3,
   ansible: 0,
+  skills: 0,
   ...overrides,
 })
 

@@ -6,17 +6,19 @@ and keeps them current.
 
 ## Install skills
 
-Open the **Skills** page of the dashboard. It shows the skills of your sources.
-Search by name, or filter by repository, then click **Install**.
+Open the **Skills** page of the dashboard. Its **Catalog** tab shows the skills
+of your sources. Search by name, or filter by source, repository or status, then
+click **Install**. The toast that follows has an **Undo** button. To see the
+full description of a skill, where it is and which agents see it, click its
+name.
 
-Your profile can install skills too. The details of a profile name them.
-local-env installs them with `local-env install`, with no question, and they
-have no **Remove** button. When you change your profile, the next install
-removes the skills of the old profile.
+Some skills are required by a source. local-env installs them with no question,
+and they have no **Remove** button.
 
 Each skill has one copy in `~/.agents/skills`. Most agents read this folder.
-Agents with their own folder, such as Claude Code, get a link to the copy. On
-the Skills page, you can turn off the links of such an agent.
+Agents with their own folder, such as Claude Code, get a link to the copy. To
+turn off the links of such an agent, click the agents button of the Catalog tab,
+then **Save**.
 
 ## Keep them current
 
@@ -25,20 +27,21 @@ local-env skills update
 ```
 
 This command fetches the skill repositories of your sources. It installs the
-skills of your profile, removes the ones that your profile no longer installs,
-and updates all the skills that changed. `local-env install`, `local-env update`
-and `local-env sources sync` do the same as their last step.
+required skills, and updates the skills that changed. `local-env update` and
+`local-env sources sync` do the same as their last step. On the Skills page,
+**Update** runs this command in the terminal of the dashboard.
 
 > [!WARNING]
 > Do not edit an installed skill. The next update replaces your edit with the
-> copy of the source, and names the skill in its output. To change a skill for
+> copy of the source, and names the skill in its output. The details of an
+> edited skill on the Skills page show a warning. To change a skill for
 > yourself, copy it under a new name.
 
 ## Skills of your own
 
 local-env never changes a skill that it did not install. The Skills page shows
-these skills under **Other skills**. When one of them has the name of a skill
-that a source offers, local-env does not install the skill of the source.
+these skills in its **Other** tab. When one of them has the name of a skill that
+a source offers, local-env does not install the skill of the source.
 
 When a source stops offering a skill, local-env keeps it. The Skills page and
 the Overview show it, with **Remove** and **Keep**. **Keep** makes it one of

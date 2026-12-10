@@ -38,7 +38,7 @@ function RunBadge({ state }: { state: SessionState }) {
 }
 
 // The terminal of `local-env install`, `update` or `deploy`, run by the dashboard
-// agent on this Mac. Closing it doesn't stop the command. Escape closes it
+// agent on this computer. Closing it doesn't stop the command. Escape closes it
 // only once the command ended: while it runs, Escape is a key of the run (it
 // cancels a prompt), wherever the focus is in the sheet.
 export function TerminalSheet({
@@ -71,7 +71,7 @@ export function TerminalSheet({
             <RunBadge state={state} />
           </div>
           <SheetDescription>
-            Runs on this Mac, as you. Type in it to answer its questions.
+            Runs on this computer, as you. Type in it to answer its questions.
             Closing this panel doesn&apos;t stop the command.
           </SheetDescription>
         </SheetHeader>

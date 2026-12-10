@@ -18,8 +18,8 @@
 //   PATCH /api/tools/variables -> values of the roles' inputs to set, or
 //                   to remove (null): merged into variables.json, which
 //                   `local-env install` passes to Ansible
-//   POST /api/skills/<action> -> install, remove or keep a skill, turn an
-//                   agent on or off, or fetch the catalog again: done by the
+//   POST /api/skills/<action> -> install, remove or keep a skill, or turn
+//                   an agent on or off: done by the
 //                   dashboard agent, which installs skills on the Mac. The
 //                   `skills` topic of /api/events gives the state.
 //   /api/terminal -> a WebSocket to the dashboard agent, the process on the
@@ -124,12 +124,16 @@ const listSources = () =>
     .filter((name) => existsSync(join(SOURCES_DIR, name, '.git')))
     .map((name) => {
       const dir = join(SOURCES_DIR, name)
+      const manifest = tryReadSourceManifest(dir)
       return {
         name,
-        label: tryReadSourceManifest(dir)?.label ?? null,
+        label: manifest?.label ?? null,
         origin: readOrigin(dir),
         docker: countTemplates(dir),
         ansible: listRoleFolders(join(dir, 'ansible')).length,
+        // Its skill repositories: the page counts their skills from the
+        // skills topic
+        skills: manifest?.skills.repositories.length ?? 0,
       }
     })
 
@@ -253,8 +257,11 @@ const runSkillsAction = async (request: Request, action: string) => {
       body: await request.text(),
       signal: AbortSignal.timeout(300_000),
     })
-    publish('skills')
-    return new Response(response.body, {
+    const answer = await response.text()
+    // The new state first: the page changes the row and shows the answer
+    // together
+    await publishNow('skills')
+    return new Response(answer, {
       status: response.status,
       headers: { 'Content-Type': 'application/json' },
     })
@@ -361,6 +368,15 @@ const publish = (topic: Topic) => {
       for (const client of clients) send(client, topic, data)
     }, 200),
   )
+}
+
+// At once, for an answer that must not come before its data: a burst that
+// waits is dropped
+const publishNow = async (topic: Topic) => {
+  clearTimeout(pending.get(topic))
+  pending.delete(topic)
+  const data = await readers[topic]()
+  for (const client of clients) send(client, topic, data)
 }
 
 watch('/routes', (_event, file) => {

@@ -16,6 +16,15 @@ import { plural } from '#ui/lib/plural.ts'
 import { SourcesTable } from '#ui/features/sources/sources-table'
 import { bootstrapRows } from '#ui/features/bootstrap/bootstrap.ts'
 
+// The skills of each source, from the catalog
+const skillCounts = (skills: { source: string }[]) => {
+  const counts = new Map<string, number>()
+  for (const { source } of skills) {
+    counts.set(source, (counts.get(source) ?? 0) + 1)
+  }
+  return counts
+}
+
 // What the card says about the logins of the sources, which the dashboard
 // agent checks on the Mac (the dashboard logs in to nothing)
 const loginsLine = (logins: ReturnType<typeof useLogins>) => {
@@ -31,7 +40,7 @@ const loginsLine = (logins: ReturnType<typeof useLogins>) => {
 // each one needs. The logins are checked when the page opens and on Refresh,
 // never on a timer: each check is a call to AWS, Vault or Dockhand.
 export function SourcesCard() {
-  const { sources, tools } = useLiveData()
+  const { sources, tools, skills } = useLiveData()
   const logins = useLogins()
   const rows = logins.data?.available ? logins.data.logins : null
   const line = sources?.length ? loginsLine(logins) : null
@@ -45,7 +54,7 @@ export function SourcesCard() {
             ? 'Loading…'
             : sources.length
               ? [
-                  `${plural(sources.length, 'git repo')} of Docker templates and Ansible roles`,
+                  `${plural(sources.length, 'git repo')} of Docker templates, Ansible roles and AI skills`,
                   line,
                 ]
                   .filter(Boolean)
@@ -74,6 +83,7 @@ export function SourcesCard() {
             sources={sources}
             logins={rows}
             bootstraps={bootstrapRows(tools)}
+            skillCounts={skills?.available ? skillCounts(skills.skills) : null}
           />
         ) : (
           <CodeSnippet code="local-env sources add <repo>" />

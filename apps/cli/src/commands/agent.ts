@@ -5,9 +5,9 @@ import { execa } from 'execa'
 import packageJson from '#package.json' with { type: 'json' }
 import { startAgentServer } from '#cli/agent/server.js'
 import { buildLoginsReport } from '#cli/logins/report.js'
-import { buildSkillsReport } from '#cli/skills/report.js'
+import { buildSkillsReport, steadySkillsReport } from '#cli/skills/report.js'
 import { parseSkillsAction, runSkillsAction } from '#cli/skills/actions.js'
-import { SKILLS_DIR } from '#cli/skills/state.js'
+import { isSkillsLocked, SKILLS_DIR } from '#cli/skills/state.js'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { IS_COMPILED } from '#cli/core/paths.js'
@@ -66,7 +66,7 @@ export const agentCommand = new LocalEnvCommand('agent', {
         argv: (command, args) => [...selfArgv(), command, ...args],
         logins: buildLoginsReport,
         skills: {
-          report: buildSkillsReport,
+          report: steadySkillsReport(buildSkillsReport, isSkillsLocked),
           act: (action, body) =>
             runSkillsAction(parseSkillsAction(action, body)),
         },

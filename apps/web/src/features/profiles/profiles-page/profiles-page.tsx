@@ -61,7 +61,7 @@ export function ProfilesPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Profiles"
-        description="A profile is a whole setup: the tools your sources install on this Mac and the Docker stacks they need. Pick yours here, then install it."
+        description="A profile is a whole setup: the tools your sources install on this computer and the Docker stacks they need. Pick yours here, then install it."
       >
         <ToolActions />
       </PageHeader>

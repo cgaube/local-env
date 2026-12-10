@@ -13,6 +13,7 @@ import {
   listSources,
   readSourceContent,
   summarizeSourceContent,
+  EMPTY_SOURCE,
 } from '#cli/sources/sources.js'
 import { execCompose, isDockerRunning, logger } from '#cli/utils/index.js'
 import { fail } from '#cli/utils/exit.js'
@@ -173,11 +174,26 @@ const showSources = async () => {
     logger.info('None. Add one with `local-env sources add <repo>`.')
     return
   }
-  const width = Math.max(...names.map((name) => name.length))
-  for (const name of names) {
-    const content = summarizeSourceContent(readSourceContent(name))
-    const url = await getSourceUrl(name).catch(() => 'no remote')
-    logger.success(`${name.padEnd(width)}  ${content}  ${shortenHome(url)}`)
+  // Three columns, like the routes: the name, what it offers, then where it
+  // comes from, dimmed
+  const rows = await Promise.all(
+    names.map(async (name) => ({
+      name,
+      content: summarizeSourceContent(readSourceContent(name)),
+      url: shortenHome(await getSourceUrl(name).catch(() => 'no remote')),
+    })),
+  )
+  const nameWidth = Math.max(...rows.map(({ name }) => name.length))
+  const contentWidth = Math.max(...rows.map(({ content }) => content.length))
+  for (const { name, content, url } of rows) {
+    const padded = content.padEnd(contentWidth)
+    logger.success(
+      [
+        name.padEnd(nameWidth),
+        content === EMPTY_SOURCE ? styleText('dim', padded) : padded,
+        styleText('dim', url),
+      ].join('  '),
+    )
   }
 }
 

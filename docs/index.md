@@ -2,7 +2,9 @@
 layout: home
 hero:
   name: local-env
-  tagline: A local development environment for macOS
+  tagline:
+    A local development environment for macOS. Your team's apps, tools and AI
+    skills on every Mac.
   image:
     src: /logo.svg
     alt: local-env
@@ -40,6 +42,13 @@ features:
       on the dashboard. local-env installs them for every agent on your Mac and
       keeps them current.
     link: /user-guide/skills
+  - icon: 🔑
+    title: Logins and secrets
+    details:
+      <code>local-env login</code> signs you in to the accounts your sources
+      need (registries, AWS, Vault). Secrets come from your company's vault,
+      never stored by local-env.
+    link: /user-guide/logins
   - icon: 📊
     title: A dashboard
     details:
@@ -48,16 +57,15 @@ features:
     link: /user-guide/everyday
 ---
 
-local-env is a local development environment for macOS: an HTTPS proxy, a
-catalog of apps deployed in [Dockhand](https://github.com/Finsys/dockhand), the
-tools your team installs on every Mac, the AI skills of your team for every
-agent, and a dashboard for all of them.
+::: tip Sources
 
 Your team's **sources** hold the templates, the tools and the lists of skills:
 git repos that you add with `local-env sources add`. local-env ships none. To
 write one, start from the
 [template](https://github.com/cgaube/local-env-templates-example): see
 [Create a source](2-write-a-source/1-source-repo.md#start-from-the-template).
+
+:::
 
 ## User guide
 

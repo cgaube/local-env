@@ -60,7 +60,7 @@ describe('Install button', () => {
       name: 'Apply your changes',
     })
     const unpicked = within(dialog).getByRole('region', {
-      name: 'Unpicked, stay on this Mac',
+      name: 'Unpicked, stay on this computer',
     })
     expect(within(unpicked).getByText('git')).toBeInTheDocument()
   })

@@ -1,5 +1,15 @@
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'fs'
-import { join } from 'path'
+import { createHash } from 'crypto'
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  readlinkSync,
+  renameSync,
+  writeFileSync,
+} from 'fs'
+import { join, relative } from 'path'
 import lockfile from 'proper-lockfile'
 import { HOME_DIR } from '#cli/core/paths.js'
 
@@ -23,6 +33,9 @@ export type OwnedSkill = {
   // The repository, as the source's manifest writes it
   repository: string
   installedAt: string
+  // The folderDigest of its folder once local-env installed or updated it:
+  // another digest now means local edits, which the next update resets
+  digest?: string
 }
 
 export type { SkillsError } from '#services/dashboard/agent-protocol.js'
@@ -33,6 +46,9 @@ export type CatalogSkill = {
   description: string
   // Its folder in the repository
   path: string | null
+  // From the front matter of its SKILL.md, when the author gives them
+  author?: string
+  version?: string
 }
 
 export type CatalogRepository = {
@@ -100,6 +116,16 @@ export class SkillsBusyError extends Error {
 // One run changes the skills at a time: two would write the skills
 // library's lock at once. Not the command lock: a long `install` must not
 // block a click on the Skills page. Waits about 5 seconds, then stops.
+// Whether an action or `skills update` holds the skills lock now
+export const isSkillsLocked = (): Promise<boolean> =>
+  lockfile
+    .check(SKILLS_DIR, {
+      lockfilePath: SKILLS_LOCK,
+      realpath: false,
+      stale: 10_000,
+    })
+    .catch(() => false)
+
 export const withSkillsLock = async <T>(run: () => Promise<T>): Promise<T> => {
   mkdirSync(SKILLS_DIR, { recursive: true })
   let unlock: () => Promise<void>
@@ -122,4 +148,31 @@ export const withSkillsLock = async <T>(run: () => Promise<T>): Promise<T> => {
   } finally {
     await unlock().catch(() => {})
   }
+}
+
+// The files of a skill folder, by path, as one hash. Symlinks count by their
+// target, never followed.
+export const folderDigest = (dir: string) => {
+  const hash = createHash('sha256')
+  const walk = (folder: string) => {
+    for (const entry of readdirSync(folder, { withFileTypes: true }).sort(
+      (a, b) => a.name.localeCompare(b.name),
+    )) {
+      if (entry.name === '.DS_Store') continue
+      const path = join(folder, entry.name)
+      const name = relative(dir, path)
+      if (entry.isDirectory()) {
+        hash.update(`d ${name}\0`)
+        walk(path)
+      } else if (lstatSync(path).isSymbolicLink()) {
+        hash.update(`l ${name}\0${readlinkSync(path)}\0`)
+      } else {
+        hash.update(`f ${name}\0`)
+        hash.update(readFileSync(path))
+        hash.update('\0')
+      }
+    }
+  }
+  if (existsSync(dir)) walk(dir)
+  return hash.digest('hex')
 }

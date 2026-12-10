@@ -2,19 +2,21 @@
 // each other over /api/terminal, which the dashboard server pipes through.
 // No imports: the web app loads it too.
 
-export const AGENT_COMMANDS = ['install', 'update', 'deploy'] as const
+export const AGENT_COMMANDS = ['install', 'update', 'deploy', 'skills'] as const
 export type AgentCommand = (typeof AGENT_COMMANDS)[number]
 
 // A template of the sources: <source>/<folder>
 const TEMPLATE_ID = /^[a-z0-9][a-z0-9-]*\/[A-Za-z0-9][A-Za-z0-9._-]*$/
 
 // The arguments of a run, after the command: deploy takes a template, and
-// asks nothing first (the page's Deploy button was the question). null when
-// the command can't take what was given: the page never runs anything else.
+// asks nothing first (the page's Deploy button was the question); skills
+// runs only `skills update`. null when the command can't take what was
+// given: the page never runs anything else.
 export const runArguments = (
   command: AgentCommand,
   template: unknown,
 ): string[] | null => {
+  if (command === 'skills') return template === undefined ? ['update'] : null
   if (command !== 'deploy') return template === undefined ? [] : null
   return typeof template === 'string' && TEMPLATE_ID.test(template)
     ? [template, '--yes']
@@ -114,6 +116,9 @@ export type SkillAgents = {
   linked: {
     id: string
     name: string
+    // Its skills folder, ~ for the home folder: the agent was found by its
+    // folder
+    folder: string
     on: boolean
     // Managed skills that have their link, and those without it
     links: number
@@ -139,6 +144,27 @@ export type CatalogSkillRow = {
   state: SkillState
   // The sources that require it: installed with no question, no Remove
   requiredBy: string[]
+  // On the disk: its folder (~ for the home folder) and the names of the
+  // agents that see it. Not on the disk: null and none.
+  folder: string | null
+  agents: string[]
+  // Managed, and changed on the disk since local-env installed it: the next
+  // update resets it
+  edited: boolean
+  // When local-env installed it
+  installedAt: string | null
+} & SkillOrigin
+
+// Where a skill comes from, as far as the Mac knows
+export type SkillOrigin = {
+  // The commit it was installed from (the skills library's lock)
+  commit: string | null
+  // From the front matter of its SKILL.md
+  author: string | null
+  version: string | null
+  // On GitHub only: its folder, and the commit it was installed from
+  url: string | null
+  commitUrl: string | null
 }
 
 export type SkillRepositoryRow = {
@@ -163,7 +189,13 @@ export type SkillsReport = {
     repository: string
   }[]
   // Installed outside local-env: read only
-  others: { name: string; description: string; source: string | null }[]
+  others: ({
+    name: string
+    description: string
+    source: string | null
+    folder: string
+    agents: string[]
+  } & SkillOrigin)[]
   // Required, and not installed: a skill outside local-env has the name
   clashes: { name: string; requiredBy: string[] }[]
 }
@@ -184,14 +216,12 @@ export type SkillsAction =
   | { action: 'remove'; name: string }
   | { action: 'keep'; name: string }
   | { action: 'agent'; agent: string; on: boolean }
-  | { action: 'refresh' }
 
 export const SKILLS_ACTIONS = [
   'install',
   'remove',
   'keep',
   'agent',
-  'refresh',
 ] as const satisfies SkillsAction['action'][]
 
 export type SkillsActionResult =

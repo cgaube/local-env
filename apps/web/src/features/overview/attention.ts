@@ -64,7 +64,7 @@ const bootstrapItem = (bootstrap: BootstrapRow): AttentionItem => {
       bootstrap.state === 'changed'
         ? `The bootstrap of ${bootstrap.source} changed`
         : `The bootstrap of ${bootstrap.source} never ran`,
-    detail: `${roles}: it makes your Mac ready for the logins of ${bootstrap.source}. Install runs it first.`,
+    detail: `${roles}: it makes your computer ready for the logins of ${bootstrap.source}. Install runs it first.`,
     action: { kind: 'command', command: bootstrapCommand(bootstrap.source) },
   }
 }

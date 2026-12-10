@@ -9,14 +9,34 @@ import {
 import { useLiveData } from '#ui/features/live-data/live-data-provider'
 import { useTerminal } from '#ui/features/terminal/terminal-provider'
 
+// verb: what the tip says it does; line: the command to type instead
 const BUTTONS = {
-  install: { icon: DownloadIcon, label: 'Install', running: 'Installing…' },
-  update: { icon: RefreshCwIcon, label: 'Update', running: 'Updating…' },
+  install: {
+    icon: DownloadIcon,
+    label: 'Install',
+    running: 'Installing…',
+    verb: 'install',
+    line: 'local-env install',
+  },
+  update: {
+    icon: RefreshCwIcon,
+    label: 'Update',
+    running: 'Updating…',
+    verb: 'update',
+    line: 'local-env update',
+  },
+  skills: {
+    icon: RefreshCwIcon,
+    label: 'Update',
+    running: 'Updating…',
+    verb: 'update the skills',
+    line: 'local-env skills update',
+  },
 } as const
 
-// Runs `local-env install` or `update` in the terminal sheet, through the
-// dashboard agent, whenever the user wants: with nothing waiting too. During
-// its run, it opens the terminal.
+// Runs `local-env install`, `update` or `skills update` in the terminal
+// sheet, through the dashboard agent, whenever the user wants: with nothing
+// waiting too. During its run, it opens the terminal.
 export function RunButton({
   command,
   blocked = null,
@@ -27,10 +47,10 @@ export function RunButton({
 }) {
   const { agent } = useLiveData()
   const terminal = useTerminal()
-  const { icon: Icon, label, running } = BUTTONS[command]
+  const { icon: Icon, label, running, verb, line } = BUTTONS[command]
   const runs = agent?.run?.command === command && agent.run.status === 'running'
   const reason = !agent?.available
-    ? `Run local-env start to ${command} from here, or local-env ${command} in your terminal`
+    ? `Run local-env start to ${verb} from here, or ${line} in your terminal`
     : runs
       ? null
       : blocked
