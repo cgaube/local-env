@@ -362,11 +362,7 @@ export const listContainerTemplates = (name: string): ContainerTemplate[] => {
 // can't be read lists none: sources add and doctor report it.
 const listSkillRepositories = (dir: string) => {
   try {
-    return (
-      readSourceManifest(dir)?.skills.repositories.map(
-        ({ source }) => source,
-      ) ?? []
-    )
+    return readSourceManifest(dir)?.skills.map(({ source }) => source) ?? []
   } catch {
     return []
   }

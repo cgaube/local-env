@@ -30,7 +30,7 @@ const skill = (
   source: 'acme',
   repository: 'acme/ai-skills',
   state: 'available' as const,
-  requiredBy: [],
+  wantedBy: [],
   folder: null,
   agents: [],
   edited: false,
@@ -82,7 +82,7 @@ const SKILLS: SkillsState = {
   skills: [
     skill('hello', {
       state: 'installed',
-      requiredBy: ['acme'],
+      wantedBy: ['Frontend'],
       folder: '~/.agents/skills/hello',
       agents: ['Claude Code', 'Warp'],
       edited: true,
@@ -120,7 +120,7 @@ const SKILLS: SkillsState = {
       commitUrl: null,
     },
   ],
-  clashes: [{ name: 'review', requiredBy: ['acme'] }],
+  clashes: [{ name: 'review', wantedBy: ['Frontend'] }],
 }
 
 // The catalog's row of a skill, by the name in its first cell
@@ -135,7 +135,9 @@ describe('Skills page', () => {
     act(() => events.emit('skills', SKILLS))
 
     await screen.findByRole('table')
-    expect(within(row('hello')).getByText('Required by acme')).toBeVisible()
+    expect(
+      within(row('hello')).getByText('Installed for Frontend'),
+    ).toBeVisible()
     expect(
       within(row('hello')).getByRole('button', { name: 'Remove hello' }),
     ).toBeDisabled()
@@ -321,7 +323,7 @@ describe('Skills page', () => {
 
     const sheet = await screen.findByRole('dialog', { name: 'hello' })
     expect(within(sheet).getByText('Does hello')).toBeVisible()
-    expect(within(sheet).getByText('Required by acme')).toBeVisible()
+    expect(within(sheet).getByText('Installed for Frontend')).toBeVisible()
     expect(within(sheet).getByText('~/.agents/skills/hello')).toBeVisible()
     expect(within(sheet).getByText('Claude Code')).toBeVisible()
     expect(within(sheet).getByText('Edited on this computer')).toBeVisible()
@@ -339,7 +341,7 @@ describe('Skills page', () => {
       'href',
       'https://github.com/acme/ai-skills/tree/HEAD/hello',
     )
-    // Required: Remove is there, but off
+    // For your tools: Remove is there, but off
     expect(
       within(sheet).getByRole('button', { name: 'Remove hello' }),
     ).toBeDisabled()
@@ -474,7 +476,7 @@ describe('Overview, skills', () => {
 
     expect(await screen.findByText('1 skill no longer offered')).toBeVisible()
     expect(
-      screen.getByText('The required skill review is not installed'),
+      screen.getByText('The skill review of your tools is not installed'),
     ).toBeVisible()
   })
 })

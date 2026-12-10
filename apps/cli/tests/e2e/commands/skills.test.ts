@@ -391,10 +391,8 @@ describe.concurrent('local-env agent, skills', () => {
       hello: 'Say hello.',
       world: 'Say world.',
     })
-    seedSkillsSource(
-      cli,
-      `name: acme\nskills:\n  required: [hello]\n  repositories: [${skills.dir}]\n`,
-    )
+    seedSkillsSource(cli, `name: acme\nskills: [${skills.dir}]\n`)
+    wantSkills(cli, ['hello'])
     await update(cli)
     const started = await cli.run(['start'])
     expect(started.output).toContain('Dashboard agent started')
@@ -457,7 +455,7 @@ describe.concurrent('local-env agent, skills', () => {
           source: 'acme',
           repository: skills.dir,
           state: 'installed',
-          requiredBy: ['acme'],
+          wantedBy: ['AI tools'],
           folder: '~/.agents/skills/hello',
           agents: expect.arrayContaining(['Claude Code']),
           edited: false,
@@ -474,7 +472,7 @@ describe.concurrent('local-env agent, skills', () => {
           source: 'acme',
           repository: skills.dir,
           state: 'available',
-          requiredBy: [],
+          wantedBy: [],
           folder: null,
           agents: [],
           edited: false,
@@ -548,7 +546,7 @@ describe.concurrent('local-env agent, skills', () => {
     expect((await report()).skills[0]).toMatchObject({
       name: 'hello',
       state: 'available',
-      requiredBy: ['acme'],
+      wantedBy: ['AI tools'],
     })
 
     const installed = await act('install', {
@@ -567,7 +565,7 @@ describe.concurrent('local-env agent, skills', () => {
     expect((await report()).skills[0]?.state).toBe('installed')
   })
 
-  test('refuses what the page cannot send, and a required remove', async () => {
+  test('refuses what the page cannot send, and the remove of a skill of your tools', async () => {
     const { cli, act } = await startedSkillsCli()
     await using _ = cli
 
@@ -576,10 +574,10 @@ describe.concurrent('local-env agent, skills', () => {
       source: 'acme',
       repository: '/etc',
     })
-    const required = await act('remove', { name: 'hello' })
+    const wanted = await act('remove', { name: 'hello' })
 
     expect(unknown.status).toBe(400)
-    expect(required).toMatchObject({ ok: false, error: { code: 'REQUIRED' } })
+    expect(wanted).toMatchObject({ ok: false, error: { code: 'WANTED' } })
     expect(sharedSkills(cli)).toEqual(['hello'])
   })
 

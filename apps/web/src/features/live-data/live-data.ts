@@ -70,6 +70,8 @@ export type Role = {
   isProfile: boolean
   // Stack templates it needs, as <source>/<folder>
   stacks: string[]
+  // The AI agent skills it installs, by name (`skills` of its local-env.yml)
+  skills?: string[]
   // Hash of its files, recorded by each install
   revision: string
   needsSudo: boolean

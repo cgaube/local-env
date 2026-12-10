@@ -582,4 +582,19 @@ describe('Catalog page', () => {
       screen.getByText('Needs the postgres, shared/mailpit stacks'),
     ).toBeInTheDocument()
   })
+
+  test('says which skills a tool installs', async () => {
+    const { events } = await renderApp('/tools')
+
+    act(() =>
+      events.emit(
+        'tools',
+        buildTools({ roles: [buildRole({ skills: ['code-review'] })] }),
+      ),
+    )
+
+    expect(
+      screen.getByText('Installs the code-review skill'),
+    ).toBeInTheDocument()
+  })
 })

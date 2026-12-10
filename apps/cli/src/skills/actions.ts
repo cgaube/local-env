@@ -16,8 +16,10 @@ import { skillAgents } from '#cli/skills/agents.js'
 import {
   fetchRepositories,
   disposeAll,
-  listedSkills,
+  listedRepositories,
+  wantedSkillsOfTools,
 } from '#cli/skills/catalog.js'
+import { labels } from '#cli/skills/plan.js'
 import {
   installGlobally,
   listInstalledSkills,
@@ -92,7 +94,7 @@ const install = async (
   source: string,
   repository: string,
 ): Promise<SkillsActionResult> => {
-  const listed = listedSkills().repositories.find(
+  const listed = listedRepositories().find(
     (entry) => entry.owner === source && entry.source === repository,
   )
   const offered = readCatalog().some(
@@ -165,11 +167,11 @@ const install = async (
 const remove = async (name: string): Promise<SkillsActionResult> => {
   const owned = readInstalled()[name]
   if (!owned) throw new SkillsInputError(`local-env does not manage ${name}`)
-  const requiredBy = listedSkills().required.get(name)
-  if (requiredBy) {
+  const wanters = wantedSkillsOfTools().get(name)
+  if (wanters) {
     return failure(
-      'REQUIRED',
-      `${requiredBy.join(', ')} requires ${name}: it can't be removed`,
+      'WANTED',
+      `${labels(wanters).join(', ')} installs ${name}: it can't be removed`,
     )
   }
   const result = await removeGlobally([name])

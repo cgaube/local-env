@@ -28,8 +28,8 @@ function Section({
   )
 }
 
-// Everything a profile brings, before it is picked: its tools at every depth
-// and the stacks they need
+// Everything a profile brings, before it is picked: its tools at every
+// depth, the stacks they need and the skills they install
 export function ProfileSheet({
   profile,
   installed,
@@ -144,6 +144,21 @@ export function ProfileSheet({
                 ) : (
                   <p className="text-muted-foreground text-sm">
                     Needs no Docker stack.
+                  </p>
+                )}
+              </Section>
+              <Section title={`Skills (${profile.skills.length})`}>
+                {profile.skills.length > 0 ? (
+                  <ul className="flex flex-wrap gap-1">
+                    {profile.skills.map((skill) => (
+                      <li key={skill}>
+                        <Badge variant="outline">{skill}</Badge>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-muted-foreground text-sm">
+                    Installs no AI agent skill.
                   </p>
                 )}
               </Section>

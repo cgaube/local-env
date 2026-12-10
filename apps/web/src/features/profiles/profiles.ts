@@ -2,12 +2,13 @@ import {
   type ExternalRole,
   externalRoles,
   wantedRoles,
+  wantedSkills,
   wantedStacks,
 } from '#services/dashboard/role-graph.ts'
 import type { Role, Tools } from '#ui/features/live-data/live-data.ts'
 
 // A profile and what it brings: the tools of its whole tree (the profiles it
-// includes too) and the stacks they need
+// includes too), the stacks they need and the skills they install
 export type ProfileRow = Role & {
   current: boolean
   // Its tools, at every depth, without the profiles among them
@@ -22,6 +23,8 @@ export type ProfileRow = Role & {
   // The stacks of its whole tree, <source>/<folder>, and whether
   // `local-env install` deployed each
   stackStates: { stack: string; deployed: boolean }[]
+  // The AI agent skills of its whole tree, by name
+  skills: string[]
 }
 
 export const profileRows = (tools: Tools): ProfileRow[] =>
@@ -50,6 +53,7 @@ export const profileRows = (tools: Tools): ProfileRow[] =>
             deployed: stack in tools.stacks,
           }),
         ),
+        skills: [...wantedSkills(tools.roles, [profile.id]).keys()].sort(),
       }
     })
 

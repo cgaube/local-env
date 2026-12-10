@@ -1,5 +1,5 @@
 import { createColumnHelper } from '@tanstack/react-table'
-import { ArrowUpDownIcon, ContainerIcon } from 'lucide-react'
+import { ArrowUpDownIcon, ContainerIcon, SparklesIcon } from 'lucide-react'
 import { use } from 'react'
 import { Badge } from '#ui/components/ui/badge'
 import { Button } from '#ui/components/ui/button'
@@ -74,6 +74,13 @@ export const catalogColumns = column.columns([
                 .map((stack) => stackName(stack, tool.source))
                 .join(', ')}{' '}
               {tool.stacks.length === 1 ? 'stack' : 'stacks'}
+            </span>
+          ) : null}
+          {tool.skills && tool.skills.length > 0 ? (
+            <span className="text-muted-foreground flex items-center gap-1 text-xs">
+              <SparklesIcon className="size-3" />
+              Installs the {tool.skills.join(', ')}{' '}
+              {tool.skills.length === 1 ? 'skill' : 'skills'}
             </span>
           ) : null}
           {tool.tags.length > 0 ? (

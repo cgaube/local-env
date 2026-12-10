@@ -133,7 +133,7 @@ const listSources = () =>
         ansible: listRoleFolders(join(dir, 'ansible')).length,
         // Its skill repositories: the page counts their skills from the
         // skills topic
-        skills: manifest?.skills.repositories.length ?? 0,
+        skills: manifest?.skills.length ?? 0,
       }
     })
 

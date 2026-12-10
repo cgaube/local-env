@@ -7,7 +7,8 @@ import type {
   SkillsReport,
 } from '#services/dashboard/agent-protocol.js'
 import { skillAgents } from '#cli/skills/agents.js'
-import { listedSkills, metadataText } from '#cli/skills/catalog.js'
+import { metadataText, wantedSkillsOfTools } from '#cli/skills/catalog.js'
+import { labels } from '#cli/skills/plan.js'
 import {
   listInstalledSkills,
   sharedSkillPath,
@@ -61,7 +62,7 @@ export const githubLinks = (
 export const buildSkillsReport = async (): Promise<SkillsReport> => {
   const catalog = readCatalog()
   const installed = readInstalled()
-  const { required } = listedSkills()
+  const wanted = wantedSkillsOfTools()
   const agents = await skillAgents()
   const onDisk = (await listInstalledSkills()).filter(
     ({ status }) => status !== 'missing',
@@ -81,7 +82,7 @@ export const buildSkillsReport = async (): Promise<SkillsReport> => {
       skills.map(({ name, description, path, ...front }): CatalogSkillRow => {
         // Managed, and still on disk: one removed outside local-env can be
         // installed again (the next update forgets it, or installs it again
-        // when a source requires it)
+        // when a role of your tools wants it)
         const owned = taken(name) ? installed[name] : undefined
         const state = owned
           ? owned.source === source && owned.repository === repository
@@ -100,7 +101,7 @@ export const buildSkillsReport = async (): Promise<SkillsReport> => {
           source,
           repository,
           state,
-          requiredBy: required.get(name) ?? [],
+          wantedBy: labels(wanted.get(name) ?? []),
           ...placement(taken(name) ? disk.get(name) : undefined),
           edited:
             copy !== undefined &&
@@ -173,9 +174,9 @@ export const buildSkillsReport = async (): Promise<SkillsReport> => {
         }
       })
       .sort((a, b) => a.name.localeCompare(b.name)),
-    clashes: [...required]
+    clashes: [...wanted]
       .filter(([name]) => !installed[name] && taken(name))
-      .map(([name, requiredBy]) => ({ name, requiredBy })),
+      .map(([name, wanters]) => ({ name, wantedBy: labels(wanters) })),
   }
 }
 

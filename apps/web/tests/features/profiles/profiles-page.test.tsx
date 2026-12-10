@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { buildRole, buildTools } from '#ui-tests/support/factories.ts'
 import { renderApp } from '#ui-tests/support/render-app.tsx'
 
-const git = buildRole()
+const git = buildRole({ skills: ['commit'] })
 const node = buildRole({ name: 'node', stacks: ['acme/mail'] })
 const base = buildRole({
   name: 'base',
@@ -17,6 +17,7 @@ const backend = buildRole({
   isProfile: true,
   dependencies: ['base', 'node'],
   stacks: ['acme/postgres'],
+  skills: ['code-review'],
 })
 const frontend = buildRole({
   source: 'team',
@@ -154,6 +155,10 @@ describe('Profiles page', () => {
     expect(within(tools).getByText('To install')).toBeVisible()
     const stacks = within(sheet).getByRole('region', { name: 'Stacks (2)' })
     expect(within(stacks).getAllByText('To deploy')).toHaveLength(2)
+    // The skills of its whole tree
+    const skills = within(sheet).getByRole('region', { name: 'Skills (2)' })
+    expect(within(skills).getByText('code-review')).toBeVisible()
+    expect(within(skills).getByText('commit')).toBeVisible()
 
     await user.click(
       within(sheet).getByRole('button', { name: 'Use this profile' }),

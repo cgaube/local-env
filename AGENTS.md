@@ -280,8 +280,10 @@ holds what we build:
   `stack-deploy.ts`). The dashboard runs nothing on the Mac itself: it asks the
   dashboard agent. `docs/3-how-it-works/tools-and-profiles.md` explains why.
 - AI skills (`docs/3-how-it-works/skills.md`): a source lists skill repositories
-  in the `skills` of its manifest (`repositories`, each narrowed by `skills` and
-  pinned by `ref`; `required`: names installed on every Mac).
+  in the `skills` of its manifest (each narrowed by `skills` and pinned by
+  `ref`): the catalog. A role names the skills it installs in the `skills` of
+  its `local-env.yml` (`Role.skills`; `wantedSkills` of `role-graph.ts`, on the
+  roots of `install`): those of your tools, installed with no question.
   `apps/cli/src/skills/` installs them with the Vercel `skills` package, used as
   a library: `library.ts` is the only module that imports it, every call is
   global with its telemetry off, and git never prompts. Each skill has one copy
@@ -294,16 +296,16 @@ holds what we build:
   lock (not the command lock: the dashboard installs while a long `install`
   runs). `local-env skills update` (`update.ts`) fetches every repository,
   stages each skill in a temp folder and compares it with the installed copy (a
-  folder digest), then acts on the pure plan of `plan.ts`: install the required
-  ones, install again a changed one (local edits are reset), adopt a required
-  one installed from the same repository, keep and report one that no source
-  offers now, refuse a name that a skill outside local-env takes. `update`,
-  `sources sync`, `sources add` (which first refuses a source whose repositories
-  can't be fetched or whose required names resolve to no skill or to two:
-  `checkSourceSkills`) and `onboard` run the same step, which never stops the
-  command; `doctor` reports it (`checks.ts`). The dashboard's Skills page
-  (`features/skills/`) gets the `skills` topic of `/api/events` from the agent's
-  `GET /skills` (`report.ts`: files and the disk, no network) and posts
+  folder digest), then acts on the pure plan of `plan.ts`: install the ones of
+  your tools, install again a changed one (local edits are reset), adopt one
+  installed from a listed repository, keep and report one that no source offers
+  now, refuse a name that a skill outside local-env takes, warn for a name that
+  no repository offers. `install`, `update`, `sources sync`, `sources add`
+  (which first refuses a source whose repositories can't be fetched or lack a
+  named skill: `checkSourceSkills`) and `onboard` run the same step, which never
+  stops the command; `doctor` reports it (`checks.ts`). The dashboard's Skills
+  page (`features/skills/`) gets the `skills` topic of `/api/events` from the
+  agent's `GET /skills` (`report.ts`: files and the disk, no network) and posts
   `/api/skills/<action>` (install, remove, keep, agent; own Origin only), which
   the agent runs as JSON (`actions.ts`), checked against `catalog.json` and the
   detected agents. Each install, update and remove writes a `skill` log record

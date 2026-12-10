@@ -22,25 +22,24 @@ export const STATE_LABELS: Record<SkillState, string> = {
 
 // What the row shows and lets you do
 export const skillStatus = (skill: CatalogSkillRow) => {
-  const required = skill.requiredBy.length > 0
+  const by = skill.wantedBy.join(', ')
+  const wanted = skill.wantedBy.length > 0
   switch (skill.state) {
     case 'installed':
       return {
-        label: required
-          ? `Required by ${skill.requiredBy.join(', ')}`
-          : 'Installed',
+        label: wanted ? `Installed for ${by}` : 'Installed',
         variant: 'success' as const,
         action: 'remove' as const,
-        // Shown, but off: a source requires it
-        locked: required
-          ? `${skill.requiredBy.join(', ')} requires ${skill.name}: it can't be removed`
+        // Shown, but off: a role of your tools installs it
+        locked: wanted
+          ? `${by} installs ${skill.name}: it can't be removed`
           : null,
       }
     case 'available':
       return {
-        label: required ? 'Required, not installed yet' : 'Available',
+        label: wanted ? `For ${by}, not installed yet` : 'Available',
         // Like the tools: what waits for you, then what you can pick
-        variant: required ? ('warning' as const) : ('secondary' as const),
+        variant: wanted ? ('warning' as const) : ('secondary' as const),
         action: 'install' as const,
         locked: null,
       }
@@ -61,10 +60,10 @@ export const skillStatus = (skill: CatalogSkillRow) => {
   }
 }
 
-// The value of the Status filter: one per state, and Required for the
-// required ones
+// The value of the Status filter: one per state, and For your tools for
+// the skills that the roles of your profile and picks install
 export const statusFacet = (skill: CatalogSkillRow) =>
-  skill.requiredBy.length > 0 ? 'Required' : STATE_LABELS[skill.state]
+  skill.wantedBy.length > 0 ? 'For your tools' : STATE_LABELS[skill.state]
 
 // Why a skill can't be installed: for the tooltip
 export const blockedReason = (skill: CatalogSkillRow) =>

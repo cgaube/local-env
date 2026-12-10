@@ -142,8 +142,9 @@ export type CatalogSkillRow = {
   source: string
   repository: string
   state: SkillState
-  // The sources that require it: installed with no question, no Remove
-  requiredBy: string[]
+  // The roles of your tools that install it, by label: installed with no
+  // question, no Remove
+  wantedBy: string[]
   // On the disk: its folder (~ for the home folder) and the names of the
   // agents that see it. Not on the disk: null and none.
   folder: string | null
@@ -196,8 +197,9 @@ export type SkillsReport = {
     folder: string
     agents: string[]
   } & SkillOrigin)[]
-  // Required, and not installed: a skill outside local-env has the name
-  clashes: { name: string; requiredBy: string[] }[]
+  // Wanted by your tools, and not installed: a skill outside local-env has
+  // the name
+  clashes: { name: string; wantedBy: string[] }[]
 }
 
 // The `skills` topic: not available when the agent isn't running

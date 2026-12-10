@@ -143,11 +143,11 @@ export const attentionItems = ({
         action: { kind: 'link', to: '/skills', label: 'Open Skills' },
       })
     }
-    for (const { name, requiredBy } of skills.clashes) {
+    for (const { name, wantedBy } of skills.clashes) {
       items.push({
         id: `skills:clash:${name}`,
-        title: `The required skill ${name} is not installed`,
-        detail: `${requiredBy.join(', ')} requires it, and a skill with this name is already installed outside local-env. Remove or rename yours, then run local-env skills update.`,
+        title: `The skill ${name} of your tools is not installed`,
+        detail: `${wantedBy.join(', ')} installs it, and a skill with this name is already installed outside local-env. Remove or rename yours, then run local-env skills update.`,
         action: { kind: 'command', command: 'local-env skills update' },
       })
     }
