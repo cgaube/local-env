@@ -50,6 +50,7 @@ describe('readSourceManifest', () => {
       logins: { ghcr: { type: 'registry', host: 'ghcr.io' } },
       secrets: {},
       bootstrap: [],
+      skills: { required: [], repositories: [] },
     })
   })
 
@@ -60,6 +61,7 @@ describe('readSourceManifest', () => {
       logins: {},
       secrets: {},
       bootstrap: [],
+      skills: { required: [], repositories: [] },
     })
   })
 
@@ -72,6 +74,63 @@ describe('readSourceManifest', () => {
       'acme.platform.aws_access',
       'vpn',
     ])
+  })
+
+  test('reads the skill repositories and the required skills', () => {
+    const dir = sourceWith(
+      [
+        'name: acme',
+        'skills:',
+        '  required: [code-review, code-review]',
+        '  repositories:',
+        '    - vercel-labs/agent-skills',
+        '    - source: anthropics/skills',
+        '      skills: [pdf, docx]',
+        '      ref: v1.4.0',
+      ].join('\n'),
+    )
+
+    expect(readSourceManifest(dir)?.skills).toEqual({
+      required: ['code-review'],
+      repositories: [
+        { source: 'vercel-labs/agent-skills', skills: null, ref: null },
+        { source: 'anthropics/skills', skills: ['pdf', 'docx'], ref: 'v1.4.0' },
+      ],
+    })
+  })
+
+  test.each([
+    ['name: acme\nskills: [pdf]', 'skills must be a mapping'],
+    [
+      'name: acme\nskills: { telemetry: true }',
+      'skills has no field "telemetry"',
+    ],
+    [
+      'name: acme\nskills: { required: [PDF] }',
+      'skills.required must be a list of skill names',
+    ],
+    [
+      'name: acme\nskills: { repositories: a/b }',
+      'skills.repositories must be a list',
+    ],
+    [
+      'name: acme\nskills: { repositories: [{ skills: [pdf] }] }',
+      'skills.repositories[0] must be a repository, or a mapping with a source',
+    ],
+    [
+      'name: acme\nskills: { repositories: [{ source: a/b, skills: pdf }] }',
+      'skills.repositories[0].skills must be a list of skill names',
+    ],
+    [
+      'name: acme\nskills: { repositories: [{ source: a/b, branch: main }] }',
+      'skills.repositories[0] has no field "branch"',
+    ],
+    [
+      'name: acme\nskills: { repositories: [a/b, { source: a/b }] }',
+      'skills.repositories lists a/b twice',
+    ],
+  ])('rejects the skills of %p', (manifest, message) => {
+    expect(() => readSourceManifest(sourceWith(manifest))).toThrow(message)
   })
 
   test.each([

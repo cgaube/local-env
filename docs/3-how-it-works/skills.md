@@ -1,0 +1,157 @@
+# Skills
+
+## What it does
+
+A source lists repositories of AI agent skills in its manifest. local-env
+installs these skills for the agents on the Mac (Claude Code, Codex, Cursor,
+GitHub Copilot and more), and keeps them current.
+
+```yaml
+# <source>/local-env.yml
+skills:
+  required: [code-review] # installed on every Mac, with no question
+  repositories:
+    - acme/skills # all the skills of the repository
+    - source: anthropics/skills
+      skills: [pdf, docx] # only these skills
+      ref: v1.4.0 # optional: a tag, a branch or a commit
+```
+
+- The employee installs and removes the other skills on the **Skills** page of
+  the dashboard.
+- `local-env skills update` fetches every listed repository. It installs the
+  required skills, and installs again each managed skill that is different from
+  its repository.
+- `local-env update`, `sources sync`, `sources add` and `onboard` end with the
+  same step. When a repository fails, the step warns and the command goes on.
+- `local-env doctor` reports the required skills that are not installed, and the
+  repositories that failed at the last fetch.
+
+All skills are global (user scope). Each skill has one copy in
+`~/.agents/skills/<name>`. Most agents read this folder themselves. Each agent
+with its own folder (Claude Code: `~/.claude/skills`) gets a link to the copy.
+
+## How it works
+
+```mermaid
+flowchart LR
+  subgraph Mac
+    SRC["volumes/sources/&lt;source&gt;/local-env.yml<br/>skills: repositories, required"]
+    CLI["local-env skills update<br/>update · sources sync · sources add · onboard"]
+    LIB["skills library<br/>(bundled in the binary)"]
+    STATE["volumes/skills/<br/>installed.json · catalog.json · agents.json"]
+    COPY["~/.agents/skills/&lt;name&gt;<br/>the one copy"]
+    LINK["~/.claude/skills/&lt;name&gt;<br/>a link to the copy"]
+    LOCK["~/.agents/.skill-lock.json<br/>the library's lock"]
+  end
+  GIT[(Skill repositories)]
+
+  CLI --> SRC
+  CLI --> LIB
+  LIB -- clone, no prompt --> GIT
+  LIB --> COPY
+  LIB --> LINK
+  LIB --> LOCK
+  CLI --> STATE
+  LINK -.-> COPY
+```
+
+```mermaid
+flowchart TD
+  A[Take the skills lock] --> B[Read the manifests of all sources]
+  B --> C[Fetch each repository, 4 at a time<br/>one spinner with a count]
+  C --> D[Write catalog.json<br/>a failed fetch keeps the skills of the last one]
+  D --> E[Read the disk: listSkills, installed.json, the agents]
+  E --> F[Stage a copy of each skill to compare<br/>with the same handle]
+  F --> G{For each skill}
+  G -- "on disk, its lock source is a listed repository" --> H[Adopt: add it to installed.json]
+  G -- "managed, different from the repository" --> I[Install again: local edits are lost]
+  G -- "managed, no source offers it now" --> J[Keep it: no longer offered]
+  G -- "managed and optional, removed by hand" --> K[Take it out of installed.json]
+  G -- "required, not on disk" --> L[Install it]
+  G -- "required, a skill outside local-env has the name" --> M[Do not install: a warning and doctor]
+  G -- "managed, a link is missing" --> N[Link it]
+```
+
+The code is in `apps/cli/src/skills/`:
+
+- `library.ts` is the only module that imports the
+  [skills](https://github.com/vercel-labs/skills) library. Every call is global
+  and passes `telemetry: false`. While a call runs, git cannot ask for a
+  password: `GIT_TERMINAL_PROMPT=0`, and SSH runs with `BatchMode=yes` when the
+  user has no `GIT_SSH_COMMAND` of their own.
+- `catalog.ts` reads the repositories of the manifests and fetches them.
+  `sources add` uses `checkSourceSkills`: it refuses a source whose required
+  skill is in none of its repositories, or in two of them.
+- `plan.ts` decides what to do, with no I/O. `update.ts` reads the disk, runs
+  the plan and prints the result.
+- `agents.ts` gives the agents: `universal` (the shared copy) and the agents
+  with their own folder that `detectAgents()` finds, minus the agents in
+  `agents.json`.
+- `state.ts` reads and writes `volumes/skills/`, and holds the skills lock.
+- `checks.ts` gives the checks of `doctor`.
+
+The files in `volumes/skills/`:
+
+| File             | What it holds                                                       |
+| ---------------- | ------------------------------------------------------------------- |
+| `installed.json` | The skills that local-env manages, and the source of each one       |
+| `catalog.json`   | The skills of each repository from the last fetch, and its error    |
+| `agents.json`    | The agents with their own folder that the employee turned off       |
+| `skills.lock`    | Held while a run changes skills. A second run waits 5 s, then stops |
+
+To find a changed skill, local-env installs the repository's copy into a
+temporary folder, with the same library call and options. Then it compares the
+two folders file by file. The library writes both copies, so its rules for links
+and ignored files are the same on each side. When the commit of the repository
+is the commit of the lock, the difference is a local edit, and the output says
+so.
+
+Each install and update is a `skill` record in the telemetry log, for the
+company only ([Telemetry](telemetry.md)).
+
+## Why
+
+- **The Vercel skills library, not `gh skill`.** The library installs for many
+  agents in one call, keeps one copy with a link for each agent, and records
+  each skill in a lock. `gh skill` takes one agent for each call, copies the
+  skill, rewrites its `SKILL.md`, and is a preview.
+- **A library in the binary, not the `skills` CLI.** The library never prompts
+  or prints, and gives typed `SKILLS_*` errors. local-env needs no Node and
+  downloads nothing at run time.
+- **Global skills only.** Project skills belong to each code repository.
+- **Only the sources fill the catalog.** The dashboard shows what the company
+  offers. An employee can already run `npx skills add` for anything else.
+- **Required skills.** A company can give each employee some skills from the
+  first day, and keep them as the company wrote them.
+- **installed.json records only ownership.** The lock of the library and the
+  disk hold the state of the files. A manual `bunx skills update` or `remove`
+  can change them, so local-env reads them again on each run.
+- **Local edits are lost.** A managed skill belongs to its repository. Edit the
+  repository, or copy the skill under a new name. A skip would need a new state,
+  a button, and skills that stop getting updates.
+- **A skill that no source offers is kept.** A line in the output is easy to
+  miss, and an automatic remove can take away a skill that the employee uses.
+- **A name clash refuses the install.** The name is how the employee calls the
+  skill in the agent. A rename changes it with no word.
+- **Only agents with their own folder get a switch.** An agent that reads the
+  shared copy has no link to remove: a switch would do nothing.
+- **The library's telemetry is always off.** Employees agreed to the telemetry
+  of local-env, not to the telemetry of a third party. For a repository that is
+  not on GitHub, the library sends its name and the names of its skills. The
+  company counts skills with the telemetry of local-env.
+- **The skills lock, not the command lock.** A long `install` must not block a
+  click on the Skills page. Two runs at once can break the lock of the library.
+
+## Limits
+
+- `detectAgents()` finds an agent by its folder in the home folder. An agent
+  that never ran gets the skills when its folder exists.
+- local-env does not record a manual `npx skills` run. Such a run sends the
+  library's telemetry, unless `DISABLE_TELEMETRY=1` is set.
+- For a GitHub shorthand (`owner/repo`), the library asks `api.github.com` for
+  the name of the repository, with no token. The library never calls the
+  security audit of skills.sh: only its CLI does.
+- A skill comes only from a repository. A `skills/` folder in the source repo is
+  not read: list the source repo itself.
+- Profiles cannot include skills yet.

@@ -1,5 +1,6 @@
 import { buildDockhandStack } from '#cli-tests/support/factories/dockhand.js'
 import { COMPILED } from '#cli-tests/support/run-cli.js'
+import { createSkillsRepo, sharedSkills } from '#cli-tests/support/skills.js'
 import {
   createLinkedStack,
   MAIL_V1,
@@ -10,6 +11,25 @@ import {
 const APPLY = 'Apply template changes to "mail" and redeploy?'
 
 describe.concurrent('local-env sources sync', () => {
+  test('installs the skills that a pulled source requires', async () => {
+    const { cli, repo } = await createLinkedStack()
+    await using _ = cli
+    const skills = createSkillsRepo(cli, 'acme-skills', { hello: 'Hi.' })
+    repo.commit(
+      {
+        'local-env.yml': `name: acme\nskills:\n  required: [hello]\n  repositories: [${skills.dir}]\n`,
+      },
+      'offer skills',
+    )
+
+    const result = await cli.run(['sources', 'sync'])
+
+    expect(result.exitCode).toBe(0)
+    expect(result.output).toContain('Installed hello (required by acme)')
+    expect(result.output).toContain('1 skill installed')
+    expect(sharedSkills(cli)).toEqual(['hello'])
+  })
+
   test('warns when the manifest renames a source, and keeps it', async () => {
     const { cli, repo } = await createLinkedStack()
     await using _ = cli
