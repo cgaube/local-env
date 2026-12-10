@@ -231,14 +231,17 @@ const checkSources = async (): Promise<CheckResult[]> => {
 
     const content = readSourceContent(name)
     results.push(
-      content.docker.length || content.ansible.length
+      content.docker.length ||
+        content.containers.length ||
+        content.ansible.length ||
+        content.skills.length
         ? {
             level: 'pass',
             message: `${name}: ${summarizeSourceContent(content)}`,
           }
         : {
             level: 'warn',
-            message: `${name}: no Docker templates or Ansible roles found`,
+            message: `${name}: no Docker templates, Ansible roles or skill repositories found`,
           },
     )
   }

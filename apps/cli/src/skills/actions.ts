@@ -26,13 +26,13 @@ import {
   toSkillsError,
 } from '#cli/skills/library.js'
 import {
+  folderDigest,
   readAgentsOff,
   readCatalog,
   readInstalled,
   SkillsBusyError,
   withSkillsLock,
   writeAgentsOff,
-  writeCatalog,
   writeInstalled,
 } from '#cli/skills/state.js'
 import { recordSkillEvents } from '#cli/skills/telemetry.js'
@@ -78,8 +78,6 @@ export const parseSkillsAction = (
         return { action, agent: input.agent as string, on: input.on }
       }
       break
-    case 'refresh':
-      return { action }
   }
   throw new SkillsInputError(`Not a valid ${action} request`)
 }
@@ -108,18 +106,18 @@ const install = async (
       `${repository} of ${source} has no skill ${name}`,
     )
   }
+  // A managed skill that was removed outside local-env installs again
   const installed = readInstalled()
-  if (installed[name]) {
-    return failure('INSTALLED', `${name} is already installed`)
-  }
   const onDisk = (await listInstalledSkills()).some(
     (skill) => skill.name === name && skill.status !== 'missing',
   )
   if (onDisk || existsSync(sharedSkillPath(name))) {
-    return failure(
-      'NAME_TAKEN',
-      `A skill named ${name} is already installed outside local-env`,
-    )
+    return installed[name]
+      ? failure('INSTALLED', `${name} is already installed`)
+      : failure(
+          'NAME_TAKEN',
+          `A skill named ${name} is already installed outside local-env`,
+        )
   }
 
   const [fetched] = await fetchRepositories([listed], { quiet: true })
@@ -151,7 +149,12 @@ const install = async (
     }
     writeInstalled({
       ...readInstalled(),
-      [name]: { source, repository, installedAt: new Date().toISOString() },
+      [name]: {
+        source,
+        repository,
+        installedAt: new Date().toISOString(),
+        digest: folderDigest(sharedSkillPath(name)),
+      },
     })
     return { ok: true, message: `Installed ${name}` }
   } finally {
@@ -267,26 +270,6 @@ const setAgent = async (
   }
 }
 
-// Fetches every listed repository again, for the catalog only
-const refresh = async (): Promise<SkillsActionResult> => {
-  const fetched = await fetchRepositories(listedSkills().repositories, {
-    quiet: true,
-  })
-  try {
-    writeCatalog(fetched.map(({ entry }) => entry))
-    const failed = fetched.filter(({ error }) => error)
-    if (failed.length > 0) {
-      return failure(
-        failed[0]!.error!.code,
-        `${failed.map(({ listed }) => listed.source).join(', ')} could not be fetched`,
-      )
-    }
-    return { ok: true, message: 'Catalog refreshed' }
-  } finally {
-    await disposeAll(fetched)
-  }
-}
-
 // Runs one action under the skills lock. A SkillsInputError goes up: the
 // agent answers 400.
 export const runSkillsAction = async (
@@ -303,8 +286,6 @@ export const runSkillsAction = async (
           return keep(action.name)
         case 'agent':
           return setAgent(action.agent, action.on)
-        case 'refresh':
-          return refresh()
       }
     })
     flushInBackground()

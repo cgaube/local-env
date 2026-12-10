@@ -1,13 +1,15 @@
 <h1 align="center"><img src=".github/logo.svg" width="96" height="96" alt=""> <br/>local-env</h1>
 
-A local development environment for macOS. Your team describes its tools and
-services once, in a git repo, and local-env sets them up on every Mac:
+A local development environment for macOS. Your team describes its tools,
+services and AI skills once, in a git repo, and local-env sets them up on every
+Mac:
 
 - **HTTPS proxy**: every container with `VIRTUAL_HOST=name` is served at
   `https://name.dev.test` with a trusted local certificate. No network setup is
   needed.
 - **Dashboard**: `https://local-env.dev.test` shows what needs your attention,
-  what runs, your sources and their logins, and the routes.
+  what runs, your sources and their logins, the routes, your tools and your AI
+  skills.
 - **Docker apps**: the dashboard's **Docker** page lists the Docker templates of
   your sources. **Deploy** installs one, with its registry logins and secrets.
   [Dockhand](https://github.com/Finsys/dockhand) runs them, at
@@ -16,12 +18,15 @@ services once, in a git repo, and local-env sets them up on every Mac:
 - **Tools and profiles**: the Ansible roles of your sources (Git, Node.js…).
   Pick a profile or single tools in the dashboard, then `local-env install`
   installs them on your Mac.
+- **AI skills**: the skills of your team for Claude Code, Codex, Cursor and
+  more. Pick them on the dashboard's **Skills** page. local-env installs them
+  for every agent on your Mac, and `local-env update` keeps them current.
 - **Logins and secrets**: `local-env login` signs you in to the accounts your
   sources need (registries, AWS, Vault). Secrets are read from your company's
   vault when needed, never stored by local-env.
-- **Sources**: git repos of Docker templates and Ansible roles. The CLI ships
-  none: add your team's with `local-env sources add`, or set up a new Mac with
-  `local-env onboard`.
+- **Sources**: git repos of Docker templates, Ansible roles and lists of skill
+  repositories. The CLI ships none: add your team's with
+  `local-env sources add`, or set up a new Mac with `local-env onboard`.
 
 ---
 
@@ -69,9 +74,10 @@ bun install          # also builds ./local-env
 The [docs site](https://cgaube.github.io/local-env) has everything:
 
 - [User guide](https://cgaube.github.io/local-env/user-guide/install): every
-  command, tools, logins, troubleshooting
+  command, tools, logins, AI skills, troubleshooting
 - [Write a source](https://cgaube.github.io/local-env/write-a-source/source-repo):
-  Docker templates, tools, profiles, variables and secrets. Start from the
+  Docker templates, tools, profiles, variables, secrets and AI skills. Start
+  from the
   [template repo](https://github.com/cgaube/local-env-templates-example): **Use
   this template** on GitHub
 - [How local-env works](https://cgaube.github.io/local-env/how-it-works/): each

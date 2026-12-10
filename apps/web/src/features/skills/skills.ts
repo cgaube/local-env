@@ -1,4 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
+import type { ColumnFiltersState } from '@tanstack/react-table'
 import { toast } from 'sonner'
 import type {
   CatalogSkillRow,
@@ -6,31 +7,11 @@ import type {
   SkillsActionResult,
   SkillState,
 } from '#services/dashboard/agent-protocol.ts'
+import type { FilterChip } from '#ui/features/tools/filter-chips'
 
 // The Skills page (docs/3-how-it-works/skills.md): the skills of the
 // repositories that the sources list, installed by the dashboard agent on
 // the Mac. The state comes from the `skills` topic of /api/events.
-
-export type SkillFilters = { query: string; repository: string | null }
-
-export const NO_SKILL_FILTERS: SkillFilters = { query: '', repository: null }
-
-// By name and description; a repository, when one is picked
-export const filterSkills = (
-  skills: CatalogSkillRow[],
-  { query, repository }: SkillFilters,
-) => {
-  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
-  return skills.filter(
-    (skill) =>
-      (!repository || skill.repository === repository) &&
-      words.every(
-        (word) =>
-          skill.name.toLowerCase().includes(word) ||
-          skill.description.toLowerCase().includes(word),
-      ),
-  )
-}
 
 export const STATE_LABELS: Record<SkillState, string> = {
   available: 'Available',
@@ -49,28 +30,41 @@ export const skillStatus = (skill: CatalogSkillRow) => {
           ? `Required by ${skill.requiredBy.join(', ')}`
           : 'Installed',
         variant: 'success' as const,
-        action: required ? null : ('remove' as const),
+        action: 'remove' as const,
+        // Shown, but off: a source requires it
+        locked: required
+          ? `${skill.requiredBy.join(', ')} requires ${skill.name}: it can't be removed`
+          : null,
       }
     case 'available':
       return {
         label: required ? 'Required, not installed yet' : 'Available',
-        variant: 'outline' as const,
+        // Like the tools: what waits for you, then what you can pick
+        variant: required ? ('warning' as const) : ('secondary' as const),
         action: 'install' as const,
+        locked: null,
       }
     case 'installed-elsewhere':
       return {
         label: STATE_LABELS[skill.state],
         variant: 'secondary' as const,
         action: null,
+        locked: null,
       }
     case 'name-taken':
       return {
         label: STATE_LABELS[skill.state],
         variant: 'warning' as const,
         action: null,
+        locked: null,
       }
   }
 }
+
+// The value of the Status filter: one per state, and Required for the
+// required ones
+export const statusFacet = (skill: CatalogSkillRow) =>
+  skill.requiredBy.length > 0 ? 'Required' : STATE_LABELS[skill.state]
 
 // Why a skill can't be installed: for the tooltip
 export const blockedReason = (skill: CatalogSkillRow) =>
@@ -114,10 +108,7 @@ export const postSkillsAction = async ({
 export const useSkillsAction = () =>
   useMutation({
     mutationFn: postSkillsAction,
-    onSuccess: (result) => {
-      if (result.ok) toast.success(result.message)
-      else toast.error(result.error.message)
-    },
+    onSuccess: (result) => showResult(result),
     onError: (error) => toast.error(error.message),
   })
 
@@ -128,3 +119,90 @@ export const skillKey = ({
   repository,
 }: Pick<CatalogSkillRow, 'name' | 'source' | 'repository'>) =>
   `${source}\0${repository}\0${name}`
+
+// The tabs of the page: the catalog first. The agents are in a sheet.
+export const SKILLS_TABS = ['catalog', 'other'] as const
+export type SkillsTab = (typeof SKILLS_TABS)[number]
+
+// The answer of an action, as a toast; an undo, when it has one
+const showResult = (
+  result: SkillsActionResult,
+  undo?: { label: string; run: () => void },
+) => {
+  if (!result.ok) {
+    toast.error(result.error.message)
+    return
+  }
+  toast.success(
+    result.message,
+    undo
+      ? { duration: 5000, action: { label: undo.label, onClick: undo.run } }
+      : undefined,
+  )
+}
+
+// Remove a catalog skill at once; its toast offers Undo, which installs it
+// again from the same repository (the repository's version: not local
+// edits)
+export const useRemoveSkill = ({
+  name,
+  source,
+  repository,
+}: Pick<CatalogSkillRow, 'name' | 'source' | 'repository'>) =>
+  useMutation({
+    mutationFn: () => postSkillsAction({ action: 'remove', name }),
+    onSuccess: (result) =>
+      showResult(result, {
+        label: 'Undo',
+        run: () =>
+          void postSkillsAction({ action: 'install', name, source, repository })
+            .then((answer) => showResult(answer))
+            .catch((error: Error) => toast.error(error.message)),
+      }),
+    onError: (error) => toast.error(error.message),
+  })
+
+// Install a catalog skill; its toast offers Undo, which removes it again
+export const useInstallSkill = ({
+  name,
+  source,
+  repository,
+}: Pick<CatalogSkillRow, 'name' | 'source' | 'repository'>) =>
+  useMutation({
+    mutationFn: () =>
+      postSkillsAction({ action: 'install', name, source, repository }),
+    onSuccess: (result) =>
+      showResult(result, {
+        label: 'Undo',
+        run: () =>
+          void postSkillsAction({ action: 'remove', name })
+            .then((answer) => showResult(answer))
+            .catch((error: Error) => toast.error(error.message)),
+      }),
+    onError: (error) => toast.error(error.message),
+  })
+
+// A chip for each active filter of a skills grid: the search, then each
+// picked value. `set` gives a column its new filter value.
+export const filterChips = (
+  filters: ColumnFiltersState,
+  titles: Record<string, string>,
+  set: (id: string, value: unknown) => void,
+): FilterChip[] =>
+  filters.flatMap(({ id, value }) => {
+    if (typeof value === 'string') {
+      return value
+        ? [{ label: 'Search', value, remove: () => set(id, '') }]
+        : []
+    }
+    const picked = value as string[]
+    return picked.map((one) => ({
+      label: titles[id] ?? id,
+      value: one,
+      remove: () =>
+        set(
+          id,
+          picked.filter((other) => other !== one),
+        ),
+    }))
+  })

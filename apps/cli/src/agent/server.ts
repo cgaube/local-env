@@ -6,7 +6,7 @@
 //                    the folders it watches on the Mac; run: a run started
 //                    or ended). Kept open: the dashboard server reads it.
 //   GET /skills   -> the skills of the sources and of the Mac (skills/report.ts)
-//   POST /skills/<action> -> install, remove, keep, agent, refresh: JSON in,
+//   POST /skills/<action> -> install, remove, keep, agent: JSON in,
 //                    { ok, message | error } out; 400 for input the page
 //                    can't send (skills/actions.ts)
 //   GET /terminal -> a WebSocket on that run. The client sends JSON:

@@ -29,10 +29,15 @@ skills:
 - The Overview shows in **Needs attention** the skills that no source offers
   now, and the required skills that a name clash blocks.
 
-The **Skills** page shows the agents, the catalog (with a search and a
-repository filter), the skills that no source offers now, and the other skills.
-Its **Install**, **Remove**, **Keep**, agent switches and **Refresh** act at
-once.
+The **Skills** page has two tabs. **Catalog** shows the skills that no source
+offers now, then the skills of the sources, with a search and filters by source,
+repository and status. **Other** shows the skills outside local-env. A click on
+a skill name opens its details: the full description, the folder and the agents
+that see it. The agents button of the catalog opens a sheet with the agent
+switches. **Install**, **Remove** and **Keep** act at once. **Install** and
+**Remove** offer **Undo** in their toast. The agent switches act on **Save**.
+**Update**, in the header, runs `local-env skills update` in the terminal of the
+dashboard, like the **Install** button of the Tools page.
 
 All skills are global (user scope). Each skill has one copy in
 `~/.agents/skills/<name>`. Most agents read this folder themselves. Each agent
@@ -106,9 +111,13 @@ sequenceDiagram
 ```
 
 - `GET /skills` reads only files and the disk (`report.ts`): no network, so the
-  page never waits for a clone. **Refresh** fetches the repositories again.
-- `POST /skills/<action>` takes `install`, `remove`, `keep`, `agent` and
-  `refresh` (`actions.ts`). The agent accepts only a skill and a repository of
+  page never waits for a clone. **Update** fetches the repositories again.
+- While an action or `skills update` holds the skills lock, `GET /skills` gives
+  the last report again. During an install, the skill folder is on the disk
+  before `installed.json` lists it, and the page shows "Name taken" for a
+  moment. When the lock goes, the agent sends a new report.
+- `POST /skills/<action>` takes `install`, `remove`, `keep` and `agent`
+  (`actions.ts`). The agent accepts only a skill and a repository of
   `catalog.json`, or an agent that it detected. Other input gets a 400.
 - The dashboard server accepts the POSTs only from its own pages (the `Origin`
   header), like `/api/terminal`.
@@ -140,12 +149,12 @@ The code is in `apps/cli/src/skills/`:
 
 The files in `volumes/skills/`:
 
-| File             | What it holds                                                       |
-| ---------------- | ------------------------------------------------------------------- |
-| `installed.json` | The skills that local-env manages, and the source of each one       |
-| `catalog.json`   | The skills of each repository from the last fetch, and its error    |
-| `agents.json`    | The agents with their own folder that the employee turned off       |
-| `skills.lock`    | Held while a run changes skills. A second run waits 5 s, then stops |
+| File             | What it holds                                                        |
+| ---------------- | -------------------------------------------------------------------- |
+| `installed.json` | The skills that local-env manages, the source and digest of each one |
+| `catalog.json`   | The skills of each repository from the last fetch, and its error     |
+| `agents.json`    | The agents with their own folder that the employee turned off        |
+| `skills.lock`    | Held while a run changes skills. A second run waits 5 s, then stops  |
 
 To find a changed skill, local-env installs the repository's copy into a
 temporary folder, with the same library call and options. Then it compares the
@@ -171,9 +180,13 @@ company only ([Telemetry](telemetry.md)).
   offers. An employee can already run `npx skills add` for anything else.
 - **Required skills.** A company can give each employee some skills from the
   first day, and keep them as the company wrote them.
-- **installed.json records only ownership.** The lock of the library and the
-  disk hold the state of the files. A manual `bunx skills update` or `remove`
-  can change them, so local-env reads them again on each run.
+- **installed.json records only ownership, and a digest.** The lock of the
+  library and the disk hold the state of the files. A manual
+  `bunx skills update` or `remove` can change them, so local-env reads them
+  again on each run. The digest is the hash of the folder after the last install
+  or update. The skills library finds local edits only in project skills, so the
+  agent compares this digest with the folder, and the page warns before an
+  update resets the edits.
 - **Local edits are lost.** A managed skill belongs to its repository. Edit the
   repository, or copy the skill under a new name. A skip would need a new state,
   a button, and skills that stop getting updates.
@@ -191,6 +204,12 @@ company only ([Telemetry](telemetry.md)).
   second. The agent's terminal runs one command at a time, so a terminal run
   would block skill installs during a long `install`. JSON also gives the page
   the `SKILLS_*` error of each failure.
+- **The update runs in the terminal.** An update fetches every repository, can
+  fail on one, and can reset local edits. The output of `skills update` names
+  each of these. A toast can not. It takes the command lock, like `install`.
+- **The update does not ask first.** It resets local edits from the CLI and from
+  `local-env update` too, like `npx skills update`. The details of an edited
+  skill warn before, and the output names each reset skill after.
 - **The skills lock, not the command lock.** A long `install` must not block a
   click on the Skills page. Two runs at once can break the lock of the library.
 

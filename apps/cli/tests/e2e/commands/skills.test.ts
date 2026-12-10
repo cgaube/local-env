@@ -69,6 +69,7 @@ describe.concurrent('local-env skills update', () => {
           source: 'acme',
           repository: skills.dir,
           installedAt: expect.any(String),
+          digest: expect.stringMatching(/^[0-9a-f]{64}$/),
         },
       },
     })
@@ -345,6 +346,7 @@ describe.concurrent('local-env agent, skills', () => {
           {
             id: 'claude-code',
             name: 'Claude Code',
+            folder: '~/.claude/skills',
             on: true,
             links: 1,
             missing: 0,
@@ -369,6 +371,15 @@ describe.concurrent('local-env agent, skills', () => {
           repository: skills.dir,
           state: 'installed',
           requiredBy: ['acme'],
+          folder: '~/.agents/skills/hello',
+          agents: expect.arrayContaining(['Claude Code']),
+          edited: false,
+          installedAt: expect.any(String),
+          commit: null,
+          author: null,
+          version: null,
+          url: null,
+          commitUrl: null,
         },
         {
           name: 'world',
@@ -377,11 +388,37 @@ describe.concurrent('local-env agent, skills', () => {
           repository: skills.dir,
           state: 'available',
           requiredBy: [],
+          folder: null,
+          agents: [],
+          edited: false,
+          installedAt: null,
+          commit: null,
+          author: null,
+          version: null,
+          url: null,
+          commitUrl: null,
         },
       ],
       noLongerOffered: [],
       others: [],
       clashes: [],
+    })
+  })
+
+  test('reports a managed skill edited on the disk', async () => {
+    const { cli, report } = await startedSkillsCli()
+    await using _ = cli
+    const file = join(sharedSkill(cli, 'hello'), 'SKILL.md')
+
+    expect((await report()).skills[0]).toMatchObject({
+      name: 'hello',
+      edited: false,
+    })
+    writeFileSync(file, `${readFileSync(file, 'utf8')}\nMy own line.\n`)
+
+    expect((await report()).skills[0]).toMatchObject({
+      name: 'hello',
+      edited: true,
     })
   })
 
@@ -413,6 +450,34 @@ describe.concurrent('local-env agent, skills', () => {
         .filter((record) => record['local_env.from_dashboard'] === true)
         .map((record) => record['local_env.skill.action']),
     ).toEqual(['install', 'remove'])
+  })
+
+  test('reports a skill removed outside local-env, and installs it again', async () => {
+    const { cli, skills, act, report } = await startedSkillsCli()
+    await using _ = cli
+    rmSync(sharedSkill(cli, 'hello'), { recursive: true })
+    rmSync(join(cli.root, 'user/.claude/skills/hello'))
+
+    expect((await report()).skills[0]).toMatchObject({
+      name: 'hello',
+      state: 'available',
+      requiredBy: ['acme'],
+    })
+
+    const installed = await act('install', {
+      name: 'hello',
+      source: 'acme',
+      repository: skills.dir,
+    })
+
+    expect(installed).toEqual({
+      status: 200,
+      ok: true,
+      message: 'Installed hello',
+    })
+    expect(sharedSkills(cli)).toEqual(['hello'])
+    expect(isLinked(cli, '.claude/skills', 'hello')).toBe(true)
+    expect((await report()).skills[0]?.state).toBe('installed')
   })
 
   test('refuses what the page cannot send, and a required remove', async () => {

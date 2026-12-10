@@ -57,6 +57,20 @@ export type Fetched = {
 const sameEntry = (entry: CatalogRepository, listed: ListedRepository) =>
   entry.source === listed.owner && entry.repository === listed.source
 
+// The author and the version of a skill's front matter, when they are text
+export const metadataText = (
+  metadata: Readonly<Record<string, unknown>> | undefined,
+): { author?: string; version?: string } => {
+  const text = (key: string) =>
+    typeof metadata?.[key] === 'string' && metadata[key] ? metadata[key] : null
+  const author = text('author')
+  const version = text('version')
+  return {
+    ...(author && { author }),
+    ...(version && { version }),
+  }
+}
+
 // The skills of a repository as the catalog shows them: only those the
 // source names, when it names some
 const catalogEntry = (
@@ -70,10 +84,11 @@ const catalogEntry = (
   error: null,
   skills: handle.skills
     .filter(({ name }) => !listed.skills || listed.skills.includes(name))
-    .map(({ name, description, path }) => ({
+    .map(({ name, description, path, metadata }) => ({
       name,
       description,
       path: path ?? null,
+      ...metadataText(metadata),
     }))
     .sort((a, b) => a.name.localeCompare(b.name)),
 })
