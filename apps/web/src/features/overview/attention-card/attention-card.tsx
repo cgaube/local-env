@@ -77,10 +77,10 @@ const countTitle = (count: number) =>
 // At the top of the overview, as tall as Health beside it: what needs you,
 // each with what to do, or that all is well. One layout for each state: a
 // tinted icon in the middle, then the list when there is one. From what the
-// page knows: the core services, the agent, the logins it checked and the
-// tools of the next install.
+// page knows: the core services, the agent, the logins it checked, the
+// tools of the next install and the skills.
 export function AttentionCard() {
-  const { services, agent, tools: live } = useLiveData()
+  const { services, agent, tools: live, skills } = useLiveData()
   const logins = useLogins()
   const tools = useToolChanges()
   const items = attentionItems({
@@ -89,6 +89,7 @@ export function AttentionCard() {
     logins: logins.data,
     tools,
     bootstraps: [...bootstrapRows(live).values()],
+    skills,
   })
   const checking = !services || !agent
 

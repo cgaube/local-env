@@ -177,11 +177,12 @@ behind the link, and `brew cleanup` removes the old Cellar folder.
   Its questions, its spinners and the sudo password work as they do in a
   terminal. The dashboard needs no copy of the prompts of `install` and
   `update`.
-- **Three commands only.** The agent runs `install`, `update` or `deploy`, never
-  a command that the page sends. `deploy` takes one argument, a template id that
-  `runArguments` (`services/dashboard/agent-protocol.ts`) checks against
-  `<source>/<folder>`, and the agent adds `--yes` (the Deploy button was the
-  question). A page that gets the socket cannot run a shell.
+- **Four commands only.** The agent runs `install`, `update`, `deploy` or
+  `skills update`, never a command that the page sends. `skills` takes only
+  `update`. `deploy` takes one argument, a template id that `runArguments`
+  (`services/dashboard/agent-protocol.ts`) checks against `<source>/<folder>`,
+  and the agent adds `--yes` (the Deploy button was the question). A page that
+  gets the socket cannot run a shell.
 - **A token and an Origin check.** Browsers do not apply CORS to WebSockets, so
   any web site could open a socket to the dashboard: the dashboard checks the
   `Origin`. Any container can reach `host.docker.internal`, so the agent wants

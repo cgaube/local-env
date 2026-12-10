@@ -1,10 +1,15 @@
 import { LocalEnvCommand } from '#cli/utils/command.js'
 import { randomBytes } from 'node:crypto'
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { execa } from 'execa'
 import packageJson from '#package.json' with { type: 'json' }
 import { startAgentServer } from '#cli/agent/server.js'
 import { buildLoginsReport } from '#cli/logins/report.js'
+import { buildSkillsReport, steadySkillsReport } from '#cli/skills/report.js'
+import { parseSkillsAction, runSkillsAction } from '#cli/skills/actions.js'
+import { isSkillsLocked, SKILLS_DIR } from '#cli/skills/state.js'
+import { homedir } from 'node:os'
+import { join } from 'node:path'
 import { IS_COMPILED } from '#cli/core/paths.js'
 import { TOOLS_DIR } from '#cli/core/tools.js'
 import { SOURCES_DIR } from '#cli/sources/sources.js'
@@ -60,8 +65,24 @@ export const agentCommand = new LocalEnvCommand('agent', {
         version: packageJson.version,
         argv: (command, args) => [...selfArgv(), command, ...args],
         logins: buildLoginsReport,
-        // The dashboard shows the end of an install or a sync from a terminal
-        watched: { tools: TOOLS_DIR, sources: SOURCES_DIR },
+        skills: {
+          report: steadySkillsReport(buildSkillsReport, isSkillsLocked),
+          act: (action, body) =>
+            runSkillsAction(parseSkillsAction(action, body)),
+        },
+        // The dashboard shows the end of an install or a sync from a
+        // terminal. ~/.agents/skills too, for a manual `npx skills` run: only
+        // when it is there, as the agent creates no folder in the home.
+        watched: {
+          tools: TOOLS_DIR,
+          sources: SOURCES_DIR,
+          skills: [
+            SKILLS_DIR,
+            ...[join(homedir(), '.agents/skills')].filter((dir) =>
+              existsSync(dir),
+            ),
+          ],
+        },
         // Not when it is idle: a run that just ended is what upgraded it
         onRunExit: async (run) => {
           log(`local-env ${run.command} exited with ${run.exitCode}`)

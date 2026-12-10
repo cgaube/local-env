@@ -16,6 +16,7 @@ const SCRIPTS: Record<AgentCommand, string> = {
   install: 'printf "ready\\n"; read answer; echo "answer:$answer"; exit 3',
   update: 'printf "updating %s %s\\n" "$TERM" "$COLORTERM"; sleep 0.2; exit 0',
   deploy: 'printf "deploying %s\\n" "$*"; exit 0',
+  skills: 'printf "skills %s\\n" "$*"; exit 0',
 }
 
 const startServer = (onRunExit?: () => void) =>
@@ -163,6 +164,68 @@ describe('agent server', () => {
       await get()
       expect(checks).toBe(2)
       const anonymous = await fetch(`http://127.0.0.1:${server.port}/logins`)
+      expect(anonymous.status).toBe(401)
+    } finally {
+      await server.stop()
+    }
+  })
+
+  test('gives the skills and runs their actions', async () => {
+    const actions: [string, unknown][] = []
+    const server = startAgentServer({
+      port: 0,
+      token: TOKEN,
+      version: '1.2.3',
+      argv: (command, args) => ['sh', '-c', SCRIPTS[command], command, ...args],
+      skills: {
+        report: async () => ({
+          agents: { shared: [], linked: [] },
+          repositories: [],
+          skills: [],
+          noLongerOffered: [],
+          others: [],
+          clashes: [],
+        }),
+        act: async (action, body) => {
+          if (action === 'nope') {
+            throw Object.assign(new Error('No action nope'), {
+              name: 'SkillsInputError',
+            })
+          }
+          actions.push([action, body])
+          return { ok: true, message: 'Installed pdf' }
+        },
+      },
+    })
+    const url = (path: string) => `http://127.0.0.1:${server.port}${path}`
+    const auth = { Authorization: `Bearer ${TOKEN}` }
+    const post = (path: string, body: unknown) =>
+      fetch(url(path), {
+        method: 'POST',
+        headers: auth,
+        body: JSON.stringify(body),
+      })
+    try {
+      const report = await fetch(url('/skills'), { headers: auth })
+      expect(await report.json()).toMatchObject({ skills: [] })
+
+      const installed = await post('/skills/install', { name: 'pdf' })
+      expect(await installed.json()).toEqual({
+        ok: true,
+        message: 'Installed pdf',
+      })
+      expect(actions).toEqual([['install', { name: 'pdf' }]])
+
+      const bad = await post('/skills/nope', {})
+      expect(bad.status).toBe(400)
+      expect(await bad.json()).toEqual({
+        ok: false,
+        error: { code: 'BAD_REQUEST', message: 'No action nope' },
+      })
+
+      const get = await fetch(url('/skills/install'), { headers: auth })
+      expect(get.status).toBe(405)
+      const anonymous = await fetch(url('/skills/install'), { method: 'POST' })
       expect(anonymous.status).toBe(401)
     } finally {
       await server.stop()
@@ -362,11 +425,25 @@ describe('agent server', () => {
     }
   })
 
+  test('runs only skills update for skills', async () => {
+    const server = startServer()
+    const client = await connect(server.port)
+    try {
+      client.send({ type: 'start', command: 'skills' })
+      await client.waitFor(() => lastState(client)?.run?.status === 'exited')
+      expect(client.output()).toContain('skills update')
+    } finally {
+      client.close()
+      await server.stop()
+    }
+  })
+
   test.each([
     { command: 'deploy' },
     { command: 'deploy', template: 'acme/mail; rm -rf ~' },
     { command: 'deploy', template: '--help' },
     { command: 'install', template: 'acme/mail' },
+    { command: 'skills', template: 'remove' },
   ])('refuses a run with other arguments: %p', async (message) => {
     const server = startServer()
     const client = await connect(server.port)

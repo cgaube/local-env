@@ -13,12 +13,50 @@ describe('Sources on the overview', () => {
     act(() => events.emit('sources', [buildSource({ ansible: 8 })]))
 
     expect(
-      screen.getByText('1 git repo of Docker templates and Ansible roles'),
+      screen.getByText(
+        '1 git repo of Docker templates, Ansible roles and AI skills',
+      ),
     ).toBeInTheDocument()
     const source = screen.getByRole('listitem', { name: 'acme' })
+    // Each count links to its page
     expect(
-      within(source).getByText('3 templates · 8 roles'),
-    ).toBeInTheDocument()
+      within(source).getByRole('link', { name: '3 templates' }),
+    ).toHaveAttribute('href', '/docker')
+    expect(
+      within(source).getByRole('link', { name: '8 roles' }),
+    ).toHaveAttribute('href', '/tools')
+  })
+
+  test('counts the skills of a source, its repositories until the agent answers', async () => {
+    const { events } = await renderApp('/')
+
+    act(() => events.emit('sources', [buildSource({ docker: 0, skills: 1 })]))
+
+    const source = screen.getByRole('listitem', { name: 'acme' })
+    expect(
+      within(source).getByRole('link', { name: '1 skill repository' }),
+    ).toHaveAttribute('href', '/skills')
+
+    act(() =>
+      events.emit('skills', {
+        available: true,
+        agents: { shared: [], linked: [] },
+        repositories: [],
+        skills: ['hello', 'world'].map((name) => ({
+          name,
+          description: '',
+          source: 'acme',
+          repository: 'acme/ai-skills',
+          state: 'available',
+          requiredBy: [],
+        })),
+        noLongerOffered: [],
+        others: [],
+        clashes: [],
+      }),
+    )
+
+    expect(within(source).getByText('2 skills')).toBeInTheDocument()
   })
 
   test('shows the label of the manifest, with the name under it', async () => {

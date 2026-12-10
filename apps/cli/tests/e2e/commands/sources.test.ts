@@ -200,7 +200,7 @@ describe('local-env sources list', () => {
     const result = await cli.run(['sources', 'list'])
 
     expect(result.exitCode).toBe(0)
-    expect(result.output).toContain('Acme Platform (acme)')
+    expect(result.output).toContain('Acme Platform  acme')
   })
 
   test('shows whether the sources that need a registry login have one', async () => {

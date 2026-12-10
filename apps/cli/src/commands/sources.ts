@@ -1,4 +1,5 @@
 import { Command } from 'commander'
+import { styleText } from 'node:util'
 import { LocalEnvCommand } from '#cli/utils/command.js'
 import { homedir } from 'os'
 import { provisionProviders } from '#cli/providers/index.js'
@@ -14,6 +15,8 @@ import { forgetLink } from '#cli/providers/docker/template-sync.js'
 import {
   addSource,
   describeSource,
+  EMPTY_SOURCE,
+  sourceLabel,
   getSourceUrl,
   listSources,
   pullSources,
@@ -90,13 +93,19 @@ const listCommand = new LocalEnvCommand('list', {
           ? await getRegistries().catch(() => undefined)
           : []
       const status = createStatusCache()
-      // A group per source, like the other commands' output
+      // A group per source, like the other commands' output: its label and
+      // its name dimmed, what it offers, then where it comes from, dimmed
+      // (like local-env status), then its logins
       for (const name of names) {
         const url = await getSourceUrl(name).catch(() => 'no remote')
         const logins = await sourceLoginLines(name, registries, status)
-        logger.group(describeSource(name))
-        logger.info(url.replace(homedir(), '~'))
-        logger.log(summarizeSourceContent(readSourceContent(name)))
+        const label = sourceLabel(name)
+        const content = summarizeSourceContent(readSourceContent(name))
+        logger.group(label ? `${label}  ${styleText('dim', name)}` : name)
+        logger.log(
+          content === EMPTY_SOURCE ? styleText('dim', content) : content,
+        )
+        logger.log(styleText('dim', url.replace(homedir(), '~')))
         if (logins.length > 0) logger.log(logins.join('\n'))
       }
     }),

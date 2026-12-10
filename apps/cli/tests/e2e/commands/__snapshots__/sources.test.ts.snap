@@ -3,28 +3,28 @@
 exports[`local-env sources list summarizes the content of each source 1`] = `
 "│
 ◇  acme
-│  <TMP>/repos/acme
 │  3 docker templates, 1 ansible role
+│  <TMP>/repos/acme
 │
 ◇  empty
-│  <TMP>/repos/empty
-│  empty"
+│  empty
+│  <TMP>/repos/empty"
 `;
 
 exports[`local-env sources list shows whether the sources that need a registry login have one 1`] = `
 "│
 ◇  acme
-│  <TMP>/repos/acme
 │  1 docker template
+│  <TMP>/repos/acme
 │  ✔ ghcr-io  ghcr.io  logged in as octocat
 │
 ◇  beta
-│  <TMP>/repos/beta
 │  1 docker template
+│  <TMP>/repos/beta
 │  ✔ ghcr-io  ghcr.io  logged in as octocat
 │  ▲ quay-io  quay.io  no login: local-env login beta/quay-io
 │
 ◇  plain
-│  <TMP>/repos/plain
-│  1 docker template"
+│  1 docker template
+│  <TMP>/repos/plain"
 `;

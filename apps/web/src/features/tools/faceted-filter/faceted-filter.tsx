@@ -1,4 +1,5 @@
 import { CheckIcon, ChevronDownIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Badge } from '#ui/components/ui/badge'
 import { Button } from '#ui/components/ui/button'
 import {
@@ -25,8 +26,8 @@ export function FacetedFilter({
   onChange,
 }: {
   title: string
-  // label: shown in place of the value
-  options: { value: string; label?: string; count: number }[]
+  // label: shown in place of the value; icon: before it
+  options: { value: string; label?: string; icon?: ReactNode; count: number }[]
   picked: string[]
   onChange: (picked: string[]) => void
 }) {
@@ -52,7 +53,7 @@ export function FacetedFilter({
           <CommandList>
             <CommandEmpty>No {title.toLowerCase()} found.</CommandEmpty>
             <CommandGroup>
-              {options.map(({ value, label = value, count }) => (
+              {options.map(({ value, label = value, icon, count }) => (
                 <CommandItem
                   key={value}
                   // Searched by what it shows
@@ -72,6 +73,7 @@ export function FacetedFilter({
                       <CheckIcon className="size-3" />
                     ) : null}
                   </span>
+                  {icon}
                   <span className="flex-1 truncate">{label}</span>
                   <span className="text-muted-foreground font-mono text-xs tabular-nums">
                     {count}

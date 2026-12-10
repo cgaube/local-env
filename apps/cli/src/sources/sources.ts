@@ -358,31 +358,53 @@ export const listContainerTemplates = (name: string): ContainerTemplate[] => {
   })
 }
 
+// The skill repositories that a source's manifest lists. A manifest that
+// can't be read lists none: sources add and doctor report it.
+const listSkillRepositories = (dir: string) => {
+  try {
+    return (
+      readSourceManifest(dir)?.skills.repositories.map(
+        ({ source }) => source,
+      ) ?? []
+    )
+  } catch {
+    return []
+  }
+}
+
 // What a source offers: the stack templates listed in docker/templates.json
-// (their folders), its container templates (their slugs) and its Ansible
-// roles (their names: <namespace>.<collection>.<role> in a collection)
+// (their folders), its container templates (their slugs), its Ansible
+// roles (their names: <namespace>.<collection>.<role> in a collection) and
+// its skill repositories
 export const readSourceContent = (name: string) => {
   const dir = resolveInside(SOURCES_DIR, name)
   return {
     docker: listTemplateFolders(dir),
     containers: listContainerTemplates(name).map(({ slug }) => slug),
     ansible: listRoleFolders(join(dir, 'ansible')).map(({ name }) => name),
+    skills: listSkillRepositories(dir),
   }
 }
 
-const plural = (count: number, word: string) =>
-  `${count} ${word}${count === 1 ? '' : 's'}`
+const plural = (count: number, word: string, many = `${word}s`) =>
+  `${count} ${count === 1 ? word : many}`
 
-// "2 docker templates, 1 ansible role"
+export const EMPTY_SOURCE = 'empty'
+
+// "2 docker templates, 1 ansible role, 1 skill repository"
 export const summarizeSourceContent = ({
   docker,
   containers,
   ansible,
+  skills,
 }: ReturnType<typeof readSourceContent>) => {
   const templates = docker.length + containers.length
   const parts = [
     templates ? plural(templates, 'docker template') : '',
     ansible.length ? plural(ansible.length, 'ansible role') : '',
+    skills.length
+      ? plural(skills.length, 'skill repository', 'skill repositories')
+      : '',
   ].filter(Boolean)
-  return parts.length ? parts.join(', ') : 'empty'
+  return parts.length ? parts.join(', ') : EMPTY_SOURCE
 }
