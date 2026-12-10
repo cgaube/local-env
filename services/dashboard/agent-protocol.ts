@@ -45,9 +45,10 @@ export type AgentState =
 // GET /events of the agent: one line of JSON per change, for the dashboard
 // server, which sends its pages the topic again. tools and sources: a file
 // changed on the Mac (installed.json, a git pull), which the container can't
-// see on every Docker engine; run: a run started or ended.
+// see on every Docker engine; skills: volumes/skills or ~/.agents/skills
+// changed; run: a run started or ended.
 // An empty line comes first.
-export type AgentEventTopic = 'tools' | 'sources' | 'run'
+export type AgentEventTopic = 'tools' | 'sources' | 'skills' | 'run'
 export type AgentEvent = { topic: AgentEventTopic }
 
 // From the page, as JSON text
@@ -97,3 +98,102 @@ export type LoginsReport = { logins: LoginRow[] }
 export type LoginsResponse =
   | { available: true; logins: LoginRow[] }
   | { available: false }
+
+// GET /skills of the agent: the skills of the sources' repositories and the
+// skills on the Mac (docs/3-how-it-works/skills.md). The dashboard streams it
+// as the `skills` topic of /api/events.
+
+// The skills library's error: a permanent SKILLS_* code and its message
+export type SkillsError = { code: string; message: string }
+
+export type SkillAgents = {
+  // Found on the Mac and reading the shared copy in ~/.agents/skills: they
+  // get every skill, and can't be turned off
+  shared: { id: string; name: string }[]
+  // Found on the Mac with their own folder: a link to each skill
+  linked: {
+    id: string
+    name: string
+    on: boolean
+    // Managed skills that have their link, and those without it
+    links: number
+    missing: number
+  }[]
+}
+
+// available: can be installed. installed: from this repository, by
+// local-env. installed-elsewhere: from another repository of the
+// catalog. name-taken: a skill of that name is installed outside local-env.
+export type SkillState =
+  | 'available'
+  | 'installed'
+  | 'installed-elsewhere'
+  | 'name-taken'
+
+export type CatalogSkillRow = {
+  name: string
+  description: string
+  // The local-env source that lists the repository
+  source: string
+  repository: string
+  state: SkillState
+  // The sources that require it: installed with no question, no Remove
+  requiredBy: string[]
+}
+
+export type SkillRepositoryRow = {
+  source: string
+  repository: string
+  ref: string | null
+  fetchedAt: string | null
+  // Why the last fetch failed: the page shows the skills of the one before
+  error: SkillsError | null
+  skills: number
+}
+
+export type SkillsReport = {
+  agents: SkillAgents
+  repositories: SkillRepositoryRow[]
+  skills: CatalogSkillRow[]
+  // Managed by local-env, and offered by no source now: Remove or Keep
+  noLongerOffered: {
+    name: string
+    description: string
+    source: string
+    repository: string
+  }[]
+  // Installed outside local-env: read only
+  others: { name: string; description: string; source: string | null }[]
+  // Required, and not installed: a skill outside local-env has the name
+  clashes: { name: string; requiredBy: string[] }[]
+}
+
+// The `skills` topic: not available when the agent isn't running
+export type SkillsState =
+  | ({ available: true } & SkillsReport)
+  | { available: false }
+
+// POST /skills/<action> of the agent, through /api/skills/<action>
+export type SkillsAction =
+  | {
+      action: 'install'
+      name: string
+      source: string
+      repository: string
+    }
+  | { action: 'remove'; name: string }
+  | { action: 'keep'; name: string }
+  | { action: 'agent'; agent: string; on: boolean }
+  | { action: 'refresh' }
+
+export const SKILLS_ACTIONS = [
+  'install',
+  'remove',
+  'keep',
+  'agent',
+  'refresh',
+] as const satisfies SkillsAction['action'][]
+
+export type SkillsActionResult =
+  | { ok: true; message: string }
+  | { ok: false; error: SkillsError }

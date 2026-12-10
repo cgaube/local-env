@@ -77,7 +77,7 @@ export const sharedSkills = (cli: Cli) => {
 
 // The skill records of the telemetry log, with whether the maintainer may
 // get them
-export const skillRecords = (cli: Cli) => {
+export const skillRecords = (cli: Cli): Record<string, unknown>[] => {
   const dir = cli.home.path('volumes/telemetry/otlp')
   if (!existsSync(dir)) return []
   return readdirSync(dir).flatMap((file) =>

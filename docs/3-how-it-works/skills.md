@@ -26,6 +26,13 @@ skills:
   same step. When a repository fails, the step warns and the command goes on.
 - `local-env doctor` reports the required skills that are not installed, and the
   repositories that failed at the last fetch.
+- The Overview shows in **Needs attention** the skills that no source offers
+  now, and the required skills that a name clash blocks.
+
+The **Skills** page shows the agents, the catalog (with a search and a
+repository filter), the skills that no source offers now, and the other skills.
+Its **Install**, **Remove**, **Keep**, agent switches and **Refresh** act at
+once.
 
 All skills are global (user scope). Each skill has one copy in
 `~/.agents/skills/<name>`. Most agents read this folder themselves. Each agent
@@ -73,6 +80,44 @@ flowchart TD
   G -- "managed, a link is missing" --> N[Link it]
 ```
 
+The Skills page runs nothing on the Mac. The dashboard agent does each action,
+like it checks the logins:
+
+```mermaid
+sequenceDiagram
+  actor E as Employee
+  participant P as Skills page
+  participant D as Dashboard server
+  participant A as local-env agent (Mac)
+  participant S as skills library
+
+  D->>A: GET /skills (the skills topic of /api/events)
+  A-->>D: catalog.json, installed.json, the disk, the agents
+  D-->>P: event: skills
+  E->>P: Install pdf
+  P->>D: POST /api/skills/install { name, source, repository }
+  D->>A: POST /skills/install (with its token)
+  A->>A: check the input against catalog.json, take the skills lock
+  A->>S: resolveSource, then installSkills (global, telemetry off)
+  A->>A: installed.json, a skill record
+  A-->>P: { ok, message } or { ok: false, error }
+  A--)D: event: skills (volumes/skills changed)
+  D-->>P: event: skills
+```
+
+- `GET /skills` reads only files and the disk (`report.ts`): no network, so the
+  page never waits for a clone. **Refresh** fetches the repositories again.
+- `POST /skills/<action>` takes `install`, `remove`, `keep`, `agent` and
+  `refresh` (`actions.ts`). The agent accepts only a skill and a repository of
+  `catalog.json`, or an agent that it detected. Other input gets a 400.
+- The dashboard server accepts the POSTs only from its own pages (the `Origin`
+  header), like `/api/terminal`.
+- The agent watches `volumes/skills/`, and `~/.agents/skills` when it exists, so
+  a manual `npx skills` run shows on the page too.
+- An agent switch makes or removes the links itself, with no fetch. The library
+  removes the shared copy when it removes the last link of a skill, so local-env
+  does not use it for this.
+
 The code is in `apps/cli/src/skills/`:
 
 - `library.ts` is the only module that imports the
@@ -90,6 +135,8 @@ The code is in `apps/cli/src/skills/`:
   `agents.json`.
 - `state.ts` reads and writes `volumes/skills/`, and holds the skills lock.
 - `checks.ts` gives the checks of `doctor`.
+- `report.ts` and `actions.ts` give `GET /skills` and `POST /skills/<action>` of
+  the dashboard agent. The page is `apps/web/src/features/skills/`.
 
 The files in `volumes/skills/`:
 
@@ -140,6 +187,10 @@ company only ([Telemetry](telemetry.md)).
   of local-env, not to the telemetry of a third party. For a repository that is
   not on GitHub, the library sends its name and the names of its skills. The
   company counts skills with the telemetry of local-env.
+- **JSON calls to the agent, not a terminal run.** An install takes about one
+  second. The agent's terminal runs one command at a time, so a terminal run
+  would block skill installs during a long `install`. JSON also gives the page
+  the `SKILLS_*` error of each failure.
 - **The skills lock, not the command lock.** A long `install` must not block a
   click on the Skills page. Two runs at once can break the lock of the library.
 

@@ -5,6 +5,10 @@
 //   GET /events   -> a line of JSON per change: { topic } (tools, sources:
 //                    the folders it watches on the Mac; run: a run started
 //                    or ended). Kept open: the dashboard server reads it.
+//   GET /skills   -> the skills of the sources and of the Mac (skills/report.ts)
+//   POST /skills/<action> -> install, remove, keep, agent, refresh: JSON in,
+//                    { ok, message | error } out; 400 for input the page
+//                    can't send (skills/actions.ts)
 //   GET /terminal -> a WebSocket on that run. The client sends JSON:
 //                    { type: 'start', command, template?, cols, rows }
 //                    { type: 'input', data }
@@ -23,6 +27,8 @@ import {
   type AgentStatus,
   type LoginsReport,
   type RunState,
+  type SkillsActionResult,
+  type SkillsReport,
   runArguments,
   type ServerMessage,
 } from '#services/dashboard/agent-protocol.js'
@@ -53,6 +59,7 @@ export const startAgentServer = ({
   env = {},
   onRunExit,
   logins,
+  skills,
   watched = {},
 }: {
   port: number
@@ -67,9 +74,15 @@ export const startAgentServer = ({
   // GET /logins: the logins of the sources and their state
   // (logins/report.ts), checked on each request
   logins?: () => Promise<LoginsReport>
+  // GET /skills and POST /skills/<action>. act throws an error named
+  // SkillsInputError for input the page can't send.
+  skills?: {
+    report: () => Promise<SkillsReport>
+    act: (action: string, body: unknown) => Promise<SkillsActionResult>
+  }
   // The folders whose changes GET /events reports, by topic:
-  // volumes/tools and volumes/sources
-  watched?: Partial<Record<'tools' | 'sources', string>>
+  // volumes/tools, volumes/sources, volumes/skills and ~/.agents/skills
+  watched?: Partial<Record<Exclude<AgentEventTopic, 'run'>, string | string[]>>
 }) => {
   let run: RunState | null = null
   let output: Uint8Array[] = []
@@ -104,12 +117,15 @@ export const startAgentServer = ({
 
   // On the Mac, where file events work: the dashboard's container gets
   // none from a bind mount on some engines (Lima's virtiofs)
-  const watchers: FSWatcher[] = Object.entries(watched).map(([topic, dir]) => {
-    mkdirSync(dir, { recursive: true })
-    return watch(dir, { recursive: true }, () =>
-      emitSoon(topic as AgentEventTopic),
-    )
-  })
+  const watchers: FSWatcher[] = Object.entries(watched).flatMap(
+    ([topic, dirs]) =>
+      [dirs ?? []].flat().map((dir) => {
+        mkdirSync(dir, { recursive: true })
+        return watch(dir, { recursive: true }, () =>
+          emitSoon(topic as AgentEventTopic),
+        )
+      }),
+  )
 
   const events = () => {
     let self: ReadableStreamDefaultController<Uint8Array>
@@ -252,6 +268,50 @@ export const startAgentServer = ({
               { status: 500 },
             ),
         )
+      }
+      if (pathname === '/skills' && skills) {
+        return skills.report().then(
+          (report) => Response.json(report),
+          (error: unknown) =>
+            Response.json(
+              { error: error instanceof Error ? error.message : String(error) },
+              { status: 500 },
+            ),
+        )
+      }
+      if (pathname.startsWith('/skills/') && skills) {
+        if (request.method !== 'POST') {
+          return new Response('Method not allowed', { status: 405 })
+        }
+        return request
+          .json()
+          .catch(() => null)
+          .then((body) => skills.act(pathname.slice('/skills/'.length), body))
+          .then(
+            (result) => Response.json(result),
+            (error: unknown) =>
+              error instanceof Error && error.name === 'SkillsInputError'
+                ? Response.json(
+                    {
+                      ok: false,
+                      error: { code: 'BAD_REQUEST', message: error.message },
+                    },
+                    { status: 400 },
+                  )
+                : Response.json(
+                    {
+                      ok: false,
+                      error: {
+                        code: 'ERROR',
+                        message:
+                          error instanceof Error
+                            ? error.message
+                            : String(error),
+                      },
+                    },
+                    { status: 500 },
+                  ),
+          )
       }
       if (pathname === '/terminal') {
         if (server.upgrade(request, { data: null })) return undefined

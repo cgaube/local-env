@@ -18,6 +18,10 @@
 //   PATCH /api/tools/variables -> values of the roles' inputs to set, or
 //                   to remove (null): merged into variables.json, which
 //                   `local-env install` passes to Ansible
+//   POST /api/skills/<action> -> install, remove or keep a skill, turn an
+//                   agent on or off, or fetch the catalog again: done by the
+//                   dashboard agent, which installs skills on the Mac. The
+//                   `skills` topic of /api/events gives the state.
 //   /api/terminal -> a WebSocket to the dashboard agent, the process on the
 //                   Mac that runs `local-env install` and `update` in a pty
 //                   (apps/cli/src/agent/server.ts). Only this server has its
@@ -49,7 +53,12 @@ import {
 import { tryReadSourceManifest } from './source-manifest.js'
 import { type StacksResponse } from './catalog.js'
 import { listTemplates } from './templates.js'
-import type { AgentEvent, LoginsResponse } from './agent-protocol.js'
+import type {
+  AgentEvent,
+  LoginsResponse,
+  SkillsActionResult,
+  SkillsState,
+} from './agent-protocol.js'
 
 const ROUTES_FILE = '/routes/routes.json'
 const SERVICES_FILE = '/routes/services.json'
@@ -188,6 +197,81 @@ const readLogins = async () => {
   return Response.json({ available: false } satisfies LoginsResponse)
 }
 
+// The skills of the sources and of the Mac, from the agent: they are in the
+// home folder of the Mac. Read from files and the disk, no network.
+const readSkills = async () => {
+  const token = readAgentToken()
+  if (token) {
+    try {
+      const response = await fetch(`${AGENT_URL}/skills`, {
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(10_000),
+      })
+      if (response.ok) {
+        return JSON.stringify({
+          available: true,
+          ...(await response.json()),
+        } satisfies SkillsState)
+      }
+    } catch {
+      // Stopped, or killed without removing its token
+    }
+  }
+  return JSON.stringify({ available: false } satisfies SkillsState)
+}
+
+// The page's skill actions, done by the agent. A fetch of the catalog
+// clones every repository: it gets time.
+const runSkillsAction = async (request: Request, action: string) => {
+  if (request.method !== 'POST') {
+    return new Response('Method not allowed', { status: 405 })
+  }
+  // Only the dashboard's own pages: an action installs on the Mac
+  if (request.headers.get('Origin') !== DASHBOARD_ORIGIN) {
+    return new Response('Forbidden', { status: 403 })
+  }
+  const token = readAgentToken()
+  if (!token) {
+    return Response.json(
+      {
+        ok: false,
+        error: {
+          code: 'AGENT_STOPPED',
+          message: 'The dashboard agent is not running. Run `local-env start`.',
+        },
+      } satisfies SkillsActionResult,
+      { status: 503 },
+    )
+  }
+  try {
+    const response = await fetch(`${AGENT_URL}/skills/${action}`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: await request.text(),
+      signal: AbortSignal.timeout(300_000),
+    })
+    publish('skills')
+    return new Response(response.body, {
+      status: response.status,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  } catch {
+    return Response.json(
+      {
+        ok: false,
+        error: {
+          code: 'AGENT_STOPPED',
+          message: 'The dashboard agent did not answer. Run `local-env start`.',
+        },
+      } satisfies SkillsActionResult,
+      { status: 503 },
+    )
+  }
+}
+
 // The stacks in Dockhand's local environment, with their state: a template is
 // deployed when a stack has its name, as local-env links them. Asked again
 // when a compose container changes (projects.json, below), not available
@@ -246,6 +330,8 @@ const readers = {
     })
   },
   agent: readAgent,
+  // The Skills page and the Overview's Needs attention
+  skills: readSkills,
   // Last: Dockhand can be slow to answer, the other topics don't wait
   stacks: readStacks,
 }
@@ -300,7 +386,8 @@ watch(TOOLS_DIR, () => publish('tools'))
 // handing over to a new version), tried again, sooner while a page is open.
 const AGENT_TOPICS: Record<AgentEvent['topic'], Topic[]> = {
   tools: ['tools'],
-  sources: ['sources', 'templates', 'tools'],
+  sources: ['sources', 'templates', 'tools', 'skills'],
+  skills: ['skills'],
   run: ['agent'],
 }
 let following = false
@@ -321,7 +408,13 @@ const followAgent = async () => {
         following = true
         retryDelay = 500
         // Back, maybe new: what changed while it was away
-        for (const topic of ['agent', 'tools', 'sources', 'templates'] as const)
+        for (const topic of [
+          'agent',
+          'tools',
+          'sources',
+          'templates',
+          'skills',
+        ] as const)
           publish(topic)
         const decoder = new TextDecoder()
         let buffer = ''
@@ -525,6 +618,9 @@ Bun.serve<TerminalSocket>({
     }
     if (pathname === '/api/config') return Response.json({ domain: DOMAIN })
     if (pathname === '/api/logins') return readLogins()
+    if (pathname.startsWith('/api/skills/')) {
+      return runSkillsAction(request, pathname.slice('/api/skills/'.length))
+    }
     if (pathname === '/api/tools/picked') return pickTools(request)
     if (pathname === '/api/tools/profile') return chooseProfile(request)
     if (pathname === '/api/tools/variables') return saveVariables(request)

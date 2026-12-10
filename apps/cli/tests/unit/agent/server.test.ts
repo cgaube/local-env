@@ -169,6 +169,68 @@ describe('agent server', () => {
     }
   })
 
+  test('gives the skills and runs their actions', async () => {
+    const actions: [string, unknown][] = []
+    const server = startAgentServer({
+      port: 0,
+      token: TOKEN,
+      version: '1.2.3',
+      argv: (command, args) => ['sh', '-c', SCRIPTS[command], command, ...args],
+      skills: {
+        report: async () => ({
+          agents: { shared: [], linked: [] },
+          repositories: [],
+          skills: [],
+          noLongerOffered: [],
+          others: [],
+          clashes: [],
+        }),
+        act: async (action, body) => {
+          if (action === 'nope') {
+            throw Object.assign(new Error('No action nope'), {
+              name: 'SkillsInputError',
+            })
+          }
+          actions.push([action, body])
+          return { ok: true, message: 'Installed pdf' }
+        },
+      },
+    })
+    const url = (path: string) => `http://127.0.0.1:${server.port}${path}`
+    const auth = { Authorization: `Bearer ${TOKEN}` }
+    const post = (path: string, body: unknown) =>
+      fetch(url(path), {
+        method: 'POST',
+        headers: auth,
+        body: JSON.stringify(body),
+      })
+    try {
+      const report = await fetch(url('/skills'), { headers: auth })
+      expect(await report.json()).toMatchObject({ skills: [] })
+
+      const installed = await post('/skills/install', { name: 'pdf' })
+      expect(await installed.json()).toEqual({
+        ok: true,
+        message: 'Installed pdf',
+      })
+      expect(actions).toEqual([['install', { name: 'pdf' }]])
+
+      const bad = await post('/skills/nope', {})
+      expect(bad.status).toBe(400)
+      expect(await bad.json()).toEqual({
+        ok: false,
+        error: { code: 'BAD_REQUEST', message: 'No action nope' },
+      })
+
+      const get = await fetch(url('/skills/install'), { headers: auth })
+      expect(get.status).toBe(405)
+      const anonymous = await fetch(url('/skills/install'), { method: 'POST' })
+      expect(anonymous.status).toBe(401)
+    } finally {
+      await server.stop()
+    }
+  })
+
   test('reports the changes of the folders it watches, once per burst', async () => {
     const tools = mkdtempSync(join(tmpdir(), 'agent-tools-'))
     const sources = mkdtempSync(join(tmpdir(), 'agent-sources-'))

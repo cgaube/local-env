@@ -14,7 +14,11 @@ export type SkillEvent = {
   error: string | null
 }
 
-export const skillRecord = (event: SkillEvent): TelemetryRecord => ({
+export const skillRecord = (
+  event: SkillEvent,
+  // The page's action, through the dashboard agent
+  fromDashboard = Boolean(process.env.LOCAL_ENV_FROM_DASHBOARD),
+): TelemetryRecord => ({
   kind: 'log',
   eventName: 'skill',
   time: Date.now(),
@@ -23,7 +27,7 @@ export const skillRecord = (event: SkillEvent): TelemetryRecord => ({
     'local_env.source': 'cli',
     'local_env.skill.action': event.action,
     'local_env.outcome': event.error ? 'failure' : 'success',
-    'local_env.from_dashboard': Boolean(process.env.LOCAL_ENV_FROM_DASHBOARD),
+    'local_env.from_dashboard': fromDashboard,
     ...(event.error ? { 'local_env.error.code': event.error } : {}),
     [`${PRIVATE_PREFIX}skill`]: event.skill,
     [`${PRIVATE_PREFIX}repository`]: event.repository,
@@ -31,5 +35,12 @@ export const skillRecord = (event: SkillEvent): TelemetryRecord => ({
   },
 })
 
-export const recordSkillEvents = (events: SkillEvent[]) =>
-  writeRecords(events.map(skillRecord), undefined, false)
+export const recordSkillEvents = (
+  events: SkillEvent[],
+  fromDashboard?: boolean,
+) =>
+  writeRecords(
+    events.map((event) => skillRecord(event, fromDashboard)),
+    undefined,
+    false,
+  )
