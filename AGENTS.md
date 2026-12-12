@@ -194,11 +194,13 @@ holds what we build:
 
 ## Sources
 
-- `docs/2-write-a-source/` is the guide for source authors. Update it with any
-  change to how templates and tools are written, linked or updated.
+`docs/2-write-a-source/` is the guide for source authors. Update it with any
+change to how templates, tools, logins or secrets are written, linked or
+updated.
+
 - The CLI ships no templates. Sources hold them: `docker/templates.json` is a
   Portainer template list whose stack entries point to
-  `docker/<folder>/compose.yaml`; `ansible/<name>/` will hold roles.
+  `docker/<folder>/compose.yaml`; roles are in `ansible/<name>/`.
   `catalog-server` serves the list with those entries pointed at itself. Users
   deploy them from the dashboard's Docker page (`local-env deploy`), not from
   Dockhand's Templates page, which can't give a stack its secrets: the
@@ -207,119 +209,56 @@ holds what we build:
 - Templates are plain Portainer templates: nothing local-env specific. A
   deployed stack is linked to the template with the same top-level compose
   `name:`, so templates that should get updates need a unique `name:`. Stacks
-  without a matching name (container templates, `"type": 1`, whose compose file
-  Dockhand generates) are matched by image: `sources sync` asks once and records
-  the answer, or "never ask again". `update` doesn't ask, so stacks made by hand
-  don't come up on every update. When a template changes, the user can apply it,
-  skip that version (`skip` in the link: asked again when the template changes
-  again) or unlink the stack (`{ "ignored": true }`, which wins over a matching
-  `name:`). `sources links --forget <stack>` undoes both. The CLI generates
-  those compose files with Dockhand's own API (`/api/templates/compose`). The
-  deployed version of each stack is recorded in `volumes/template-links.json`.
-  `catalog-server` saves every compose version it serves in
-  `volumes/template-snapshots/`; `update` and `sources sync` use the deployed
-  version as the base of a three-way merge, so users' own edits are kept
-  (`src/providers/docker/template-link.ts`, `template-sync.ts`).
-- Set `VIRTUAL_HOST: <name>` (and `VIRTUAL_PORT` if the app doesn't listen on 80
-  and its image exposes more than one port: a single exposed port is used by
-  default). A short name gets the configured domain: `mail` is served at
-  `https://mail.dev.test`. Templates from elsewhere work unchanged, and the
-  values can be edited in Dockhand.
-- Templates declare no network. `services/proxy-connector` attaches every
-  container with a `VIRTUAL_HOST` to the `local-env` network, so nginx can route
-  to it. Only the container name is registered there, so service names like `db`
-  don't clash between stacks.
-- Use moving image tags (`latest`, a major version) so Dockhand auto-update can
-  pull new images.
-- A relative `build:` in a template builds when Dockhand deploys it.
-  `catalog-server` rewrites it to a git URL on `127.0.0.1:17080`, which Docker's
-  builder reaches as `host.docker.internal`, and serves a single-commit copy of
-  each source from `volumes/build-contexts/` (the clones are shallow). The CLI
-  applies the same rewrite to compare templates with stacks
-  (`services/catalog-server/template-compose.ts`). `update` redeploys with a
-  build the stacks whose build folders changed
-  (`src/providers/docker/stack-builds.ts`).
+  without a matching name (container templates, `"type": 1`) are matched by
+  image: `sources sync` asks once and records the answer; `update` doesn't ask.
+  The user can apply a change, skip that version (`skip` in the link), or unlink
+  the stack (`{ "ignored": true }`, which wins over a matching `name:`).
+  `sources links --forget <stack>` undoes both. The deployed version of each
+  stack is in `volumes/template-links.json`, and `catalog-server` saves every
+  compose version it serves in `volumes/template-snapshots/`: `update` and
+  `sources sync` use the deployed version as the base of a three-way merge, so
+  users' own edits are kept (`src/providers/docker/template-link.ts`,
+  `template-sync.ts`).
+- Templates declare no network and set `VIRTUAL_HOST: <name>` (and
+  `VIRTUAL_PORT` if the image exposes more than one port). `proxy-connector`
+  attaches every container with a `VIRTUAL_HOST` to the `local-env` network,
+  where only the container name is registered, so service names like `db` don't
+  clash between stacks. A short name gets the configured domain.
 - Routed containers also join `local-env-hosts`, where `proxy-connector` gives
   nginx every routed host as an alias: containers can call
-  `https://<host>.<domain>`, which otherwise resolves to themselves. They trust
-  the certificate once the mkcert CA is mounted (`SSL_CERT_FILE`).
-- A source lists the accounts it needs in the `logins` of its manifest, each
-  with a `type` (`architecture/logins.md`). `src/logins/` reads them: a
-  `LoginType` per file (`types.ts`), `declared.ts` (the logins of one type in
-  every source, grouped by identity), `state.ts` ("don't ask again", in
-  `volumes/logins.json`), `index.ts` (the types, and the check of a manifest's
-  logins that `sources add` runs). `schemas/source-manifest.json` is the JSON
-  schema of the manifest, for editors: a new login type or field goes there too
-  (a unit test compares the types). A `registry` login (`host`, optional
-  `usernameHelp` and `tokenHelp`, shown in the prompts) is for private images.
-  The `registryLoginsStep` (`src/logins/registry.ts`) asks for a login for each
-  host that Dockhand has no login for, on every provisioning and `sources sync`
-  (only a hint without a terminal), and saves it in Dockhand with its registry
-  API. `local-env login [<source>/<name>…]` and `logout`
-  (`src/commands/login.ts`) manage every login: without a name, `login` fixes
-  what does not work in every source (sessions logged out, registry logins
-  missing, a new token for each ECR registry past half of its life); a named
-  login is logged in to again (a new token, even a fresh one). A registry login
-  with `login: <login>` gets its tokens from that session login, whose type says
-  how (`registryToken`: the `aws` type runs `aws ecr get-login-password` for an
-  ECR host, username `AWS`, 12 hours). `registryTokensStep`
-  (`src/logins/registry-tokens.ts`) saves a new token in Dockhand when the one
-  there has lived half of its life, on start, sync, deploy, install and update;
-  `volumes/logins.json` keeps when it was saved and when it expires. A login
-  stays per host in Dockhand, shared by the sources that use that host. The CLI
-  only changes the Dockhand registry of a full host (`ghcr.io`, not
-  `ghcr.io/team`), and never shows, stores or passes the token on a command
-  line.
-- `aws` and `vault` logins are for the secrets of roles: local-env keeps no
-  secret, the vendor's CLI keeps the session. A `SessionLoginType` describes its
-  CLI as data (`types.ts`; `aws.ts`, `vault.ts`), and `session.ts` runs it: the
-  status, and the login and logout with the terminal handed over. The manifest
-  maps the source's secrets by the name of the variable each fills
-  (`secrets: { github_token: { login, ref, field } }`; `src/logins/secrets.ts`
-  checks them). A role of the source gets the ones it declares as inputs
-  (`meta/argument_specs.yml`, usually `no_log`) or asks for
-  (`secrets: [npm_token]` in its `local-env.yml`): `Role.secrets` in
-  `services/dashboard/tools.ts`, and `role-graph.ts` marks those inputs `vault`
-  (never asked, saved or passed by the user; the Variables form shows "From the
-  vault", `vars set` refuses them). Only the role's own source gives it secrets.
-  A role that runs the CLI itself names the login (`logins: [acme-dev]` or
-  `[<source>/acme-dev]`). Before the sudo password, `install` resolves both
-  (`src/logins/wanted.ts`, on top of `prepare.ts`, which finds, readies and
-  reads for any consumer, a role today and a stack next: a login in its source
-  first, then any source; a name the source does not declare, a secret or a
-  login that is not valid, or one name for two secrets or two logins stops it; a
-  value a profile sets wins and is not read), installs the CLI with Homebrew,
-  writes `~/.aws/config` (`[profile local-env-<source>-<login>]`, an
-  `sso-session` for each start URL; never a section it did not write, which
-  `volumes/logins.json` records) and checks the session. Logged out, it offers
-  to log in, except without a terminal or from the dashboard: the agent sets
-  `LOCAL_ENV_FROM_DASHBOARD=1`. Then it reads the secrets the roles of the run
-  get, once each (the command of the type's `secretCommand`, run by `readSecret`
-  in `session.ts`); one that cannot be read stops it before anything runs. It
-  passes `local_env.logins` (by the name the roles use: `env`,
-  `profile`/`region` or `address`/`namespace`; no secret) in the extra vars
-  file, and each secret as the variable of its name through a named pipe of the
-  run folder (`src/core/secret-pipe.ts`: `--extra-vars @secrets.yml`, each value
-  `!unsafe`, nothing on the disk; a secret wins over a saved value). The fake
-  `ansible-playbook` reads the pipe like Ansible, and skips it when it checks
-  the files of the run folder. `sources list`, `login`, `logout` and `doctor`
-  show and manage every type (`listing.ts`). The dashboard's Overview shows the
-  logins of each source in the Sources card, and those that wait for you in
-  Needs attention: `/api/logins` asks the dashboard agent's `GET /logins`, which
-  builds the list on the Mac (`report.ts`), on page open and on Check logins,
-  never on a timer.
-- A Docker stack gets the `secrets` of its template's source the same way
-  (`src/providers/docker/stack-secrets.ts`): the variables of its compose file
-  that the manifest names, read with `logins/prepare.ts` (the stack is the
-  consumer) and saved in Dockhand as secret variables (`PUT /stacks/:name/env`
-  with the stack's other variables as they are; a secret comes back as `***`,
-  which Dockhand keeps). `deploy` and `install` pass them when they deploy a
-  stack (`stack-deploy.ts`); `sources sync` and `update` read them again before
-  a template change redeploys the stack, and `sources sync` says when a linked
-  stack lacks some (deployed outside local-env).
-- `${HOST_HOME}` in a template is replaced with the Mac home folder in the same
-  pass (`catalog-server` gets it as `HOST_HOME: ${HOME}`). Dockhand gives
-  compose only each stack's variables, and `~` is Dockhand's own home there.
+  `https://<host>.<domain>`. They trust the certificate once the mkcert CA is
+  mounted (`SSL_CERT_FILE`).
+- Use moving image tags (`latest`, a major version) so Dockhand auto-update can
+  pull new images.
+- A relative `build:` builds when Dockhand deploys it. `catalog-server` rewrites
+  it to a git URL on `127.0.0.1:17080` (`host.docker.internal` for Docker's
+  builder) and serves a single-commit copy of each source from
+  `volumes/build-contexts/`. The CLI applies the same rewrite to compare
+  templates with stacks (`services/catalog-server/template-compose.ts`).
+  `update` redeploys stacks whose build folders changed
+  (`src/providers/docker/stack-builds.ts`).
+- `${HOST_HOME}` in a template is replaced with the Mac home folder
+  (`catalog-server` gets it as `HOST_HOME: ${HOME}`): Dockhand's `~` is its own.
+- Logins (`architecture/logins.md`): a source lists the accounts it needs in the
+  `logins` of its manifest, each with a `type`. `src/logins/` reads them: a
+  `LoginType` per file (`types.ts`), `declared.ts`, `state.ts` ("don't ask
+  again", in `volumes/logins.json`), `index.ts` (the types, and the check that
+  `sources add` runs). A `registry` login is for private images
+  (`registryLoginsStep`, `registryTokensStep`); a registry login with
+  `login: <login>` gets its tokens from that session login (`registryToken`).
+  The CLI only changes the Dockhand registry of a full host (`ghcr.io`, not
+  `ghcr.io/team`), and never shows, stores or passes a token on a command line.
+- `aws` and `vault` logins are for the secrets of roles and stacks: local-env
+  keeps no secret, the vendor's CLI keeps the session. A `SessionLoginType`
+  describes its CLI as data, and `session.ts` runs it. The manifest maps secrets
+  by the name of the variable each fills; a role gets the ones it declares as
+  inputs or asks for (`secrets:` in its `local-env.yml`), and only from its own
+  source. `src/logins/wanted.ts`, on top of `prepare.ts` (which serves any
+  consumer, a role or a stack), resolves the logins and secrets of a run before
+  the sudo password, and one that cannot be read stops it before anything runs.
+  A Docker stack gets its secrets the same way
+  (`src/providers/docker/stack-secrets.ts`, saved in Dockhand as secret
+  variables).
 
 ## Build, Test, and Development Commands
 
