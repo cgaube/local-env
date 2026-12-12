@@ -17,7 +17,9 @@ const owned = (repository = 'acme/skills') => ({
 })
 const onDisk = (lockSource: string | null, linkedAgents = ['claude-code']) =>
   ({ lockSource, linkedAgents }) satisfies DiskSkill
-const FRONTEND = [{ id: 'acme/acme.tools.frontend', label: 'Frontend' }]
+const FRONTEND = [
+  { id: 'acme/acme.tools.frontend', label: 'Frontend', source: 'acme' },
+]
 const NO_CHANGES: Changes = { changed: new Set(), edited: new Set() }
 
 const plan = (input: Partial<PlanInput>, changes = NO_CHANGES) =>
@@ -75,6 +77,7 @@ describe('planSkills', () => {
     const result = plan(
       {
         offers: new Map([['pdf', [ACME]]]),
+        wanted: new Map([['pdf', FRONTEND]]),
         owned: { pdf: owned() },
         disk: new Map([['pdf', onDisk('acme/skills')]]),
       },
@@ -87,6 +90,7 @@ describe('planSkills', () => {
   test('links a managed skill to an agent that lacks it', () => {
     const result = plan({
       offers: new Map([['pdf', [ACME]]]),
+      wanted: new Map([['pdf', FRONTEND]]),
       owned: { pdf: owned() },
       disk: new Map([['pdf', onDisk('acme/skills', [])]]),
     })
@@ -96,9 +100,33 @@ describe('planSkills', () => {
     ])
   })
 
-  test('adopts a skill on disk from a listed repository', () => {
+  test('removes a managed skill that your profile no longer installs', () => {
     const result = plan({
       offers: new Map([['pdf', [ACME]]]),
+      owned: { pdf: owned() },
+      disk: new Map([['pdf', onDisk('acme/skills')]]),
+    })
+
+    expect(result.remove).toEqual([{ name: 'pdf', offer: ACME }])
+    expect(result.link).toEqual([])
+  })
+
+  test('leaves a skill of a listed repository that nothing wants', () => {
+    const result = plan({
+      offers: new Map([['pdf', [ACME]]]),
+      disk: new Map([['pdf', onDisk('acme/skills')]]),
+    })
+
+    expect(result.adopt).toEqual([])
+    expect(result.remove).toEqual([])
+    expect(result.clashes).toEqual([])
+    expect(result.owned).toEqual({})
+  })
+
+  test('adopts a wanted skill on disk from a listed repository', () => {
+    const result = plan({
+      offers: new Map([['pdf', [ACME]]]),
+      wanted: new Map([['pdf', FRONTEND]]),
       disk: new Map([['pdf', onDisk('https://github.com/acme/skills.git')]]),
     })
 
@@ -178,7 +206,7 @@ describe('planSkills', () => {
     })
   })
 
-  test('prefers a repository of the source of the role that wants it', () => {
+  test('takes a skill from a repository of the source of the profile', () => {
     const other: Offer = {
       source: 'beta',
       repository: 'beta/skills',
@@ -190,6 +218,21 @@ describe('planSkills', () => {
     })
 
     expect(result.install.map(({ offer }) => offer)).toEqual([ACME])
+  })
+
+  test('installs nothing that only another source offers', () => {
+    const other: Offer = {
+      source: 'beta',
+      repository: 'beta/skills',
+      fresh: true,
+    }
+    const result = plan({
+      offers: new Map([['pdf', [other]]]),
+      wanted: new Map([['pdf', FRONTEND]]),
+    })
+
+    expect(result.install).toEqual([])
+    expect(result.unknown).toEqual([{ name: 'pdf', wantedBy: ['Frontend'] }])
   })
 
   test('reports a wanted skill that no repository offers', () => {

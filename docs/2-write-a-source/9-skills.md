@@ -7,7 +7,7 @@ a `SKILL.md`, in a git repository. Two files decide what each Mac gets:
 - The manifest of your source lists the repositories. Their skills are the
   catalog of the **Skills** page of the dashboard. An employee can install any
   of them from there.
-- The `local-env.yml` of a role or a profile names the skills that it installs.
+- The `local-env.yml` of a profile names the skills that it installs.
   `local-env install` installs them with the tools.
 
 ```yaml
@@ -23,7 +23,9 @@ skills:
 ```yaml
 # ansible/profiles/roles/frontend/local-env.yml
 label: Frontend
-skills: [code-review, pdf]
+skills:
+  - code-review # a skill that the manifest of this source lists
+  - shared/pdf # a skill that the manifest of the source shared lists
 ```
 
 ## The repositories
@@ -52,26 +54,29 @@ local-env does not read a `skills/` folder of the source on its own.
 `local-env sources add` refuses the source when a repository can't be fetched,
 or has no skill of a name that `skills` gives.
 
-## The skills of a role
+## The skills of a profile
 
-`skills` in the `local-env.yml` of a role names the skills that it installs.
-Each name is a skill of the catalog: of a repository of your source, or of
-another source. Write a role for a set of skills that people pick together, or
-add the skills to a profile.
+`skills` in the `local-env.yml` of a profile names the skills that it installs.
+A name is a skill of a repository that the manifest of the same source lists.
+`<source>/<skill>` is a skill that the manifest of another source lists, by its
+manifest `name`, as for stacks. Only profiles install skills: local-env ignores
+`skills` in the `local-env.yml` of another role.
 
-- The skills of a profile are for the whole profile, the roles that it includes
-  among them. A role picked on the **Tools** page brings its skills too.
+- An employee gets the skills of their profile, and of the profiles that it
+  includes. Put the skills of every Mac in a base profile that the others
+  include.
 - `local-env install` installs them after the playbook. `sources add`,
   `sources sync`, `update`, `skills update` and `onboard` install them too.
-- The Skills page has no Remove button for them. When an employee removes one by
-  hand, the next update installs it again.
-- When the profile changes, local-env keeps the skills that the old profile
-  installed. The employee can remove them from the Skills page.
+- When an employee removes one by hand, the next update installs it again.
+- When the profile changes, the next install removes the skills of the old
+  profile.
 - When a skill with the same name is already installed outside local-env,
   local-env does not replace it. The employee sees a warning, and
   `local-env doctor` reports it.
-- When no repository of the catalog has a skill of that name, the update and
-  `local-env doctor` say so.
+- When no repository of that manifest has a skill of that name, local-env does
+  not install it, even when another source offers it. The update and
+  `local-env doctor` say so. A skill of another source needs that source on the
+  Mac too.
 
 ## Change a skill
 

@@ -1,6 +1,6 @@
 import { existsSync } from 'fs'
 import { listedRepositories, wantedSkillsOfTools } from '#cli/skills/catalog.js'
-import { labels } from '#cli/skills/plan.js'
+import { labels, wantersFrom } from '#cli/skills/plan.js'
 import { sharedSkillPath } from '#cli/skills/library.js'
 import { readCatalog, readInstalled } from '#cli/skills/state.js'
 
@@ -37,11 +37,17 @@ export const checkSkills = (): SkillCheck[] => {
   for (const [name, wanters] of wanted) {
     if (installed[name]) continue
     const by = labels(wanters).join(', ')
+    // Only from the repositories of the source of a profile that wants it
+    const fromItsSource = catalog.some(
+      ({ source, skills }) =>
+        wantersFrom(wanters, source).length > 0 &&
+        skills.some((skill) => skill.name === name),
+    )
     results.push(
-      !offered.has(name)
+      !fromItsSource
         ? {
             level: 'warn',
-            message: `${by} installs ${name}, but no skill repository of your sources offers it.`,
+            message: `${by} installs ${name}, but the manifest of its source lists no repository that offers it.`,
           }
         : existsSync(sharedSkillPath(name))
           ? {

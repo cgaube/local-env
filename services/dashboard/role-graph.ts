@@ -28,8 +28,9 @@ export type GraphRole = {
   dependencyVars?: Record<string, unknown>[]
   // Stack templates it needs, as <source>/<folder>
   stacks: string[]
-  // The AI agent skills it installs, by name: skills of the catalog, that
-  // the sources' skill repositories offer
+  // The AI agent skills it installs, as <source>/<skill>: a skill of a
+  // repository that the manifest of that source lists. Only a profile has
+  // some.
   skills?: string[]
   // The Galaxy collections its collection needs (galaxy.yml), by name: a
   // dependency in one of them is a Galaxy role, installed by local-env
@@ -184,11 +185,12 @@ export const wantedStacks = (
   return [...stacks].map(([stack, by]) => ({ stack, by }))
 }
 
-// The roles that want a skill, by id and label
-export type SkillWanter = { id: string; label: string }
+// A profile that wants a skill, by id and label, and the source whose
+// manifest must offer it
+export type SkillWanter = { id: string; label: string; source: string }
 
-// The skills the wanted roles install, by name, with the roles that want
-// each one, in the order of the roles
+// The skills the wanted roles install (the profiles among them), by name,
+// with the roles that want each one, in the order of the roles
 export const wantedSkills = (
   roles: GraphRole[],
   roots: string[],
@@ -197,9 +199,13 @@ export const wantedSkills = (
   const skills = new Map<string, SkillWanter[]>()
   for (const role of roles.filter(({ id }) => wanted.has(id))) {
     for (const skill of role.skills ?? []) {
-      skills.set(skill, [
-        ...(skills.get(skill) ?? []),
-        { id: role.id, label: role.label },
+      // <source>/<skill>: a bare name is of the role's own source
+      const [source, name] = skill.includes('/')
+        ? (skill.split('/') as [string, string])
+        : [role.id.split('/')[0]!, skill]
+      skills.set(name, [
+        ...(skills.get(name) ?? []),
+        { id: role.id, label: role.label, source },
       ])
     }
   }

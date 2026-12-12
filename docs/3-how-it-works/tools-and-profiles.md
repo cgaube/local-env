@@ -685,6 +685,9 @@ sequenceDiagram
   but the dashboard cannot match its roles to it: they show as **Missing**.
 - The revision of a tool does not change when a new version of a Galaxy
   collection comes out. Only a change of the range in `galaxy.yml` does.
+- Of `local-env.yml`, only `secrets` and `logins` are in the revision: they
+  change the run. A change of `label`, `stacks` or `skills` is not a new
+  revision.
 - The dashboard shows a Galaxy role without its description and its tags: the
   collection is not in the sources.
 - The scan for `become` finds only `become: true` or `yes`. A role with a

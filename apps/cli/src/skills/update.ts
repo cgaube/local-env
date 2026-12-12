@@ -21,6 +21,7 @@ import {
 import {
   installGlobally,
   listInstalledSkills,
+  removeGlobally,
   SHARED_AGENT,
   sharedSkillPath,
   stageSkills,
@@ -141,7 +142,12 @@ const compare = async (
 // Prints what the plan did, and returns the lines of the summary
 const report = (
   plan: SkillsPlan,
-  done: { installed: string[]; updated: string[]; failed: string[] },
+  done: {
+    installed: string[]
+    updated: string[]
+    removed: string[]
+    failed: string[]
+  },
 ) => {
   const summary: string[] = []
   for (const { name, wantedBy } of plan.install) {
@@ -156,6 +162,9 @@ const report = (
         ? `Updated ${name}: your local edits were reset`
         : `Updated ${name}`,
     )
+  }
+  for (const name of done.removed) {
+    logger.success(`Removed ${name}: no longer in your profile`)
   }
   for (const { name, offer } of plan.adopt) {
     logger.info(`Managing ${name}, from ${offer.repository}`)
@@ -178,7 +187,7 @@ const report = (
   }
   for (const { name, wantedBy } of plan.unknown) {
     logger.warn(
-      `${wantedBy.join(', ')} installs ${name}, but no skill repository of your sources offers it`,
+      `${wantedBy.join(', ')} installs ${name}, but the manifest of its source lists no repository that offers it`,
     )
   }
   for (const name of done.failed) logger.warn(`${name} could not be installed`)
@@ -189,6 +198,8 @@ const report = (
     summary.push(count(done.installed.length, 'installed'))
   if (done.updated.length > 0)
     summary.push(count(done.updated.length, 'updated'))
+  if (done.removed.length > 0)
+    summary.push(count(done.removed.length, 'removed'))
   if (plan.noLongerOffered.length > 0) {
     summary.push(count(plan.noLongerOffered.length, 'no longer offered'))
   }
@@ -199,14 +210,15 @@ const report = (
     summary.push(count(done.failed.length, 'could not be installed'))
   }
   if (plan.unknown.length > 0) {
-    summary.push(count(plan.unknown.length, 'not offered by any repository'))
+    summary.push(count(plan.unknown.length, 'not offered by their source'))
   }
   return summary
 }
 
 // The skills update (docs/3-how-it-works/skills.md): fetches every listed
-// repository, writes the catalog, takes over the skills on disk that come
-// from them, installs the skills of your tools' roles, installs again the managed
+// repository, writes the catalog, installs the skills of your profile
+// (taking over those already on disk from a listed repository), removes the
+// managed skills that it no longer installs, installs again the managed
 // skills that differ from their repository (local edits too) and links them
 // to each agent. A repository that fails is reported, never thrown: the
 // commands that end with this step (update, sources sync) go on.
@@ -310,9 +322,41 @@ export const runSkillsUpdate = async ({
       const done = {
         installed: [] as string[],
         updated: [] as string[],
+        removed: [] as string[],
         failed: [] as string[],
       }
       const events: SkillEvent[] = []
+      // Removed first: the link of every agent, and the shared copy
+      if (plan.remove.length > 0) {
+        let failures = new Map<string, string>()
+        try {
+          const result = await removeGlobally(
+            plan.remove.map(({ name }) => name),
+          )
+          failures = new Map(
+            result.failed.map(({ skill, code }) => [skill, code]),
+          )
+        } catch (error) {
+          const code = (error as { code?: string }).code ?? 'ERROR'
+          failures = new Map(plan.remove.map(({ name }) => [name, code]))
+        }
+        for (const { name, offer } of plan.remove) {
+          const error = failures.get(name) ?? null
+          events.push({
+            action: 'remove',
+            skill: name,
+            repository: offer.repository,
+            source: offer.source,
+            error,
+          })
+          if (error) {
+            logger.warn(`${name} could not be removed: ${error}`)
+            continue
+          }
+          done.removed.push(name)
+          delete plan.owned[name]
+        }
+      }
       const steps = [
         ...plan.install.map((step) => ({
           ...step,

@@ -227,11 +227,11 @@ holds what we build:
   (`label:`) and lists the stack templates a role needs (`stacks:`).
   `services/dashboard/tools.ts`, shared by the dashboard and the CLI, lists them
   (`meta/main.yml`: description, tags, dependencies; a revision hash of the
-  files; whether a task uses `become`; the stacks) and reads and writes
-  `volumes/tools/`: `picked.json`, the ids of the picked roles
-  (`<source>/<full name>`), written by the dashboard (`PUT /api/tools/picked`);
-  `profile.json`, written by the dashboard's Profiles page
-  (`PUT /api/tools/profile`, `features/profiles/`) and
+  files, of `local-env.yml` only `secrets` and `logins`; whether a task uses
+  `become`; the stacks) and reads and writes `volumes/tools/`: `picked.json`,
+  the ids of the picked roles (`<source>/<full name>`), written by the dashboard
+  (`PUT /api/tools/picked`); `profile.json`, written by the dashboard's Profiles
+  page (`PUT /api/tools/profile`, `features/profiles/`) and
   `local-env install <profile>` (`--no-save` skips it); `variables.json`, the
   values of the roles' inputs (`meta/argument_specs.yml`, entry point `main`) by
   variable name, written by the dashboard's Variables sheet, one form for the

@@ -326,8 +326,8 @@ export const runInstall = async (
       // Each stack says how it went, in its own group
       await deployStacks(stacks, 'local-env install')
     }
-    // The skills that the roles of your tools install (local-env.yml,
-    // `skills:`), and the update of the managed ones
+    // The skills that your profile installs (`skills:` of the local-env.yml
+    // of a profile), and the update of the managed ones
     const skills = await runSkillsStep()
     showForgotten(forgotten, catalog, left)
     return { ran, summary, skills }

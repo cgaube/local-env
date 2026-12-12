@@ -54,7 +54,7 @@ describe.concurrent('local-env skills update', () => {
     expect(result.output).toContain('No source offers skills')
   })
 
-  test('installs the skills of your tools, with a link for each agent', async () => {
+  test('installs the skills of your profile, with a link for each agent', async () => {
     const { cli, skills } = await createSkillsCli()
     await using _ = cli
 
@@ -119,7 +119,7 @@ describe.concurrent('local-env skills update', () => {
     expect(readSharedSkill(cli, 'hello')).toBe(skillFile('hello', 'Hi.'))
   })
 
-  test('installs a skill of your tools again when it was removed', async () => {
+  test('installs a skill of your profile again when it was removed', async () => {
     const { cli } = await createSkillsCli()
     await using _ = cli
     await update(cli)
@@ -130,6 +130,20 @@ describe.concurrent('local-env skills update', () => {
 
     expect(result.output).toContain('Installed hello, for AI tools')
     expect(sharedSkills(cli)).toEqual(['hello'])
+  })
+
+  test('removes a skill that your profile no longer installs', async () => {
+    const { cli } = await createSkillsCli()
+    await using _ = cli
+    await update(cli)
+    wantSkills(cli, [])
+
+    const result = await update(cli)
+
+    expect(result.output).toContain('Removed hello: no longer in your profile')
+    expect(result.output).toContain('1 skill removed')
+    expect(sharedSkills(cli)).toEqual([])
+    expect(isLinked(cli, '.claude/skills', 'hello')).toBe(false)
   })
 
   test('manages again a skill of a listed repository', async () => {
@@ -185,6 +199,32 @@ describe.concurrent('local-env skills update', () => {
     expect(readSharedSkill(cli, 'hello')).toBe('mine\n')
   })
 
+  test('installs no skill that the manifest of the profile does not list', async () => {
+    const { cli } = await createSkillsCli([])
+    await using _ = cli
+    seedSkillsSource(cli, 'name: beta\n', 'beta')
+    wantSkills(cli, ['hello'], 'beta')
+
+    const result = await update(cli)
+
+    expect(result.output).toContain(
+      'AI tools installs hello, but the manifest of its source lists no repository that offers it',
+    )
+    expect(sharedSkills(cli)).toEqual([])
+  })
+
+  test('installs a skill of another source that the profile names', async () => {
+    const { cli } = await createSkillsCli([])
+    await using _ = cli
+    seedSkillsSource(cli, 'name: beta\n', 'beta')
+    wantSkills(cli, ['acme/hello'], 'beta')
+
+    const result = await update(cli)
+
+    expect(result.output).toContain('Installed hello, for AI tools')
+    expect(sharedSkills(cli)).toEqual(['hello'])
+  })
+
   test('reports a repository that fails, and exits with 1', async () => {
     const { cli, setRepositories } = await createSkillsCli([])
     await using _ = cli
@@ -229,17 +269,18 @@ describe.concurrent('local-env sources add, skills', () => {
     return cli
   }
 
-  test('installs the skills that its roles install for your tools', async () => {
+  test('installs the skills of your profile', async () => {
     await using cli = await createAddCli()
     const skills = createSkillsRepo(cli, 'acme-skills', { hello: 'Hi.' })
     const acme = cli.createSource('acme')
     acme.commit({
       'local-env.yml': `name: acme\nskills: [${skills.dir}]\n`,
-      'ansible/ai_tools/tasks/main.yml': '- ping:\n',
+      'ansible/ai_tools/meta/main.yml':
+        'galaxy_info:\n  galaxy_tags: [profile]\ndependencies: []\n',
       'ansible/ai_tools/local-env.yml': 'label: AI tools\nskills: [hello]\n',
     })
-    cli.home.writeJson('volumes/tools/picked.json', {
-      picked: ['acme/ai_tools'],
+    cli.home.writeJson('volumes/tools/profile.json', {
+      profile: 'acme/ai_tools',
     })
 
     const result = await cli.run(['sources', 'add', acme.dir], { env: NO_TTY })
@@ -267,7 +308,7 @@ describe.concurrent('local-env sources add, skills', () => {
 })
 
 describe.concurrent('local-env install, skills', () => {
-  test('installs the skills of the profile and the roles it includes', async () => {
+  test('installs the skills of the profile and the profiles it includes', async () => {
     await using cli = await createCli({ dockhand: provisionedDockhand() })
     cli.home.seedConfig()
     machineReady(cli)
@@ -278,13 +319,19 @@ describe.concurrent('local-env install, skills', () => {
       world: 'World.',
       other: 'Other.',
     })
-    const acme = cli.createSource('acme', { roles: ['git', 'backend'] })
+    const acme = cli.createSource('acme', {
+      roles: ['git', 'base', 'backend'],
+    })
     acme.commit({
       'local-env.yml': `name: acme\nskills: [${skills.dir}]\n`,
       'ansible/backend/meta/main.yml':
-        'galaxy_info:\n  galaxy_tags: [profile]\ndependencies: [git]\n',
+        'galaxy_info:\n  galaxy_tags: [profile]\ndependencies: [base, git]\n',
       'ansible/backend/local-env.yml': 'skills: [hello]\n',
-      'ansible/git/local-env.yml': 'skills: [world]\n',
+      'ansible/base/meta/main.yml':
+        'galaxy_info:\n  galaxy_tags: [profile]\ndependencies: []\n',
+      'ansible/base/local-env.yml': 'skills: [world]\n',
+      // Not a profile: its skills are not installed
+      'ansible/git/local-env.yml': 'skills: [other]\n',
     })
     await cli.run(['sources', 'add', acme.dir], { env: NO_TTY })
     // Offered, but no role installs it yet
@@ -294,7 +341,7 @@ describe.concurrent('local-env install, skills', () => {
 
     expect(result.exitCode).toBe(0)
     expect(result.output).toContain('Installed hello, for Backend')
-    expect(result.output).toContain('Installed world, for Git')
+    expect(result.output).toContain('Installed world, for Base')
     expect(result.output).toContain('2 skills installed')
     expect(sharedSkills(cli)).toEqual(['hello', 'world'])
     expect(isLinked(cli, '.claude/skills', 'hello')).toBe(true)
@@ -302,7 +349,7 @@ describe.concurrent('local-env install, skills', () => {
 })
 
 describe.concurrent('local-env doctor, skills', () => {
-  test('reports a skill of your tools whose name is taken', async () => {
+  test('reports a skill of your profile whose name is taken', async () => {
     const { cli } = await createSkillsCli()
     await using _ = cli
     machineReady(cli)

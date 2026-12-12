@@ -187,11 +187,11 @@ describe('wantedSkills', () => {
   test('lists the skills of every wanted role, with the roles that want each', () => {
     const roles = [
       role('acme/backend', {
-        dependencies: ['git'],
-        skills: ['code-review'],
+        dependencies: ['base'],
+        skills: ['acme/code-review'],
       }),
-      role('acme/git', { skills: ['code-review', 'commit'] }),
-      role('acme/other', { skills: ['pdf'] }),
+      role('acme/base', { skills: ['acme/code-review', 'shared/commit'] }),
+      role('acme/other', { skills: ['acme/pdf'] }),
     ]
 
     expect(wantedSkills(roles, ['acme/backend'])).toEqual(
@@ -199,11 +199,11 @@ describe('wantedSkills', () => {
         [
           'code-review',
           [
-            { id: 'acme/backend', label: 'backend' },
-            { id: 'acme/git', label: 'git' },
+            { id: 'acme/backend', label: 'backend', source: 'acme' },
+            { id: 'acme/base', label: 'base', source: 'acme' },
           ],
         ],
-        ['commit', [{ id: 'acme/git', label: 'git' }]],
+        ['commit', [{ id: 'acme/base', label: 'base', source: 'shared' }]],
       ]),
     )
   })

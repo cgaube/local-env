@@ -271,20 +271,45 @@ describe('listRoles', () => {
     ])
   })
 
-  test('reads the skills of local-env.yml, each once', () => {
+  test('reads the skills of a profile, each once, and of no other role', () => {
     const { sources, write } = createVolumes()
     write(
-      'acme/ansible/backend/local-env.yml',
-      'skills: [code-review, code-review, Not-A-Name, 42, commit]\n',
+      'acme/ansible/backend/meta/main.yml',
+      'galaxy_info:\n  galaxy_tags: [profile]\n',
     )
-    write('acme/ansible/git/tasks/main.yml', '- ping:\n')
+    write(
+      'acme/ansible/backend/local-env.yml',
+      'skills: [code-review, acme/code-review, Not-A-Name, a/b/c, 42, shared/commit]\n',
+    )
+    write('acme/ansible/git/local-env.yml', 'skills: [code-review]\n')
 
     expect(
       listRoles(sources).map(({ name, skills }) => [name, skills]),
     ).toEqual([
-      ['backend', ['code-review', 'commit']],
+      ['backend', ['acme/code-review', 'shared/commit']],
       ['git', []],
     ])
+  })
+
+  test('changes the revision for the secrets and logins of local-env.yml only', () => {
+    const { sources, write } = createVolumes()
+    write('acme/ansible/git/tasks/main.yml', '- ping:\n')
+    const revision = () => listRoles(sources)[0]!.revision
+    const before = revision()
+
+    write(
+      'acme/ansible/git/local-env.yml',
+      'label: Git\nstacks: [mail]\nskills: [pdf]\n',
+    )
+    expect(revision()).toBe(before)
+
+    write('acme/ansible/git/local-env.yml', 'secrets: [npm_token]\n')
+    const withSecret = revision()
+    expect(withSecret).not.toBe(before)
+
+    write('acme/ansible/git/local-env.yml', 'logins: [acme-dev]\n')
+    expect(revision()).not.toBe(before)
+    expect(revision()).not.toBe(withSecret)
   })
 
   test('reads the stacks of local-env.yml, in its source or another', () => {

@@ -119,6 +119,9 @@ const BECOME = /^\s*become:\s*(true|yes)\s*$/m
 
 // A stack template: docker/<folder> of the role's source, or <source>/<folder>
 const STACK = /^(?:([a-z0-9][a-z0-9-]*)\/)?([a-z0-9][a-z0-9._-]*)$/i
+// A skill as a profile names it: <skill>, of its own source's manifest, or
+// <source>/<skill>, of another source's
+const SKILL = /^(?:([a-z0-9][a-z0-9-]*)\/)?([^/]+)$/
 
 const readYaml = (path: string): unknown => {
   try {
@@ -153,10 +156,12 @@ const readSettings = (dir: string, source: string) => {
     label,
     skills: [
       ...new Set(
-        skills.filter(
-          (entry): entry is string =>
-            typeof entry === 'string' && isSkillName(entry),
-        ),
+        skills.flatMap((entry) => {
+          const match = typeof entry === 'string' ? SKILL.exec(entry) : null
+          return match && isSkillName(match[2]!)
+            ? [`${match[1] ?? source}/${match[2]}`]
+            : []
+        }),
       ),
     ],
     secrets: [
@@ -440,6 +445,8 @@ const readRole = (
   const hasher = new Bun.CryptoHasher('sha256')
   let needsSudo = false
   for (const file of files) {
+    // Read by local-env only: below, what of it changes the run
+    if (relative(dir, file) === ROLE_SETTINGS_FILE) continue
     const content = readFileSync(file)
     hasher.update(relative(dir, file))
     hasher.update(content)
@@ -449,13 +456,22 @@ const readRole = (
   }
   // A new range of a collection it needs installs it again
   hasher.update(sortedJson(collectionDependencies))
+  // Of local-env.yml, only what changes the run: the secrets it gets and
+  // the logins it uses. Its label changes nothing, and its stacks and skills
+  // show on their own (the profile's card, the Skills page).
+  // Nothing without them: the revision of most roles stays as it was.
+  const settings = readSettings(dir, source)
+  if (settings.secrets.length > 0 || settings.logins.length > 0) {
+    hasher.update(
+      JSON.stringify([settings.secrets.toSorted(), settings.logins.toSorted()]),
+    )
+  }
 
   const meta = readMeta(dir)
   const info = meta.galaxy_info ?? {}
   const tags = (Array.isArray(info.galaxy_tags) ? info.galaxy_tags : []).filter(
     (tag): tag is string => typeof tag === 'string',
   )
-  const settings = readSettings(dir, source)
   // Its file is one of the files above: a change is a new revision
   const inputs = readInputs(dir, meta)
 
@@ -472,7 +488,8 @@ const readRole = (
     isProfile: tags.includes(PROFILE_TAG),
     ...readDependencyEntries(meta),
     stacks: settings.stacks,
-    skills: settings.skills,
+    // Only a profile installs skills: what a Mac gets follows the profile
+    skills: tags.includes(PROFILE_TAG) ? settings.skills : [],
     logins: settings.logins,
     secrets: [
       ...new Set([

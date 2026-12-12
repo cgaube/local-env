@@ -26,7 +26,8 @@ export type PlanInput = {
   // By skill name: each repository that offers it, in the order of the
   // sources, then of their manifest
   offers: Map<string, Offer[]>
-  // By skill name: the roles of your tools that install it
+  // By skill name: your profile and the profiles it includes, that install
+  // it (catalog.ts)
   wanted: Map<string, SkillWanter[]>
   owned: Record<string, OwnedSkill>
   disk: Map<string, DiskSkill>
@@ -46,14 +47,18 @@ export type Changes = {
 export type Step = { name: string; offer: Offer }
 
 export type SkillsPlan = {
-  // On disk from a listed repository, not managed yet: managed from now on
+  // On disk from a listed repository, not managed yet, and wanted: managed
+  // from now on
   adopt: Step[]
-  // Wanted by a role of your tools, and not on disk
+  // Wanted by your profile, offered by its source, and not on disk
   install: (Step & { wantedBy: string[] })[]
   // Different from the repository: installed again
   update: (Step & { edited: boolean })[]
   // A link missing for an agent that gets the skills
   link: (Step & { agents: string[] })[]
+  // Managed, and no longer installed by your profile:
+  // removed. Still in `owned` until the remove succeeds.
+  remove: Step[]
   // Managed, and removed from disk outside local-env: no longer managed
   forget: string[]
   // Managed, and no source offers it any more: kept, until the employee
@@ -61,7 +66,7 @@ export type SkillsPlan = {
   noLongerOffered: string[]
   // Wanted, and a skill of that name is installed outside local-env
   clashes: { name: string; wantedBy: string[] }[]
-  // Wanted, and no repository of the catalog offers it
+  // Wanted, and no repository of the source of the profile offers it
   unknown: { name: string; wantedBy: string[] }[]
   // installed.json once the steps succeed
   owned: Record<string, OwnedSkill>
@@ -110,6 +115,14 @@ export const skillsToCompare = (input: Omit<PlanInput, 'now'>): Step[] => {
   return steps
 }
 
+// The profiles that want a skill from this source: a profile takes each
+// skill only from the repositories that the source it names lists (its own,
+// or the one of <source>/<skill>)
+export const wantersFrom = (
+  wanters: SkillWanter[] | undefined,
+  source: string,
+) => (wanters ?? []).filter((wanter) => wanter.source === source)
+
 // The roles that want a skill, as the output names them, each once
 export const labels = (wanters: SkillWanter[]) => [
   ...new Set(wanters.map(({ label }) => label)),
@@ -121,6 +134,7 @@ export const planSkills = (input: PlanInput, changes: Changes): SkillsPlan => {
     install: [],
     update: [],
     link: [],
+    remove: [],
     forget: [],
     noLongerOffered: [],
     clashes: [],
@@ -155,12 +169,13 @@ export const planSkills = (input: PlanInput, changes: Changes): SkillsPlan => {
       repository: offer.repository,
     }
     const disk = input.disk.get(name)
+    const wanters = wantersFrom(input.wanted.get(name), offer.source)
     if (disk) {
-      keep(name, offer, disk)
+      if (wanters.length > 0) keep(name, offer, disk)
+      else plan.remove.push({ name, offer })
       continue
     }
-    const wanters = input.wanted.get(name)
-    if (!wanters) {
+    if (wanters.length === 0) {
       plan.forget.push(name)
       delete plan.owned[name]
     } else if (offer.fresh) {
@@ -172,8 +187,9 @@ export const planSkills = (input: PlanInput, changes: Changes): SkillsPlan => {
     if (input.owned[name]) continue
     const offers = input.offers.get(name)
     if (!offers) continue
+    // From a listed repository: managed once wanted, else left as it is
     const offer = lockOffer(offers, disk)
-    if (offer) {
+    if (offer && wantersFrom(input.wanted.get(name), offer.source).length > 0) {
       plan.adopt.push({ name, offer })
       plan.owned[name] = {
         source: offer.source,
@@ -183,24 +199,30 @@ export const planSkills = (input: PlanInput, changes: Changes): SkillsPlan => {
       keep(name, offer, disk)
       continue
     }
-    const wanters = input.wanted.get(name)
-    if (wanters) plan.clashes.push({ name, wantedBy: labels(wanters) })
+    const wanters = offers.flatMap(({ source }) =>
+      wantersFrom(input.wanted.get(name), source),
+    )
+    if (wanters.length > 0) {
+      plan.clashes.push({ name, wantedBy: labels(wanters) })
+    }
   }
 
   for (const [name, wanters] of input.wanted) {
     if (plan.owned[name] || input.disk.has(name)) continue
-    const offers = input.offers.get(name)
-    if (!offers) {
+    // From a repository of the source that a profile names
+    const offer = (input.offers.get(name) ?? []).find(
+      ({ source }) => wantersFrom(wanters, source).length > 0,
+    )
+    if (!offer) {
       plan.unknown.push({ name, wantedBy: labels(wanters) })
       continue
     }
-    // From a repository of the source of a role that wants it
-    const offer =
-      offers.find(({ source }) =>
-        wanters.some(({ id }) => id.startsWith(`${source}/`)),
-      ) ?? offers[0]!
     if (offer.fresh) {
-      plan.install.push({ name, offer, wantedBy: labels(wanters) })
+      plan.install.push({
+        name,
+        offer,
+        wantedBy: labels(wantersFrom(wanters, offer.source)),
+      })
     }
   }
 

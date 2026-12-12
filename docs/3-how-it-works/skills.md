@@ -3,9 +3,9 @@
 ## What it does
 
 A source lists repositories of AI agent skills in its manifest: their skills are
-the catalog. The roles and profiles name the skills that they install. local-env
-installs these skills for the agents on the Mac (Claude Code, Codex, Cursor,
-GitHub Copilot and more), and keeps them current.
+the catalog. The profiles name the skills that they install. local-env installs
+these skills for the agents on the Mac (Claude Code, Codex, Cursor, GitHub
+Copilot and more), and keeps them current.
 
 ```yaml
 # <source>/local-env.yml: the catalog
@@ -17,23 +17,22 @@ skills:
 ```
 
 ```yaml
-# <source>/ansible/<role>/local-env.yml: what a Mac gets
-skills: [code-review, pdf]
+# <source>/ansible/<profile>/local-env.yml: what a Mac gets
+skills: [code-review, shared/pdf] # this source's manifest, then shared's
 ```
 
-- The skills of your tools are the skills of the roles that `install` installs:
-  the profile, the picks, the bootstraps and the roles that they include.
-  local-env installs them with no question.
-- The employee installs and removes the other skills of the catalog on the
-  **Skills** page of the dashboard.
+- The skills of your profile are the skills of your profile and of the profiles
+  that it includes. local-env installs them with no question. Only a profile
+  installs skills: local-env ignores `skills` in another role.
 - `local-env skills update` fetches every listed repository. It installs the
-  skills of your tools, and installs again each managed skill that is different
-  from its repository.
+  skills of your profile, removes each managed skill that it no longer installs,
+  and installs again each managed skill that is different from its repository.
 - `local-env install`, `update`, `sources sync`, `sources add` and `onboard` end
   with the same step. When a repository fails, the step warns and the command
   goes on.
-- `local-env doctor` reports the skills of your tools that are not installed or
-  that no repository offers, and the repositories that failed at the last fetch.
+- `local-env doctor` reports the skills of your profile that are not installed
+  or that no repository offers, and the repositories that failed at the last
+  fetch.
 
 All skills are global (user scope). Each skill has one copy in
 `~/.agents/skills/<name>`. Most agents read this folder themselves. Each agent
@@ -68,19 +67,20 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-  A[Take the skills lock] --> B[Read the manifests of all sources,<br/>and the skills of the roles of your tools]
+  A[Take the skills lock] --> B[Read the manifests of all sources,<br/>and the skills of your profile]
   B --> C[Fetch each repository, 4 at a time<br/>one spinner with a count]
   C --> D[Write catalog.json<br/>a failed fetch keeps the skills of the last one]
   D --> E[Read the disk: listSkills, installed.json, the agents]
   E --> F[Stage a copy of each skill to compare<br/>with the same handle]
   F --> G{For each skill}
-  G -- "on disk, its lock source is a listed repository" --> H[Adopt: add it to installed.json]
+  G -- "wanted, on disk, its lock source is a listed repository" --> H[Adopt: add it to installed.json]
+  G -- "managed, no longer in your profile" --> R[Remove it]
   G -- "managed, different from the repository" --> I[Install again: local edits are lost]
   G -- "managed, no source offers it now" --> J[Keep it: no longer offered]
-  G -- "managed, no role of your tools installs it, removed by hand" --> K[Take it out of installed.json]
-  G -- "a role of your tools installs it, not on disk" --> L[Install it]
-  G -- "a role of your tools installs it, a skill outside local-env has the name" --> M[Do not install: a warning and doctor]
-  G -- "a role of your tools installs it, no repository offers it" --> O[A warning and doctor]
+  G -- "managed, not wanted, removed by hand" --> K[Take it out of installed.json]
+  G -- "wanted, not on disk" --> L[Install it]
+  G -- "wanted, a skill outside local-env has the name" --> M[Do not install: a warning and doctor]
+  G -- "your profile installs it, no repository offers it" --> O[A warning and doctor]
   G -- "managed, a link is missing" --> N[Link it]
 ```
 
@@ -92,12 +92,14 @@ The code is in `apps/cli/src/skills/`:
   password: `GIT_TERMINAL_PROMPT=0`, and SSH runs with `BatchMode=yes` when the
   user has no `GIT_SSH_COMMAND` of their own.
 - `catalog.ts` reads the repositories of the manifests and fetches them, and
-  gives the skills of your tools (`wantedSkills` of
+  gives the skills of your profile (`wantedSkills` of
   `services/dashboard/role-graph.ts`, on the roots of `install`). `sources add`
   uses `checkSourceSkills`: it refuses a source whose repository can't be
   fetched, or has no skill of a name that the manifest gives.
-- A skill that two repositories offer comes from a repository of the source of
-  the role that installs it, else from the first one.
+- A profile takes each skill only from the repositories that the manifest of the
+  source it names lists: its own for `pdf`, the source `shared` for `shared/pdf`
+  (`wantersFrom` of `plan.ts`). `Role.skills` holds the names as
+  `<source>/<skill>`.
 - `plan.ts` decides what to do, with no I/O. `update.ts` reads the disk, runs
   the plan and prints the result.
 - `agents.ts` gives the agents: `universal` (the shared copy) and the agents
@@ -122,8 +124,8 @@ and ignored files are the same on each side. When the commit of the repository
 is the commit of the lock, the difference is a local edit, and the output says
 so.
 
-Each install and update is a `skill` record in the telemetry log, for the
-company only ([Telemetry](telemetry.md)).
+Each install, update and remove is a `skill` record in the telemetry log, for
+the company only ([Telemetry](telemetry.md)).
 
 ## Why
 
@@ -137,17 +139,28 @@ company only ([Telemetry](telemetry.md)).
 - **Global skills only.** Project skills belong to each code repository.
 - **Only the sources fill the catalog.** The dashboard shows what the company
   offers. An employee can already run `npx skills add` for anything else.
-- **The manifest gives the catalog, the roles give the installs.** The company
-  decides what the page shows. The profile already decides the tools and the
-  stacks of each employee, so it decides the skills too: a frontend profile gets
-  the frontend skills. A base profile that the others include gives the skills
-  of every Mac.
-- **No Remove for the skills of your tools.** The profile gives them, like its
-  tools. To stop a skill, change the role, or pick another profile.
-- **A skill of an old profile is kept.** `install` never uninstalls a tool. The
-  employee removes the skill from the Skills page.
-- **A role that names an unknown skill warns.** Like a stack that no source has:
-  the rest of the install goes on.
+- **The manifest gives the catalog, the profiles give the installs.** The
+  company decides what the page shows. The profile already decides the tools and
+  the stacks of each employee, so it decides the skills too: a frontend profile
+  gets the frontend skills. A base profile that the others include gives the
+  skills of every Mac.
+- **Only profiles, not other roles.** The profile is the one place that says
+  what an employee gets. A skill in a tool would be a second place, and a tool
+  that another profile includes would bring skills that its author did not
+  choose.
+- **No Remove for the skills of your profile.** The profile gives them, like its
+  tools. To stop a skill, change the profile, or pick another one.
+- **A skill of an old profile is removed, a tool is not.** An Ansible role can
+  not always undo what it did. A skill is a folder that local-env owns, and a
+  skill that stays is still active in the agents.
+- **A skill on the disk from a listed repository is managed only once wanted.**
+  An employee who installed it with `npx skills` keeps it as it is, until a
+  profile installs it.
+- **A bare name is of the profile's own source, `<source>/<skill>` of another.**
+  As for stacks. The manifest of a source says what the profiles can use from
+  it, and a skill of another source is never a silent fallback.
+- **A profile that names an unknown skill warns.** Like a stack that no source
+  has: the rest of the install goes on.
 - **installed.json records only ownership.** The lock of the library and the
   disk hold the state of the files. A manual `bunx skills update` or `remove`
   can change them, so local-env reads them again on each run.
@@ -180,3 +193,6 @@ company only ([Telemetry](telemetry.md)).
   not read: list the source repo itself.
 - The skills of a profile run once (`install <profile> --no-save`) are not
   installed: the skills follow the saved profile.
+- A profile that names a skill of another source needs that source on the Mac.
+  local-env does not add it: the update and `doctor` warn. Stacks and
+  dependencies of other sources work the same way.

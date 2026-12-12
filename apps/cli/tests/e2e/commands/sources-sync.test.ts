@@ -11,20 +11,21 @@ import {
 const APPLY = 'Apply template changes to "mail" and redeploy?'
 
 describe.concurrent('local-env sources sync', () => {
-  test('installs the skills that a pulled role installs for your tools', async () => {
+  test('installs the skills of your profile from a pulled source', async () => {
     const { cli, repo } = await createLinkedStack()
     await using _ = cli
     const skills = createSkillsRepo(cli, 'acme-skills', { hello: 'Hi.' })
     repo.commit(
       {
         'local-env.yml': `name: acme\nskills: [${skills.dir}]\n`,
-        'ansible/ai_tools/tasks/main.yml': '- ping:\n',
+        'ansible/ai_tools/meta/main.yml':
+          'galaxy_info:\n  galaxy_tags: [profile]\ndependencies: []\n',
         'ansible/ai_tools/local-env.yml': 'label: AI tools\nskills: [hello]\n',
       },
       'offer skills',
     )
-    cli.home.writeJson('volumes/tools/picked.json', {
-      picked: ['acme/ai_tools'],
+    cli.home.writeJson('volumes/tools/profile.json', {
+      profile: 'acme/ai_tools',
     })
 
     const result = await cli.run(['sources', 'sync'])
