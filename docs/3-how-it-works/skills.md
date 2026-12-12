@@ -65,33 +65,6 @@ with its own folder (Claude Code: `~/.claude/skills`) gets a link to the copy.
 ## How it works
 
 ```mermaid
-flowchart LR
-  subgraph Mac
-    SRC["volumes/sources/&lt;source&gt;/local-env.yml<br/>skills: the repositories"]
-    ROLES["ansible/&lt;role&gt;/local-env.yml<br/>skills: names · volumes/tools/<br/>profile.json · picked.json"]
-    PICKS["volumes/skills/picked.json<br/>the skills you picked"]
-    CLI["local-env skills update<br/>install · update · sources sync · sources add · onboard"]
-    LIB["skills library<br/>(bundled in the binary)"]
-    STATE["volumes/skills/<br/>installed.json · catalog.json · agents.json"]
-    COPY["~/.agents/skills/&lt;name&gt;<br/>the one copy"]
-    LINK["~/.claude/skills/&lt;name&gt;<br/>a link to the copy"]
-    LOCK["~/.agents/.skill-lock.json<br/>the library's lock"]
-  end
-  GIT[(Skill repositories)]
-
-  CLI --> SRC
-  CLI --> ROLES
-  CLI --> PICKS
-  CLI --> LIB
-  LIB -- clone, no prompt --> GIT
-  LIB --> COPY
-  LIB --> LINK
-  LIB --> LOCK
-  CLI --> STATE
-  LINK -.-> COPY
-```
-
-```mermaid
 flowchart TD
   A[Take the skills lock] --> B[Read the manifests of all sources,<br/>the skills of your profile and your picks]
   B --> C[Fetch each repository, 4 at a time<br/>one spinner with a count]
