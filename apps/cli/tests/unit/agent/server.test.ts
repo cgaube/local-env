@@ -272,6 +272,34 @@ describe('agent server', () => {
     }
   })
 
+  test('reports a change of a folder under each topic that watches it', async () => {
+    const tools = mkdtempSync(join(tmpdir(), 'agent-tools-'))
+    const server = startAgentServer({
+      port: 0,
+      token: TOKEN,
+      version: '1.2.3',
+      argv: (command, args) => ['sh', '-c', SCRIPTS[command], command, ...args],
+      // The skills of your profile follow profile.json
+      watched: { tools, skills: [tools] },
+    })
+    const listener = await listen(server.port)
+    try {
+      // As above: write until the watches start
+      const probe = setInterval(
+        () => writeFileSync(join(tools, 'picked.json'), String(Date.now())),
+        200,
+      )
+      await listener.waitFor(() => listener.events.length > 1)
+      clearInterval(probe)
+
+      expect(listener.events).toContainEqual({ topic: 'tools' })
+      expect(listener.events).toContainEqual({ topic: 'skills' })
+    } finally {
+      listener.close()
+      await server.stop()
+    }
+  })
+
   test('reports when a run starts and ends', async () => {
     const server = startServer()
     const listener = await listen(server.port)

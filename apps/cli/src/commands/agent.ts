@@ -72,12 +72,16 @@ export const agentCommand = new LocalEnvCommand('agent', {
         },
         // The dashboard shows the end of an install or a sync from a
         // terminal. ~/.agents/skills too, for a manual `npx skills` run: only
-        // when it is there, as the agent creates no folder in the home.
+        // when it is there, as the agent creates no folder in the home. The
+        // skills of your profile follow profile.json (volumes/tools) and the
+        // profiles' local-env.yml (volumes/sources).
         watched: {
           tools: TOOLS_DIR,
           sources: SOURCES_DIR,
           skills: [
             SKILLS_DIR,
+            TOOLS_DIR,
+            SOURCES_DIR,
             ...[join(homedir(), '.agents/skills')].filter((dir) =>
               existsSync(dir),
             ),

@@ -3,13 +3,14 @@ import userEvent from '@testing-library/user-event'
 import { buildRole, buildTools } from '#ui-tests/support/factories.ts'
 import { renderApp } from '#ui-tests/support/render-app.tsx'
 
-const git = buildRole({ skills: ['commit'] })
+const git = buildRole()
 const node = buildRole({ name: 'node', stacks: ['acme/mail'] })
 const base = buildRole({
   name: 'base',
   description: null,
   isProfile: true,
   dependencies: ['git'],
+  skills: ['shared/commit'],
 })
 const backend = buildRole({
   name: 'backend',
@@ -17,7 +18,7 @@ const backend = buildRole({
   isProfile: true,
   dependencies: ['base', 'node'],
   stacks: ['acme/postgres'],
-  skills: ['code-review'],
+  skills: ['acme/code-review'],
 })
 const frontend = buildRole({
   source: 'team',
@@ -43,7 +44,7 @@ const sentProfiles = (fetch: ReturnType<typeof stubFetch>) =>
 afterEach(() => vi.unstubAllGlobals())
 
 describe('Profiles page', () => {
-  test('lists every profile, with its tools and stacks', async () => {
+  test('lists every profile, with its tools, stacks and skills', async () => {
     const { events } = await renderApp('/profiles')
 
     act(() => events.emit('tools', buildTools({ roles })))
@@ -54,11 +55,15 @@ describe('Profiles page', () => {
     expect(within(row).getByText('2 tools')).toBeVisible()
     // Its own stack, and the one node needs: counted, Details lists them
     expect(within(row).getByText('2 stacks')).toBeVisible()
-    expect(screen.getByRole('row', { name: /frontend/ })).toBeVisible()
+    // Its own skill, and the one of base
+    expect(within(row).getByText('2 skills')).toBeVisible()
+    // Nothing in it: no count of none
+    const frontend = screen.getByRole('row', { name: /frontend/ })
+    expect(within(frontend).getByText('Nothing yet')).toBeVisible()
     expect(screen.getByText('3 profiles')).toBeVisible()
   })
 
-  test('shows where your profile stands, and the command to install it', async () => {
+  test('shows where your profile stands, and that Install installs it', async () => {
     const { events } = await renderApp('/profiles')
 
     act(() =>
@@ -82,7 +87,111 @@ describe('Profiles page', () => {
     const card = screen.getByRole('region', { name: 'Your profile' })
     expect(within(card).getByText('1 to install')).toBeVisible()
     expect(within(card).getByText('1 to deploy')).toBeVisible()
-    expect(within(card).getByText('local-env install')).toBeVisible()
+    expect(
+      within(card).getByText(/Your profile has changes to install/),
+    ).toBeVisible()
+  })
+
+  test('shows the skills of your profile that are not installed yet', async () => {
+    const { events } = await renderApp('/profiles')
+    const report = (name: string, state: 'installed' | 'available') => ({
+      name,
+      description: '',
+      source: 'acme',
+      repository: 'acme/ai-skills',
+      state,
+      wantedBy: ['backend'],
+      folder: null,
+      agents: [],
+      edited: false,
+      installedAt: null,
+      commit: null,
+      author: null,
+      version: null,
+      url: null,
+      commitUrl: null,
+    })
+
+    act(() => {
+      events.emit('tools', buildTools({ roles, profile: 'acme/backend' }))
+      events.emit('skills', {
+        available: true,
+        agents: { shared: [], linked: [] },
+        repositories: [],
+        skills: [
+          report('code-review', 'installed'),
+          report('commit', 'available'),
+        ],
+        noLongerOffered: [],
+        others: [],
+        clashes: [],
+      })
+    })
+
+    const card = screen.getByRole('region', { name: 'Your profile' })
+    expect(within(card).getByText('2 skills')).toBeVisible()
+    // Its 2 tools are not installed; commit is the skill that waits
+    expect(within(card).getByText('2 to install')).toBeVisible()
+    expect(within(card).getByText('1 to install')).toBeVisible()
+
+    // Install counts the skill too: the install installs it
+    expect(
+      screen.getByRole('button', { name: /^Install, \d/ }),
+    ).toHaveAccessibleName('Install, 3 changes')
+
+    // The details say which: commit of the shared source is not installed
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Details of backend' }),
+    )
+    const skills = await screen.findByRole('region', { name: 'Skills (2)' })
+    const item = (name: string) =>
+      within(skills).getByText(name).closest('li') as HTMLElement
+    expect(within(item('code-review')).getByText('Installed')).toBeVisible()
+    expect(within(item('shared/commit')).getByText('To install')).toBeVisible()
+  })
+
+  test('points to Install, in the sidebar, when your profile waits', async () => {
+    const { events } = await renderApp('/profiles')
+
+    act(() =>
+      events.emit('tools', buildTools({ roles, profile: 'acme/backend' })),
+    )
+
+    const card = screen.getByRole('region', { name: 'Your profile' })
+    expect(within(card).queryByRole('button', { name: /^Install/ })).toBeNull()
+    expect(within(card).getByText(/in the sidebar/)).toBeVisible()
+    expect(screen.getAllByRole('button', { name: /^Install/ })).toHaveLength(1)
+  })
+
+  test('says when the profile itself changed since its install', async () => {
+    const { events } = await renderApp('/profiles')
+    const installed = Object.fromEntries(
+      [git, node, base].map(({ id, revision }) => [
+        id,
+        { revision, installedAt },
+      ]),
+    )
+
+    act(() =>
+      events.emit(
+        'tools',
+        buildTools({
+          roles,
+          profile: 'acme/backend',
+          installed: {
+            ...installed,
+            'acme/backend': { revision: 'before', installedAt },
+          },
+        }),
+      ),
+    )
+
+    const card = screen.getByRole('region', { name: 'Your profile' })
+    expect(within(card).getByText('Changes to install')).toBeVisible()
+    // Only the profile waits: it counts as one
+    expect(
+      screen.getByRole('button', { name: 'Install, 1 change' }),
+    ).toBeInTheDocument()
   })
 
   test('picks a profile', async () => {
@@ -155,10 +264,10 @@ describe('Profiles page', () => {
     expect(within(tools).getByText('To install')).toBeVisible()
     const stacks = within(sheet).getByRole('region', { name: 'Stacks (2)' })
     expect(within(stacks).getAllByText('To deploy')).toHaveLength(2)
-    // The skills of its whole tree
+    // The skills of its profile and of the profiles it includes
     const skills = within(sheet).getByRole('region', { name: 'Skills (2)' })
     expect(within(skills).getByText('code-review')).toBeVisible()
-    expect(within(skills).getByText('commit')).toBeVisible()
+    expect(within(skills).getByText('shared/commit')).toBeVisible()
 
     await user.click(
       within(sheet).getByRole('button', { name: 'Use this profile' }),

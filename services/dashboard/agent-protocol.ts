@@ -142,8 +142,10 @@ export type CatalogSkillRow = {
   source: string
   repository: string
   state: SkillState
-  // The roles of your tools that install it, by label: installed with no
-  // question, no Remove
+  // Picked on the Skills page (picked.json): the next install installs it
+  picked: boolean
+  // Your profile, and the profiles it includes, that install it, by label:
+  // installed with no question, it can't be unpicked
   wantedBy: string[]
   // On the disk: its folder (~ for the home folder) and the names of the
   // agents that see it. Not on the disk: null and none.
@@ -182,7 +184,8 @@ export type SkillsReport = {
   agents: SkillAgents
   repositories: SkillRepositoryRow[]
   skills: CatalogSkillRow[]
-  // Managed by local-env, and offered by no source now: Remove or Keep
+  // Managed by local-env, and offered by no source now: Remove or Keep,
+  // at once
   noLongerOffered: {
     name: string
     description: string
@@ -209,18 +212,16 @@ export type SkillsState =
 
 // POST /skills/<action> of the agent, through /api/skills/<action>
 export type SkillsAction =
-  | {
-      action: 'install'
-      name: string
-      source: string
-      repository: string
-    }
+  // Picks or unpicks a skill of a source: the next install installs or
+  // removes it
+  | { action: 'pick'; name: string; source: string; on: boolean }
+  // A skill that no source offers now
   | { action: 'remove'; name: string }
   | { action: 'keep'; name: string }
   | { action: 'agent'; agent: string; on: boolean }
 
 export const SKILLS_ACTIONS = [
-  'install',
+  'pick',
   'remove',
   'keep',
   'agent',

@@ -7,7 +7,7 @@ import {
 } from '#ui-tests/support/factories.ts'
 
 const AGENT = { available: true, version: '0.6.1', run: null } as const
-const NO_TOOLS = { count: 0, missing: [], secrets: [] }
+const NO_TOOLS = { count: 0, summary: '', missing: [], secrets: [] }
 
 const wanted = (name: string, roles: string[]): WantedInput => ({
   ...buildInput(name, { required: true }),
@@ -108,6 +108,7 @@ describe('attentionItems', () => {
       logins: undefined,
       tools: {
         count: 2,
+        summary: '1 to install · 1 skill to install',
         missing: [wanted('git_email', ['git'])],
         secrets: [wanted('deploy_token', ['Deploy'])],
       },
@@ -126,7 +127,7 @@ describe('attentionItems', () => {
       ],
       [
         'tools',
-        '2 tools to install or update',
+        '2 changes to install',
         { kind: 'link', to: '/tools', label: 'Open Tools' },
       ],
     ])

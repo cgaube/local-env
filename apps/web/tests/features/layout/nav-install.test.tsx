@@ -1,0 +1,183 @@
+import { act, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import type {
+  CatalogSkillRow,
+  SkillsState,
+} from '#services/dashboard/agent-protocol.ts'
+import { buildRole, buildTools } from '#ui-tests/support/factories.ts'
+import { FakeWebSocket } from '#ui-tests/support/fake-web-socket.ts'
+import { renderApp } from '#ui-tests/support/render-app.tsx'
+
+vi.mock('#ui/features/terminal/xterm-view/xterm-view.tsx', () => ({
+  default: () => null,
+}))
+
+beforeEach(() => {
+  FakeWebSocket.sockets = []
+  vi.stubGlobal('WebSocket', FakeWebSocket)
+})
+afterEach(() => vi.unstubAllGlobals())
+
+const git = buildRole()
+const node = buildRole({ name: 'node' })
+const installedAt = '2026-11-01T10:00:00Z'
+const available = { available: true, version: '0.5.0', run: null }
+
+const skill = (
+  name: string,
+  overrides: Partial<CatalogSkillRow> = {},
+): CatalogSkillRow => ({
+  name,
+  description: '',
+  source: 'acme',
+  repository: 'acme/ai-skills',
+  state: 'available',
+  picked: false,
+  wantedBy: [],
+  folder: null,
+  agents: [],
+  edited: false,
+  installedAt: null,
+  commit: null,
+  author: null,
+  version: null,
+  url: null,
+  commitUrl: null,
+  ...overrides,
+})
+
+const skillsReport = (skills: CatalogSkillRow[]): SkillsState => ({
+  available: true,
+  agents: { shared: [], linked: [] },
+  repositories: [],
+  skills,
+  noLongerOffered: [],
+  others: [],
+  clashes: [],
+})
+
+// The command the page asked the agent to run
+const started = () => {
+  const socket = FakeWebSocket.last()
+  act(() => {
+    socket.accept()
+    socket.receive({ type: 'state', run: null, replay: true })
+  })
+  return socket.sent
+}
+
+describe('Install, in the sidebar', () => {
+  test('is on every page, and says when nothing waits', async () => {
+    const { events } = await renderApp('/')
+    act(() => {
+      events.emit('tools', buildTools({ roles: [git] }))
+      events.emit('agent', available)
+    })
+
+    const install = await screen.findByRole('button', { name: 'Install' })
+    expect(within(install).getByText('Nothing waits')).toBeVisible()
+  })
+
+  test('counts the changes, and splits them by kind', async () => {
+    const { events } = await renderApp('/tools')
+    act(() => {
+      events.emit(
+        'tools',
+        buildTools({
+          roles: [git, node],
+          picked: ['acme/node'],
+          installed: { 'acme/git': { revision: git.revision, installedAt } },
+        }),
+      )
+      events.emit('skills', skillsReport([skill('pdf', { picked: true })]))
+      events.emit('agent', available)
+    })
+
+    const install = await screen.findByRole('button', {
+      name: 'Install, 3 changes',
+    })
+    expect(
+      within(install).getByText(
+        '1 tool to install · 1 tool to forget · 1 skill to install',
+      ),
+    ).toBeVisible()
+  })
+
+  test('counts the profile alone as one, and not beside its tools', async () => {
+    const { events } = await renderApp('/profiles')
+    act(() => {
+      events.emit(
+        'tools',
+        buildTools({
+          roles: [
+            git,
+            node,
+            buildRole({
+              name: 'backend',
+              label: 'Backend',
+              isProfile: true,
+              dependencies: ['git'],
+            }),
+          ],
+          picked: ['acme/node'],
+          profile: 'acme/backend',
+        }),
+      )
+      events.emit('agent', available)
+    })
+
+    // git and node
+    const install = await screen.findByRole('button', {
+      name: 'Install, 2 changes',
+    })
+    expect(within(install).getByText('2 tools to install')).toBeVisible()
+  })
+
+  test('runs the install in the terminal at once', async () => {
+    const user = userEvent.setup()
+    const { events } = await renderApp('/tools')
+    act(() => {
+      events.emit('tools', buildTools({ roles: [git], picked: ['acme/git'] }))
+      events.emit('agent', available)
+    })
+
+    await user.click(
+      await screen.findByRole('button', { name: 'Install, 1 change' }),
+    )
+
+    expect(
+      await screen.findByRole('dialog', { name: /Terminal/ }),
+    ).toBeInTheDocument()
+    expect(started()).toContainEqual(
+      expect.objectContaining({ type: 'start', command: 'install' }),
+    )
+  })
+
+  test('updates only the skills when only skills wait: no playbook', async () => {
+    const user = userEvent.setup()
+    const { events } = await renderApp('/skills')
+    act(() => {
+      events.emit('tools', buildTools({ roles: [git] }))
+      events.emit(
+        'skills',
+        skillsReport([
+          skill('pdf', { picked: true }),
+          skill('old', { state: 'installed' }),
+        ]),
+      )
+      events.emit('agent', available)
+    })
+
+    const install = await screen.findByRole('button', {
+      name: 'Install, 2 changes',
+    })
+    expect(
+      within(install).getByText('1 skill to install · 1 skill to remove'),
+    ).toBeVisible()
+    await user.click(install)
+
+    expect(started()).toContainEqual(
+      expect.objectContaining({ type: 'start', command: 'skills' }),
+    )
+  })
+})

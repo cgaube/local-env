@@ -281,9 +281,11 @@ holds what we build:
   dashboard agent. `docs/3-how-it-works/tools-and-profiles.md` explains why.
 - AI skills (`docs/3-how-it-works/skills.md`): a source lists skill repositories
   in the `skills` of its manifest (each narrowed by `skills` and pinned by
-  `ref`): the catalog. A role names the skills it installs in the `skills` of
-  its `local-env.yml` (`Role.skills`; `wantedSkills` of `role-graph.ts`, on the
-  roots of `install`): those of your tools, installed with no question.
+  `ref`): the catalog. Only a profile names skills it installs, in the `skills`
+  of its `local-env.yml` (`Role.skills`, empty for other roles; `wantedSkills`
+  of `role-graph.ts`, on the roots of `install`): those of your profile:
+  `<skill>` from its own source's manifest, `<source>/<skill>` from another's,
+  as for stacks (`wantersFrom`), installed with no question.
   `apps/cli/src/skills/` installs them with the Vercel `skills` package, used as
   a library: `library.ts` is the only module that imports it, every call is
   global with its telemetry off, and git never prompts. Each skill has one copy
@@ -292,27 +294,32 @@ holds what we build:
   link to it, unless `volumes/skills/agents.json` turns it off.
   `volumes/skills/installed.json` records only the skills local-env installed
   (never touch the others), `catalog.json` the last fetch of each repository (a
-  failed fetch keeps the skills of the one before), `skills.lock` the skills
-  lock (not the command lock: the dashboard installs while a long `install`
-  runs). `local-env skills update` (`update.ts`) fetches every repository,
-  stages each skill in a temp folder and compares it with the installed copy (a
-  folder digest), then acts on the pure plan of `plan.ts`: install the ones of
-  your tools, install again a changed one (local edits are reset), adopt one
-  installed from a listed repository, keep and report one that no source offers
-  now, refuse a name that a skill outside local-env takes, warn for a name that
-  no repository offers. `install`, `update`, `sources sync`, `sources add`
-  (which first refuses a source whose repositories can't be fetched or lack a
-  named skill: `checkSourceSkills`) and `onboard` run the same step, which never
-  stops the command; `doctor` reports it (`checks.ts`). The dashboard's Skills
-  page (`features/skills/`) gets the `skills` topic of `/api/events` from the
-  agent's `GET /skills` (`report.ts`: files and the disk, no network) and posts
-  `/api/skills/<action>` (install, remove, keep, agent; own Origin only), which
-  the agent runs as JSON (`actions.ts`), checked against `catalog.json` and the
-  detected agents. Each install, update and remove writes a `skill` log record
-  that only the company's endpoint gets (`telemetry.ts`, `shared` false). Tests
-  run the real library on local git repositories with a temporary `HOME`
-  (`tests/support/skills.ts`): Bun's `os.homedir()` reads `HOME` only at start,
-  so never test it in-process.
+  failed fetch keeps the skills of the one before), `picked.json` the skills
+  picked on the Skills page (`<source>/<skill>`, wanted like those of the
+  profile: `wantedSkillsWithPicks`), `skills.lock` the skills lock (not the
+  command lock: a pick must not wait for a long `install`).
+  `local-env skills update` (`update.ts`) fetches every repository, stages each
+  skill in a temp folder and compares it with the installed copy (a folder
+  digest), then acts on the pure plan of `plan.ts`: install the wanted ones,
+  remove a managed one that nothing wants, install again a changed one (local
+  edits are reset), adopt a wanted one installed from a listed repository, keep
+  and report one that no source offers now, refuse a name that a skill outside
+  local-env takes, warn for a name that no repository offers. `install`,
+  `update`, `sources sync`, `sources add` (which first refuses a source whose
+  repositories can't be fetched or lack a named skill: `checkSourceSkills`) and
+  `onboard` run the same step, which never stops the command; `doctor` reports
+  it (`checks.ts`). The dashboard's Skills page (`features/skills/`) gets the
+  `skills` topic of `/api/events` from the agent's `GET /skills` (`report.ts`:
+  files and the disk, no network) and posts `/api/skills/<action>` (pick,
+  remove, keep, agent; own Origin only), which the agent runs as JSON
+  (`actions.ts`), checked against `catalog.json` and the detected agents. A pick
+  only writes `picked.json`: the **Install** button at the bottom of the sidebar
+  (`features/layout/nav-install/`) applies it, and runs
+  `local-env skills update` in place of `install` when only skills wait. Each
+  install, update and remove writes a `skill` log record that only the company's
+  endpoint gets (`telemetry.ts`, `shared` false). Tests run the real library on
+  local git repositories with a temporary `HOME` (`tests/support/skills.ts`):
+  Bun's `os.homedir()` reads `HOME` only at start, so never test it in-process.
 - `volumes/` in the home folder holds runtime data: the Dockhand database, the
   sources, the tools (`volumes/tools/`), the skills (`volumes/skills/`) and the
   dashboard agent's files (`volumes/agent/`).

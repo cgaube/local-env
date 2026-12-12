@@ -7,7 +7,7 @@ import {
   type Fetched,
   fetchRepositories,
   listedRepositories,
-  wantedSkillsOfTools,
+  wantedSkillsWithPicks,
 } from '#cli/skills/catalog.js'
 import {
   installGlobally,
@@ -129,7 +129,7 @@ const report = (
     )
   }
   for (const name of done.removed) {
-    logger.success(`Removed ${name}: no longer in your profile`)
+    logger.success(`Removed ${name}: neither picked nor in your profile`)
   }
   for (const { name, offer } of plan.adopt) {
     logger.info(`Managing ${name}, from ${offer.repository}`)
@@ -181,11 +181,11 @@ const report = (
 }
 
 // The skills update (docs/3-how-it-works/skills.md): fetches every listed
-// repository, writes the catalog, installs the skills of your profile
-// (taking over those already on disk from a listed repository), removes the
-// managed skills that it no longer installs, installs again the managed
-// skills that differ from their repository (local edits too) and links them
-// to each agent. A repository that fails is reported, never thrown: the
+// repository, writes the catalog, installs the skills of your profile and
+// the ones you picked (taking over those already on disk from a listed
+// repository), removes the managed skills that nothing wants now, installs
+// again the managed skills that differ from their repository (local edits
+// too) and links them to each agent. A repository that fails is reported, never thrown: the
 // commands that end with this step (update, sources sync) go on.
 // Without skills (no repository listed, none managed), it prints nothing
 // when `silentWithout`: the commands that end with it.
@@ -193,7 +193,7 @@ export const runSkillsUpdate = async ({
   silentWithout = false,
 }: { silentWithout?: boolean } = {}): Promise<SkillsUpdateResult> => {
   const repositories = listedRepositories()
-  const wanted = wantedSkillsOfTools()
+  const wanted = wantedSkillsWithPicks()
   if (repositories.length === 0 && Object.keys(readInstalled()).length === 0) {
     // The page drops the skills of a repository no source lists now
     if (readCatalog().length > 0) writeCatalog([])

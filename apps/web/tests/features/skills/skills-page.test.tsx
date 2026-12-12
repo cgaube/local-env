@@ -30,6 +30,7 @@ const skill = (
   source: 'acme',
   repository: 'acme/ai-skills',
   state: 'available' as const,
+  picked: false,
   wantedBy: [],
   folder: null,
   agents: [],
@@ -135,19 +136,27 @@ describe('Skills page', () => {
     act(() => events.emit('skills', SKILLS))
 
     await screen.findByRole('table')
+    // The status, then the profile under the name, as on the Tools page
+    expect(within(row('hello')).getByText('Installed')).toBeVisible()
     expect(
-      within(row('hello')).getByText('Installed for Frontend'),
+      within(row('hello')).getByText('In the Frontend profile'),
     ).toBeVisible()
-    expect(
-      within(row('hello')).getByRole('button', { name: 'Remove hello' }),
-    ).toBeDisabled()
+    // Your profile installs it: on, and it can't be unpicked
+    const hello = within(row('hello')).getByRole('switch', {
+      name: 'Install hello',
+    })
+    expect(hello).toBeChecked()
+    expect(hello).toHaveAttribute('aria-disabled', 'true')
     expect(within(row('review')).getByText('Name taken')).toBeVisible()
     expect(
-      within(row('review')).queryByRole('button', { name: /Install/ }),
-    ).toBeNull()
+      within(row('review')).getByRole('switch', { name: 'Install review' }),
+    ).toHaveAttribute('aria-disabled', 'true')
+    // Installed, and neither picked nor in your profile: the next install
+    // removes it
+    expect(within(row('pdf')).getByText('To remove')).toBeVisible()
     expect(
-      within(row('pdf')).getByRole('button', { name: /Remove/ }),
-    ).toBeVisible()
+      within(row('pdf')).getByRole('switch', { name: 'Install pdf' }),
+    ).not.toBeChecked()
     expect(
       screen.getByText('anthropics/skills could not be fetched'),
     ).toBeVisible()
@@ -180,120 +189,88 @@ describe('Skills page', () => {
     expect(router.state.location.search).toEqual({})
   })
 
-  test('installs a skill through the agent, and Undo removes it', async () => {
-    const fetch = stubFetch()
+  test('picks a skill: the next install installs it', async () => {
+    const fetch = stubFetch({
+      ok: true,
+      message: 'Picked world: the next install installs it',
+    })
     const { events } = await renderApp('/skills')
     act(() => events.emit('skills', SKILLS))
     await screen.findByRole('table')
 
-    await userEvent.click(
-      within(row('world')).getByRole('button', { name: /Install/ }),
-    )
+    const toggle = within(row('world')).getByRole('switch', {
+      name: 'Install world',
+    })
+    await userEvent.click(toggle)
 
     expect(fetch).toHaveBeenCalledWith(
-      '/api/skills/install',
+      '/api/skills/pick',
       expect.objectContaining({ method: 'POST' }),
     )
     expect(JSON.parse(fetch.mock.calls[0]![1].body as string)).toEqual({
       name: 'world',
       source: 'acme',
-      repository: 'acme/ai-skills',
+      on: true,
     })
-    expect(await screen.findByText('Installed world')).toBeVisible()
-
-    await userEvent.click(screen.getByRole('button', { name: 'Undo' }))
-
-    await waitFor(() =>
-      expect(fetch).toHaveBeenLastCalledWith(
-        '/api/skills/remove',
-        expect.objectContaining({ body: JSON.stringify({ name: 'world' }) }),
-      ),
-    )
-  })
-
-  test('keeps the spinner until the row shows the new state', async () => {
-    // The clock moves on its own too, for the findBy queries
-    vi.useFakeTimers({ shouldAdvanceTime: true })
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-    stubFetch()
-    const { events } = await renderApp('/skills')
-    act(() => events.emit('skills', SKILLS))
-    await screen.findByRole('table')
-
-    await user.click(
-      within(row('world')).getByRole('button', { name: 'Install world' }),
-    )
-    await screen.findByText('Installed world')
-
-    expect(
-      within(row('world')).getByRole('button', { name: 'Install world' }),
-    ).toBeDisabled()
+    // At once, before the new state comes
+    expect(toggle).toBeChecked()
 
     act(() =>
       events.emit('skills', {
         ...SKILLS,
         skills: SKILLS.skills.map((one) =>
-          one.name === 'world' ? { ...one, state: 'installed' } : one,
+          one.name === 'world' ? { ...one, picked: true } : one,
         ),
       }),
     )
-
-    // The spinner's shortest time
-    act(() => vi.advanceTimersByTime(500))
-
-    expect(
-      within(row('world')).getByRole('button', { name: 'Remove world' }),
-    ).toBeEnabled()
+    expect(within(row('world')).getByText('To install')).toBeVisible()
   })
 
-  test('removes a skill at once, and Undo installs it again', async () => {
-    const fetch = vi.fn(async (url: string, _init: RequestInit) =>
-      Response.json(
-        url.endsWith('/remove')
-          ? { ok: true, message: 'Removed pdf' }
-          : { ok: true, message: 'Installed pdf' },
-      ),
-    )
-    vi.stubGlobal('fetch', fetch)
+  test('unpicks a skill: the next install removes it', async () => {
+    const fetch = stubFetch()
     const { events } = await renderApp('/skills')
-    act(() => events.emit('skills', SKILLS))
+    act(() =>
+      events.emit('skills', {
+        ...SKILLS,
+        skills: SKILLS.skills.map((one) =>
+          one.name === 'pdf' ? { ...one, picked: true } : one,
+        ),
+      }),
+    )
     await screen.findByRole('table')
+    expect(within(row('pdf')).getByText('Installed')).toBeVisible()
 
     await userEvent.click(
-      within(row('pdf')).getByRole('button', { name: 'Remove pdf' }),
+      within(row('pdf')).getByRole('switch', { name: 'Install pdf' }),
     )
 
-    expect(await screen.findByText('Removed pdf')).toBeVisible()
     expect(JSON.parse(fetch.mock.calls[0]![1].body as string)).toEqual({
       name: 'pdf',
-    })
-
-    await userEvent.click(screen.getByRole('button', { name: 'Undo' }))
-
-    expect(await screen.findByText('Installed pdf')).toBeVisible()
-    expect(fetch.mock.calls[1]![0]).toBe('/api/skills/install')
-    expect(JSON.parse(fetch.mock.calls[1]![1].body as string)).toEqual({
-      name: 'pdf',
       source: 'acme',
-      repository: 'anthropics/skills',
+      on: false,
     })
   })
 
-  test('offers no undo when the remove fails', async () => {
-    stubFetch({
-      ok: false,
-      error: { code: 'BUSY', message: 'Another skills change runs' },
-    } as never)
+  test('turns the switch back when the pick fails', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        throw new Error('The dashboard agent is not running')
+      }),
+    )
     const { events } = await renderApp('/skills')
     act(() => events.emit('skills', SKILLS))
     await screen.findByRole('table')
 
-    await userEvent.click(
-      within(row('pdf')).getByRole('button', { name: 'Remove pdf' }),
-    )
+    const toggle = within(row('world')).getByRole('switch', {
+      name: 'Install world',
+    })
+    await userEvent.click(toggle)
 
-    expect(await screen.findByText('Another skills change runs')).toBeVisible()
-    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
+    expect(
+      await screen.findByText('The dashboard agent is not running'),
+    ).toBeVisible()
+    expect(toggle).not.toBeChecked()
   })
 
   test('searches by name and description', async () => {
@@ -323,7 +300,8 @@ describe('Skills page', () => {
 
     const sheet = await screen.findByRole('dialog', { name: 'hello' })
     expect(within(sheet).getByText('Does hello')).toBeVisible()
-    expect(within(sheet).getByText('Installed for Frontend')).toBeVisible()
+    expect(within(sheet).getByText('Installed')).toBeVisible()
+    expect(within(sheet).getByText('In the Frontend profile')).toBeVisible()
     expect(within(sheet).getByText('~/.agents/skills/hello')).toBeVisible()
     expect(within(sheet).getByText('Claude Code')).toBeVisible()
     expect(within(sheet).getByText('Edited on this computer')).toBeVisible()
@@ -341,10 +319,10 @@ describe('Skills page', () => {
       'href',
       'https://github.com/acme/ai-skills/tree/HEAD/hello',
     )
-    // For your tools: Remove is there, but off
+    // For your profile: picked, and it can't be unpicked
     expect(
-      within(sheet).getByRole('button', { name: 'Remove hello' }),
-    ).toBeDisabled()
+      within(sheet).getByRole('switch', { name: 'Install hello' }),
+    ).toHaveAttribute('aria-disabled', 'true')
 
     await userEvent.keyboard('{Escape}')
     await userEvent.click(
@@ -354,11 +332,11 @@ describe('Skills page', () => {
     expect(within(other).getByText('Not installed')).toBeVisible()
 
     await userEvent.click(
-      within(other).getByRole('button', { name: 'Install world' }),
+      within(other).getByRole('switch', { name: 'Install world' }),
     )
 
     expect(fetch).toHaveBeenCalledWith(
-      '/api/skills/install',
+      '/api/skills/pick',
       expect.objectContaining({ method: 'POST' }),
     )
   })
@@ -374,9 +352,7 @@ describe('Skills page', () => {
     const sheet = await screen.findByRole('dialog', { name: 'mine' })
     expect(within(sheet).getByText('Unknown')).toBeVisible()
     expect(within(sheet).getByText('~/.agents/skills/mine')).toBeVisible()
-    expect(
-      within(sheet).queryByRole('button', { name: /Install|Remove/ }),
-    ).toBeNull()
+    expect(within(sheet).queryByRole('switch', { name: /Install/ })).toBeNull()
   })
 
   test('clears the filters at once', async () => {
@@ -476,7 +452,7 @@ describe('Overview, skills', () => {
 
     expect(await screen.findByText('1 skill no longer offered')).toBeVisible()
     expect(
-      screen.getByText('The skill review of your tools is not installed'),
+      screen.getByText('The skill review of your profile is not installed'),
     ).toBeVisible()
   })
 })

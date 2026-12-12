@@ -1,5 +1,5 @@
 import { createColumnHelper } from '@tanstack/react-table'
-import { ArrowUpDownIcon, ContainerIcon, SparklesIcon } from 'lucide-react'
+import { ArrowUpDownIcon, ContainerIcon } from 'lucide-react'
 import { use } from 'react'
 import { Badge } from '#ui/components/ui/badge'
 import { Button } from '#ui/components/ui/button'
@@ -76,13 +76,6 @@ export const catalogColumns = column.columns([
               {tool.stacks.length === 1 ? 'stack' : 'stacks'}
             </span>
           ) : null}
-          {tool.skills && tool.skills.length > 0 ? (
-            <span className="text-muted-foreground flex items-center gap-1 text-xs">
-              <SparklesIcon className="size-3" />
-              Installs the {tool.skills.join(', ')}{' '}
-              {tool.skills.length === 1 ? 'skill' : 'skills'}
-            </span>
-          ) : null}
           {tool.tags.length > 0 ? (
             <div className="flex flex-wrap gap-1">
               {tool.tags.map((tag) => (
@@ -134,25 +127,27 @@ export const catalogColumns = column.columns([
     // Each tag counts in the filter, not the list
     getUniqueValues: (tool) => tool.tags,
   }),
-  // Never shown: the profile filter. The profile decides these, so the
-  // catalog hides them at first. One picked here before stays, so it can be
-  // unpicked.
-  column.accessor((tool) => tool.inProfile !== null && !tool.picked, {
-    id: 'profile',
-    enableHiding: false,
-    enableSorting: false,
-    filterFn: 'hideTrue',
-  }),
   // A value for every row, so the status filter can pick the tools that are
-  // neither picked nor installed
-  column.accessor((tool) => tool.status ?? 'available', {
-    id: 'status',
-    header: 'Status',
-    enableSorting: false,
-    filterFn: 'oneOf',
-    cell: ({ row: { original: tool } }) =>
-      tool.status ? <ToolStatusBadge status={tool.status} /> : null,
-  }),
+  // neither picked nor installed. A tool of your profile also counts as
+  // `profile`: For your profile, in the same filter.
+  column.accessor(
+    (tool) => [
+      tool.status ?? 'available',
+      ...(tool.inProfile !== null ? ['profile'] : []),
+    ],
+    {
+      id: 'status',
+      header: 'Status',
+      enableSorting: false,
+      filterFn: 'arrIncludesSome',
+      getUniqueValues: (tool) => [
+        tool.status ?? 'available',
+        ...(tool.inProfile !== null ? ['profile'] : []),
+      ],
+      cell: ({ row: { original: tool } }) =>
+        tool.status ? <ToolStatusBadge status={tool.status} /> : null,
+    },
+  ),
   column.display({
     id: 'pick',
     enableHiding: false,

@@ -26,6 +26,9 @@ export const AGENTS_FILE = join(SKILLS_DIR, 'agents.json')
 // waits for a clone
 export const CATALOG_FILE = join(SKILLS_DIR, 'catalog.json')
 export const SKILLS_LOCK = join(SKILLS_DIR, 'skills.lock')
+// The skills that the employee picked on the Skills page, as
+// <source>/<skill>: the next install installs them, with those of the profile
+export const PICKED_FILE = join(SKILLS_DIR, 'picked.json')
 
 export type OwnedSkill = {
   // The local-env source that offers it
@@ -88,6 +91,18 @@ export const writeInstalled = (skills: Record<string, OwnedSkill>) =>
       Object.entries(skills).sort(([a], [b]) => a.localeCompare(b)),
     ),
   })
+
+export const readPicked = (): string[] => {
+  const { skills } = readJson<{ skills?: unknown }>(PICKED_FILE, {})
+  return Array.isArray(skills)
+    ? skills.filter(
+        (id): id is string => typeof id === 'string' && id.includes('/'),
+      )
+    : []
+}
+
+export const writePicked = (skills: string[]) =>
+  writeJson(PICKED_FILE, { skills: [...new Set(skills)].sort() })
 
 export const readAgentsOff = (): string[] => {
   const { off } = readJson<{ off?: unknown }>(AGENTS_FILE, {})

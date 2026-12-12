@@ -47,13 +47,9 @@ const run = (overrides: Partial<RunState> = {}): RunState => ({
 
 const available = { available: true, version: '0.5.0', run: null }
 
-// Update is in the menu of the version, at the bottom of the sidebar
-const openVersionMenu = async (user: ReturnType<typeof userEvent.setup>) =>
-  user.click(await screen.findByRole('button', { name: /v\d+\.\d+/ }))
-const openUpdate = async (user: ReturnType<typeof userEvent.setup>) => {
-  await openVersionMenu(user)
-  await user.click(await screen.findByRole('menuitem', { name: 'Update' }))
-}
+// Update is in the sidebar, above the version
+const openUpdate = async (user: ReturnType<typeof userEvent.setup>) =>
+  user.click(await screen.findByRole('button', { name: 'Update' }))
 const unavailable = { available: false, version: null, run: null }
 
 const pickedTools = buildTools({
@@ -62,7 +58,7 @@ const pickedTools = buildTools({
 })
 
 describe('Terminal', () => {
-  test('installs from the install dialog, in a terminal', async () => {
+  test('installs at once, in a terminal', async () => {
     const user = userEvent.setup()
     const { events } = await renderApp('/tools')
     act(() => {
@@ -70,9 +66,9 @@ describe('Terminal', () => {
       events.emit('agent', available)
     })
 
-    await user.click(await screen.findByRole('button', { name: /^Install/ }))
-    const dialog = await screen.findByRole('dialog', { name: 'Install 1 tool' })
-    await user.click(within(dialog).getByRole('button', { name: 'Install' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Install, 1 change' }),
+    )
 
     const sheet = await screen.findByRole('dialog', { name: /Terminal/ })
     const socket = FakeWebSocket.last()
@@ -111,20 +107,21 @@ describe('Terminal', () => {
   })
 
   test('gives the command when the agent is not running', async () => {
-    const user = userEvent.setup()
     const { events } = await renderApp('/tools')
     act(() => {
       events.emit('tools', pickedTools)
       events.emit('agent', unavailable)
     })
 
-    await user.click(await screen.findByRole('button', { name: /^Install/ }))
-    const dialog = await screen.findByRole('dialog', { name: 'Install 1 tool' })
-
+    const install = await screen.findByRole('button', {
+      name: 'Install, 1 change',
+    })
+    expect(install).toHaveAttribute('aria-disabled', 'true')
     expect(
-      within(dialog).queryByRole('button', { name: 'Install' }),
-    ).not.toBeInTheDocument()
-    expect(within(dialog).getByText('local-env start')).toBeInTheDocument()
+      await within(install).findByText(
+        'Run local-env start to install from here, or local-env install in your terminal',
+      ),
+    ).toBeInTheDocument()
     expect(FakeWebSocket.sockets).toEqual([])
   })
 
@@ -144,7 +141,9 @@ describe('Terminal', () => {
       })
     })
 
-    await user.click(await screen.findByRole('button', { name: 'Update' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Update skills' }),
+    )
 
     const sheet = await screen.findByRole('dialog', { name: /Terminal/ })
     const socket = FakeWebSocket.last()
@@ -373,9 +372,12 @@ describe('Terminal', () => {
     const { events } = await renderApp('/')
     act(() => events.emit('agent', unavailable))
 
-    await openVersionMenu(user)
+    const update = await screen.findByRole('button', { name: 'Update' })
+    expect(update).toHaveAttribute('aria-disabled', 'true')
     expect(
-      await screen.findByRole('menuitem', { name: 'Update' }),
-    ).toHaveAttribute('aria-disabled', 'true')
+      within(update).getByText(/Run local-env start to update from here/),
+    ).toBeInTheDocument()
+    await user.click(update)
+    expect(FakeWebSocket.sockets).toEqual([])
   })
 })

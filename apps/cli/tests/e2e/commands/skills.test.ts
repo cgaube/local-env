@@ -142,7 +142,9 @@ describe.concurrent('local-env skills update', () => {
 
     const result = await update(cli)
 
-    expect(result.output).toContain('Removed hello: no longer in your profile')
+    expect(result.output).toContain(
+      'Removed hello: neither picked nor in your profile',
+    )
     expect(result.output).toContain('1 skill removed')
     expect(sharedSkills(cli)).toEqual([])
     expect(isLinked(cli, '.claude/skills', 'hello')).toBe(false)
@@ -455,6 +457,7 @@ describe.concurrent('local-env agent, skills', () => {
           source: 'acme',
           repository: skills.dir,
           state: 'installed',
+          picked: false,
           wantedBy: ['AI tools'],
           folder: '~/.agents/skills/hello',
           agents: expect.arrayContaining(['Claude Code']),
@@ -472,6 +475,7 @@ describe.concurrent('local-env agent, skills', () => {
           source: 'acme',
           repository: skills.dir,
           state: 'available',
+          picked: false,
           wantedBy: [],
           folder: null,
           agents: [],
@@ -507,72 +511,60 @@ describe.concurrent('local-env agent, skills', () => {
     })
   })
 
-  test('installs and removes a skill, and records both', async () => {
-    const { cli, skills, act, report } = await startedSkillsCli()
+  test('picks a skill, which the next update installs, and unpicks it, which it removes', async () => {
+    const { cli, act, report } = await startedSkillsCli()
     await using _ = cli
 
-    const installed = await act('install', {
+    const picked = await act('pick', {
       name: 'world',
       source: 'acme',
-      repository: skills.dir,
+      on: true,
     })
 
-    expect(installed).toEqual({
+    expect(picked).toEqual({
       status: 200,
       ok: true,
-      message: 'Installed world',
+      message: 'Picked world: the next install installs it',
     })
+    expect(cli.home.readJson('volumes/skills/picked.json')).toEqual({
+      skills: ['acme/world'],
+    })
+    // Nothing on the disk yet
+    expect(sharedSkills(cli)).toEqual(['hello'])
+    expect((await report()).skills[1]).toMatchObject({
+      name: 'world',
+      state: 'available',
+      picked: true,
+    })
+
+    expect((await update(cli)).output).toContain('Installed world, for you')
     expect(sharedSkills(cli)).toEqual(['hello', 'world'])
     expect(isLinked(cli, '.claude/skills', 'world')).toBe(true)
-    expect((await report()).skills[1]?.state).toBe('installed')
 
-    const removed = await act('remove', { name: 'world' })
+    await act('pick', { name: 'world', source: 'acme', on: false })
+    expect(sharedSkills(cli)).toEqual(['hello', 'world'])
 
-    expect(removed).toEqual({ status: 200, ok: true, message: 'Removed world' })
+    const removed = await update(cli)
+    expect(removed.output).toContain(
+      'Removed world: neither picked nor in your profile',
+    )
     expect(sharedSkills(cli)).toEqual(['hello'])
+    expect(isLinked(cli, '.claude/skills', 'world')).toBe(false)
     expect(
       skillRecords(cli)
-        .filter((record) => record['local_env.from_dashboard'] === true)
+        .filter(({ 'local_env.private.skill': skill }) => skill === 'world')
         .map((record) => record['local_env.skill.action']),
     ).toEqual(['install', 'remove'])
   })
 
-  test('reports a skill removed outside local-env, and installs it again', async () => {
-    const { cli, skills, act, report } = await startedSkillsCli()
-    await using _ = cli
-    rmSync(sharedSkill(cli, 'hello'), { recursive: true })
-    rmSync(join(cli.root, 'user/.claude/skills/hello'))
-
-    expect((await report()).skills[0]).toMatchObject({
-      name: 'hello',
-      state: 'available',
-      wantedBy: ['AI tools'],
-    })
-
-    const installed = await act('install', {
-      name: 'hello',
-      source: 'acme',
-      repository: skills.dir,
-    })
-
-    expect(installed).toEqual({
-      status: 200,
-      ok: true,
-      message: 'Installed hello',
-    })
-    expect(sharedSkills(cli)).toEqual(['hello'])
-    expect(isLinked(cli, '.claude/skills', 'hello')).toBe(true)
-    expect((await report()).skills[0]?.state).toBe('installed')
-  })
-
-  test('refuses what the page cannot send, and the remove of a skill of your tools', async () => {
+  test('refuses what the page cannot send, and the remove of a skill of your profile', async () => {
     const { cli, act } = await startedSkillsCli()
     await using _ = cli
 
-    const unknown = await act('install', {
+    const unknown = await act('pick', {
       name: 'world',
-      source: 'acme',
-      repository: '/etc',
+      source: 'other',
+      on: true,
     })
     const wanted = await act('remove', { name: 'hello' })
 

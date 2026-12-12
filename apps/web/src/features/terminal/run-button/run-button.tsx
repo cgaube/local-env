@@ -27,7 +27,8 @@ const BUTTONS = {
   },
   skills: {
     icon: RefreshCwIcon,
-    label: 'Update',
+    // Not the sidebar's Update, which updates everything
+    label: 'Update skills',
     running: 'Updating…',
     verb: 'update the skills',
     line: 'local-env skills update',

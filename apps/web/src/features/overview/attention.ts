@@ -85,6 +85,8 @@ export const attentionItems = ({
   // What the next install changes and lacks (useToolChanges)
   tools: {
     count: number
+    // The count by kind: "1 to install · 1 skill to install"
+    summary: string
     missing: WantedInput[]
     secrets: WantedInput[]
   }
@@ -146,7 +148,7 @@ export const attentionItems = ({
     for (const { name, wantedBy } of skills.clashes) {
       items.push({
         id: `skills:clash:${name}`,
-        title: `The skill ${name} of your tools is not installed`,
+        title: `The skill ${name} of your profile is not installed`,
         detail: `${wantedBy.join(', ')} installs it, and a skill with this name is already installed outside local-env. Remove or rename yours, then run local-env skills update.`,
         action: { kind: 'command', command: 'local-env skills update' },
       })
@@ -174,8 +176,8 @@ export const attentionItems = ({
   if (tools.count > 0) {
     items.push({
       id: 'tools',
-      title: `${plural(tools.count, 'tool')} to install or update`,
-      detail: null,
+      title: `${plural(tools.count, 'change')} to install`,
+      detail: tools.summary,
       action: { kind: 'link', to: '/tools', label: 'Open Tools' },
     })
   }

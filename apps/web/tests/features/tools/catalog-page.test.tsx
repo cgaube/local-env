@@ -501,7 +501,7 @@ describe('Catalog page', () => {
     expect(screen.getByText('No tools yet')).toBeInTheDocument()
   })
 
-  test('hides the roles of the profile at first, and locks them, at every depth', async () => {
+  test('shows the roles of the profile locked, at every depth, and filters them', async () => {
     const user = userEvent.setup()
     const { events } = await renderApp('/tools')
     const base = buildRole({
@@ -526,27 +526,7 @@ describe('Catalog page', () => {
       ),
     )
 
-    // The profile installs them: only the optional tools show
-    expect(
-      screen.queryByRole('switch', { name: 'Install git' }),
-    ).not.toBeInTheDocument()
-    expect(
-      screen.getByRole('switch', { name: 'Install docker' }),
-    ).toBeInTheDocument()
-    expect(screen.getByText('1 of 3 tools')).toBeInTheDocument()
-    // Not a filter Clear all removes
-    await user.type(screen.getByLabelText('Filter tools'), 'dock')
-    await user.click(screen.getByRole('button', { name: 'Clear all' }))
-    expect(
-      screen.queryByRole('switch', { name: 'Install git' }),
-    ).not.toBeInTheDocument()
-
-    const toggle = screen.getByRole('switch', {
-      name: "Show the backend profile's tools",
-    })
-    expect(toggle).not.toBeChecked()
-    await user.click(toggle)
-    expect(toggle).toBeChecked()
+    // Every tool shows: the profile's ones are on and locked
     for (const name of ['git', 'node']) {
       const toolSwitch = screen.getByRole('switch', { name: `Install ${name}` })
       expect(toolSwitch).toBeChecked()
@@ -557,12 +537,27 @@ describe('Catalog page', () => {
         ),
       ).toBeInTheDocument()
     }
-    // Profiles are picked in the sidebar
+    expect(
+      screen.getByRole('switch', { name: 'Install docker' }),
+    ).not.toBeChecked()
+    expect(screen.getByText('3 tools')).toBeInTheDocument()
+    // Profiles are picked on the Profiles page
     expect(
       screen.queryByRole('switch', { name: 'Install backend' }),
     ).not.toBeInTheDocument()
     expect(
       screen.queryByRole('switch', { name: 'Install base' }),
+    ).not.toBeInTheDocument()
+
+    // For your profile, in the Status filter: whatever their status
+    await user.click(screen.getByRole('button', { name: /Status/ }))
+    await user.click(
+      await screen.findByRole('option', { name: /For your profile/ }),
+    )
+    await user.keyboard('{Escape}')
+    expect(screen.getByText('2 of 3 tools')).toBeInTheDocument()
+    expect(
+      screen.queryByRole('switch', { name: 'Install docker' }),
     ).not.toBeInTheDocument()
   })
 
@@ -580,21 +575,6 @@ describe('Catalog page', () => {
 
     expect(
       screen.getByText('Needs the postgres, shared/mailpit stacks'),
-    ).toBeInTheDocument()
-  })
-
-  test('says which skills a tool installs', async () => {
-    const { events } = await renderApp('/tools')
-
-    act(() =>
-      events.emit(
-        'tools',
-        buildTools({ roles: [buildRole({ skills: ['code-review'] })] }),
-      ),
-    )
-
-    expect(
-      screen.getByText('Installs the code-review skill'),
     ).toBeInTheDocument()
   })
 })

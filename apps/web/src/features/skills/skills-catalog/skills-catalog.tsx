@@ -5,14 +5,8 @@ import {
   type SortingState,
   useTable,
 } from '@tanstack/react-table'
-import {
-  ArrowUpDownIcon,
-  DownloadIcon,
-  SearchIcon,
-  SparklesIcon,
-  TrashIcon,
-} from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { ArrowUpDownIcon, SearchIcon, SparklesIcon } from 'lucide-react'
+import { useState } from 'react'
 import { Alert, AlertDescription, AlertTitle } from '#ui/components/ui/alert'
 import { Badge } from '#ui/components/ui/badge'
 import { Button } from '#ui/components/ui/button'
@@ -29,7 +23,7 @@ import {
   InputGroupAddon,
   InputGroupInput,
 } from '#ui/components/ui/input-group'
-import { Spinner } from '#ui/components/ui/spinner'
+import { Switch } from '#ui/components/ui/switch'
 import {
   Table,
   TableBody,
@@ -46,7 +40,6 @@ import {
 import type {
   CatalogSkillRow,
   SkillAgents,
-  SkillsActionResult,
   SkillRepositoryRow,
 } from '#services/dashboard/agent-protocol.ts'
 import { AgentsButton } from '#ui/features/skills/agents-button'
@@ -57,12 +50,13 @@ import {
 import {
   blockedReason,
   filterChips,
+  pickLocked,
+  profileLine,
   repositoryLabel,
   skillKey,
   skillStatus,
   statusFacet,
-  useInstallSkill,
-  useRemoveSkill,
+  usePickSkill,
 } from '#ui/features/skills/skills.ts'
 import {
   type CatalogFeatures,
@@ -82,96 +76,45 @@ import { plural } from '#ui/lib/plural.ts'
 const column = createColumnHelper<CatalogFeatures, CatalogSkillRow>()
 
 // Fixed, so that a new status never resizes the columns
-const HEADER_WIDTHS: Record<string, string> = { status: 'w-60' }
+const HEADER_WIDTHS: Record<string, string> = { status: 'w-40' }
 
-// The longest a row waits for its new state once the agent answered
-const SETTLE_MS = 5000
-// The shortest time the spinner shows: a remove takes less, and a spinner
-// that only flashes reads as nothing done
-const MIN_SPIN_MS = 500
-
-// Install or Remove. Each row has its own action: an install leaves the
-// other rows free. Each offers Undo in its toast. Once the agent answers,
-// the spinner stays until the row shows its new state: the live state can
-// come just after the answer. For MIN_SPIN_MS, the button keeps the action
-// that you clicked.
-function SkillAction({ skill }: { skill: CatalogSkillRow }) {
-  const install = useInstallSkill(skill)
-  const remove = useRemoveSkill(skill)
-  const { action: kind, locked } = skillStatus(skill)
-  // The action of the row when its last action succeeded
-  const [settling, setSettling] = useState<typeof kind | null>(null)
-  if (settling !== null && settling !== kind) setSettling(null)
-  useEffect(() => {
-    if (settling === null) return
-    const timer = setTimeout(() => setSettling(null), SETTLE_MS)
-    return () => clearTimeout(timer)
-  }, [settling])
-  const settle = {
-    onSuccess: (result: SkillsActionResult) => {
-      if (result.ok) setSettling(kind)
-    },
-  }
-  // The action that you clicked, while the spinner shows its shortest time
-  const [held, setHeld] = useState<typeof kind | null>(null)
-  useEffect(() => {
-    if (held === null) return
-    const timer = setTimeout(() => setHeld(null), MIN_SPIN_MS)
-    return () => clearTimeout(timer)
-  }, [held])
-  const shown = held ?? kind
-  const busy =
-    install.isPending || remove.isPending || settling !== null || held !== null
-  if (shown === 'install') {
-    return (
-      <Button
-        size="sm"
-        aria-label={`Install ${skill.name}`}
-        disabled={busy}
-        onClick={() => {
-          setHeld(kind)
-          install.mutate(undefined, settle)
-        }}
-      >
-        {busy ? (
-          <Spinner data-icon="inline-start" />
-        ) : (
-          <DownloadIcon data-icon="inline-start" />
-        )}
-        Install
-      </Button>
-    )
-  }
-  if (shown === 'remove') {
-    const button = (
-      <Button
-        size="sm"
-        variant="outline"
-        aria-label={`Remove ${skill.name}`}
-        disabled={busy || locked !== null}
-        onClick={() => {
-          setHeld(kind)
-          remove.mutate(undefined, settle)
-        }}
-      >
-        {busy ? (
-          <Spinner data-icon="inline-start" />
-        ) : (
-          <TrashIcon data-icon="inline-start" />
-        )}
-        Remove
-      </Button>
-    )
-    if (!locked) return button
-    // A disabled button gets no pointer events: its wrapper shows why
-    return (
-      <Tooltip>
-        <TooltipTrigger render={<span tabIndex={0} />}>{button}</TooltipTrigger>
-        <TooltipContent>{locked}</TooltipContent>
-      </Tooltip>
-    )
-  }
-  return null
+// The pick switch, like the tools': the next install installs a picked
+// skill and removes an unpicked one. It shows the click at once, until the
+// `skills` topic gives the new state.
+export function SkillPick({ skill }: { skill: CatalogSkillRow }) {
+  const pick = usePickSkill(skill)
+  const [pending, setPending] = useState<boolean | null>(null)
+  if (pending !== null && skill.picked === pending) setPending(null)
+  const locked = pickLocked(skill)
+  const profile = skill.wantedBy.length > 0
+  const toggle = (
+    <Switch
+      aria-label={`Install ${skill.name}`}
+      // Your profile installs it: on, and it can't be unpicked
+      checked={profile || (pending ?? skill.picked)}
+      disabled={locked !== null}
+      onCheckedChange={(on) => {
+        setPending(on)
+        pick.mutate(on, { onError: () => setPending(null) })
+      }}
+    />
+  )
+  return (
+    // The switch's click area reaches 12px past it, as in the tools' table
+    <div className="flex justify-end px-1.5">
+      {locked ? (
+        <Tooltip>
+          {/* A disabled switch gets no pointer events: its wrapper shows why */}
+          <TooltipTrigger render={<span tabIndex={0} />}>
+            {toggle}
+          </TooltipTrigger>
+          <TooltipContent>{locked}</TooltipContent>
+        </Tooltip>
+      ) : (
+        toggle
+      )}
+    </div>
+  )
 }
 
 // The badge, with why a blocked skill can't be installed
@@ -210,6 +153,7 @@ const columns = column.columns([
         id={skillKey(skill)}
         name={skill.name}
         description={skill.description}
+        profile={profileLine(skill.wantedBy)}
       />
     ),
   }),
@@ -240,8 +184,8 @@ const columns = column.columns([
     header: () => <span className="sr-only">Actions</span>,
     cell: ({ row: { original: skill } }) => (
       <div className="flex items-center justify-end gap-2">
+        <SkillPick skill={skill} />
         <SkillDetailsButton id={skillKey(skill)} name={skill.name} />
-        <SkillAction skill={skill} />
       </div>
     ),
   }),
@@ -467,6 +411,11 @@ export function SkillsCatalog({
                   <Badge variant={skillStatus(openedSkill).variant}>
                     {skillStatus(openedSkill).label}
                   </Badge>
+                  {profileLine(openedSkill.wantedBy) ? (
+                    <span className="text-muted-foreground">
+                      {profileLine(openedSkill.wantedBy)}
+                    </span>
+                  ) : null}
                   {blockedReason(openedSkill) ? (
                     <span className="text-muted-foreground">
                       {blockedReason(openedSkill)}
@@ -479,8 +428,13 @@ export function SkillsCatalog({
           ) : null
         }
         footer={
-          openedSkill && skillStatus(openedSkill).action ? (
-            <SkillAction skill={openedSkill} />
+          openedSkill ? (
+            <div className="flex w-full items-center justify-between gap-2 text-sm">
+              <span className="text-muted-foreground">
+                Picked: the next install installs it
+              </span>
+              <SkillPick skill={openedSkill} />
+            </div>
           ) : null
         }
       />

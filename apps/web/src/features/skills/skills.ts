@@ -10,8 +10,8 @@ import type {
 import type { FilterChip } from '#ui/features/tools/filter-chips'
 
 // The Skills page (docs/3-how-it-works/skills.md): the skills of the
-// repositories that the sources list, installed by the dashboard agent on
-// the Mac. The state comes from the `skills` topic of /api/events.
+// repositories that the sources list. You pick them here, like the tools:
+// `local-env install` installs them. The state comes from the `skills` topic of /api/events.
 
 export const STATE_LABELS: Record<SkillState, string> = {
   available: 'Available',
@@ -20,50 +20,52 @@ export const STATE_LABELS: Record<SkillState, string> = {
   'name-taken': 'Name taken',
 }
 
-// What the row shows and lets you do
+// The profiles that install a skill, under its name, as the Tools page
+// says it: "In the Backend profile"
+export const profileLine = (wantedBy: string[]) =>
+  wantedBy.length === 0
+    ? null
+    : wantedBy.length === 1
+      ? `In the ${wantedBy[0]} profile`
+      : `In the ${wantedBy.slice(0, -1).join(', ')} and ${wantedBy.at(-1)} profiles`
+
+// What the badge shows: whether the next install installs it, keeps it or
+// removes it. Picked, or installed by your profile: wanted. The profile is
+// under the name (profileLine), as on the Tools page.
 export const skillStatus = (skill: CatalogSkillRow) => {
-  const by = skill.wantedBy.join(', ')
-  const wanted = skill.wantedBy.length > 0
+  const wanted = skill.wantedBy.length > 0 || skill.picked
   switch (skill.state) {
     case 'installed':
-      return {
-        label: wanted ? `Installed for ${by}` : 'Installed',
-        variant: 'success' as const,
-        action: 'remove' as const,
-        // Shown, but off: a role of your tools installs it
-        locked: wanted
-          ? `${by} installs ${skill.name}: it can't be removed`
-          : null,
-      }
+      return wanted
+        ? { label: 'Installed', variant: 'success' as const }
+        : { label: 'To remove', variant: 'warning' as const }
     case 'available':
-      return {
-        label: wanted ? `For ${by}, not installed yet` : 'Available',
-        // Like the tools: what waits for you, then what you can pick
-        variant: wanted ? ('warning' as const) : ('secondary' as const),
-        action: 'install' as const,
-        locked: null,
-      }
+      return wanted
+        ? { label: 'To install', variant: 'warning' as const }
+        : { label: 'Available', variant: 'secondary' as const }
     case 'installed-elsewhere':
-      return {
-        label: STATE_LABELS[skill.state],
-        variant: 'secondary' as const,
-        action: null,
-        locked: null,
-      }
     case 'name-taken':
       return {
         label: STATE_LABELS[skill.state],
-        variant: 'warning' as const,
-        action: null,
-        locked: null,
+        variant:
+          skill.state === 'name-taken'
+            ? ('warning' as const)
+            : ('secondary' as const),
       }
   }
 }
 
-// The value of the Status filter: one per state, and For your tools for
-// the skills that the roles of your profile and picks install
+// The value of the Status filter: For your profile for the skills that
+// your profile installs, else the badge
 export const statusFacet = (skill: CatalogSkillRow) =>
-  skill.wantedBy.length > 0 ? 'For your tools' : STATE_LABELS[skill.state]
+  skill.wantedBy.length > 0 ? 'For your profile' : skillStatus(skill).label
+
+// Why the pick switch is off: your profile installs it, or another skill
+// has its name. For the tooltip.
+export const pickLocked = (skill: CatalogSkillRow) =>
+  skill.wantedBy.length > 0
+    ? `${skill.wantedBy.join(', ')} installs ${skill.name}: it can't be unpicked`
+    : blockedReason(skill)
 
 // Why a skill can't be installed: for the tooltip
 export const blockedReason = (skill: CatalogSkillRow) =>
@@ -123,61 +125,27 @@ export const skillKey = ({
 export const SKILLS_TABS = ['catalog', 'other'] as const
 export type SkillsTab = (typeof SKILLS_TABS)[number]
 
-// The answer of an action, as a toast; an undo, when it has one
-const showResult = (
-  result: SkillsActionResult,
-  undo?: { label: string; run: () => void },
-) => {
+// The answer of an action, as a toast
+const showResult = (result: SkillsActionResult) => {
   if (!result.ok) {
     toast.error(result.error.message)
     return
   }
-  toast.success(
-    result.message,
-    undo
-      ? { duration: 5000, action: { label: undo.label, onClick: undo.run } }
-      : undefined,
-  )
+  toast.success(result.message)
 }
 
-// Remove a catalog skill at once; its toast offers Undo, which installs it
-// again from the same repository (the repository's version: not local
-// edits)
-export const useRemoveSkill = ({
+// Picks or unpicks a skill: the next install installs or removes it. An
+// error shows as a toast; the `skills` topic brings the new state.
+export const usePickSkill = ({
   name,
   source,
-  repository,
-}: Pick<CatalogSkillRow, 'name' | 'source' | 'repository'>) =>
+}: Pick<CatalogSkillRow, 'name' | 'source'>) =>
   useMutation({
-    mutationFn: () => postSkillsAction({ action: 'remove', name }),
-    onSuccess: (result) =>
-      showResult(result, {
-        label: 'Undo',
-        run: () =>
-          void postSkillsAction({ action: 'install', name, source, repository })
-            .then((answer) => showResult(answer))
-            .catch((error: Error) => toast.error(error.message)),
-      }),
-    onError: (error) => toast.error(error.message),
-  })
-
-// Install a catalog skill; its toast offers Undo, which removes it again
-export const useInstallSkill = ({
-  name,
-  source,
-  repository,
-}: Pick<CatalogSkillRow, 'name' | 'source' | 'repository'>) =>
-  useMutation({
-    mutationFn: () =>
-      postSkillsAction({ action: 'install', name, source, repository }),
-    onSuccess: (result) =>
-      showResult(result, {
-        label: 'Undo',
-        run: () =>
-          void postSkillsAction({ action: 'remove', name })
-            .then((answer) => showResult(answer))
-            .catch((error: Error) => toast.error(error.message)),
-      }),
+    mutationFn: (on: boolean) =>
+      postSkillsAction({ action: 'pick', name, source, on }),
+    onSuccess: (result) => {
+      if (!result.ok) toast.error(result.error.message)
+    },
     onError: (error) => toast.error(error.message),
   })
 

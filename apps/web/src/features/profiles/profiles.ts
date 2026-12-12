@@ -1,3 +1,4 @@
+import type { SkillsState } from '#services/dashboard/agent-protocol.ts'
 import {
   type ExternalRole,
   externalRoles,
@@ -20,10 +21,14 @@ export type ProfileRow = Role & {
   includes: string[]
   // Not installed on this Mac yet, or changed since
   pending: Role[]
+  // The profile, or a profile it includes, is not installed with its
+  // current files: its own tasks or settings changed
+  changed: boolean
   // The stacks of its whole tree, <source>/<folder>, and whether
   // `local-env install` deployed each
   stackStates: { stack: string; deployed: boolean }[]
-  // The AI agent skills of its whole tree, by name
+  // The AI agent skills of its profiles, by name: <source>/<skill> for a
+  // skill of another source
   skills: string[]
 }
 
@@ -47,13 +52,26 @@ export const profileRows = (tools: Tools): ProfileRow[] =>
         pending: own.filter(
           ({ id, revision }) => tools.installed[id]?.revision !== revision,
         ),
+        changed: [profile, ...inTree.filter((role) => role.isProfile)].some(
+          ({ id, revision }) => tools.installed[id]?.revision !== revision,
+        ),
         stackStates: wantedStacks(tools.roles, [profile.id]).map(
           ({ stack }) => ({
             stack,
             deployed: stack in tools.stacks,
           }),
         ),
-        skills: [...wantedSkills(tools.roles, [profile.id]).keys()].sort(),
+        // Of another source than the profile's: <source>/<skill>
+        skills: [
+          ...new Set(
+            [...wantedSkills(tools.roles, [profile.id])].flatMap(
+              ([name, wanters]) =>
+                wanters.map(({ source }) =>
+                  source === profile.source ? name : `${source}/${name}`,
+                ),
+            ),
+          ),
+        ].sort(),
       }
     })
 
@@ -68,4 +86,22 @@ export const saveProfile = async (profile: string | null) => {
   if (!response.ok) {
     throw new Error(`Saving the profile failed (${response.status})`)
   }
+}
+
+// Whether a skill of a profile is installed, from the skills report: null
+// while the dashboard agent doesn't give it. A skill is `<skill>` of the
+// profile's own source, or `<source>/<skill>` of another.
+export const skillInstalled = (
+  skill: string,
+  profileSource: string,
+  skills: SkillsState | null,
+) => {
+  if (!skills?.available) return null
+  const [source, name] = skill.includes('/')
+    ? skill.split('/')
+    : [profileSource, skill]
+  return skills.skills.some(
+    (row) =>
+      row.name === name && row.source === source && row.state === 'installed',
+  )
 }

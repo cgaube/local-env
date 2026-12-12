@@ -26,8 +26,8 @@ export type PlanInput = {
   // By skill name: each repository that offers it, in the order of the
   // sources, then of their manifest
   offers: Map<string, Offer[]>
-  // By skill name: your profile and the profiles it includes, that install
-  // it (catalog.ts)
+  // By skill name: your profile, the profiles it includes, and your picks
+  // (catalog.ts), that install it
   wanted: Map<string, SkillWanter[]>
   owned: Record<string, OwnedSkill>
   disk: Map<string, DiskSkill>
@@ -56,7 +56,7 @@ export type SkillsPlan = {
   update: (Step & { edited: boolean })[]
   // A link missing for an agent that gets the skills
   link: (Step & { agents: string[] })[]
-  // Managed, and no longer installed by your profile:
+  // Managed, and neither picked nor installed by your profile any more:
   // removed. Still in `owned` until the remove succeeds.
   remove: Step[]
   // Managed, and removed from disk outside local-env: no longer managed

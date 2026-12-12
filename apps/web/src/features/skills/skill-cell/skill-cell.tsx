@@ -6,15 +6,18 @@ import { Button } from '#ui/components/ui/button'
 export const OpenSkillContext = createContext<(id: string) => void>(() => {})
 
 // A skill's name, which opens its details, over the first two lines of its
-// description
+// description, and the profiles that install it
 export function SkillCell({
   id,
   name,
   description,
+  profile = null,
 }: {
   id: string
   name: string
   description: string
+  // "In the Backend profile" (profileLine), as on the Tools page
+  profile?: string | null
 }) {
   const open = use(OpenSkillContext)
   return (
@@ -30,6 +33,9 @@ export function SkillCell({
         <span className="text-muted-foreground line-clamp-2 text-xs">
           {description}
         </span>
+      ) : null}
+      {profile ? (
+        <span className="text-muted-foreground text-xs">{profile}</span>
       ) : null}
     </div>
   )

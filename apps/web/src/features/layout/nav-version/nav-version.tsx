@@ -1,17 +1,6 @@
-import { ArrowUpCircleIcon, RefreshCwIcon, TagIcon } from 'lucide-react'
-import { useState } from 'react'
+import { RefreshCwIcon, TagIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { Badge } from '#ui/components/ui/badge'
-import { Button } from '#ui/components/ui/button'
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '#ui/components/ui/dialog'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -26,11 +15,14 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from '#ui/components/ui/sidebar'
-import { isNewer, UPDATE_COMMAND } from '#cli/core/homebrew.ts'
-import { CodeSnippet } from '#ui/features/copy/code-snippet'
-import { useLiveData } from '#ui/features/live-data/live-data-provider'
-import { useTerminal } from '#ui/features/terminal/terminal-provider'
+import { isNewer } from '#cli/core/homebrew.ts'
 import { useLatestVersion } from '#ui/features/version/use-latest-version.ts'
+
+// The version of local-env, at the very bottom of the sidebar, and a menu
+// with the latest one and Check for updates. Update is just above it
+// (nav-update). A build that isn't the Homebrew release says so, with its
+// commit: its version is only the one it will be released as, and brew
+// doesn't update it.
 
 // Where the update check answers
 const AT = 'bottom-center'
@@ -46,70 +38,9 @@ const DEV_LABELS = {
   },
 } as const
 
-// The version of local-env, at the bottom of the sidebar, and a menu with the
-// latest one. A build that isn't the Homebrew release says so, with its
-// commit: its version is only the one it will be released as, and brew
-// doesn't update it.
-// A new release: what `local-env update` does, run here by the dashboard
-// agent, or in a terminal without it
-function UpdateDialog({
-  version,
-  open,
-  onOpenChange,
-  onUpdate,
-}: {
-  version: string
-  open: boolean
-  onOpenChange: (open: boolean) => void
-  // Runs it in the terminal sheet: null when the agent isn't running
-  onUpdate: (() => void) | null
-}) {
-  return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Update local-env</DialogTitle>
-          <DialogDescription>
-            local-env {version} is out.{' '}
-            {onUpdate
-              ? 'Update from here, or run this in your terminal.'
-              : 'Run this in your terminal.'}
-          </DialogDescription>
-        </DialogHeader>
-        <CodeSnippet code={UPDATE_COMMAND} />
-        <p className="text-muted-foreground text-sm">
-          It installs the new version with Homebrew, then restarts the core
-          services on it, this dashboard included, and updates your sources and
-          stacks.
-        </p>
-        <DialogFooter>
-          <DialogClose render={<Button variant="outline" />}>Close</DialogClose>
-          {onUpdate ? <Button onClick={onUpdate}>Update</Button> : null}
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
-  )
-}
-
 export function NavVersion({ build = __LOCAL_ENV_BUILD__ }) {
   const latest = useLatestVersion()
-  const { agent } = useLiveData()
-  const terminal = useTerminal()
-  const [helpOpen, setHelpOpen] = useState(false)
-  // `local-env update` through the dashboard agent, in the terminal sheet
-  const runUpdate = agent?.available
-    ? () => {
-        setHelpOpen(false)
-        terminal.run('update')
-      }
-    : null
-  const updating =
-    agent?.run?.command === 'update' && agent.run.status === 'running'
   const release = build.kind === 'release'
-  const update =
-    release && latest.data && isNewer(latest.data, build.version)
-      ? latest.data
-      : null
   const dev = build.kind === 'release' ? null : DEV_LABELS[build.kind]
   const checking = latest.isFetching
 
@@ -136,8 +67,7 @@ export function NavVersion({ build = __LOCAL_ENV_BUILD__ }) {
       toast.info(`local-env ${found} is out`, {
         id,
         position: AT,
-        description: `You run v${build.version}.`,
-        action: { label: 'How to update', onClick: () => setHelpOpen(true) },
+        description: `You run v${build.version}. Click Update, just above.`,
       })
     } else {
       toast.success("You're up to date", {
@@ -168,12 +98,6 @@ export function NavVersion({ build = __LOCAL_ENV_BUILD__ }) {
               {/* The commit of a dev build is in the menu: too long here */}v
               {build.version}
             </span>
-            {update ? (
-              <Badge className="ml-auto">
-                <ArrowUpCircleIcon data-icon="inline-start" />
-                Update
-              </Badge>
-            ) : null}
           </DropdownMenuTrigger>
           <DropdownMenuContent
             side="top"
@@ -208,33 +132,6 @@ export function NavVersion({ build = __LOCAL_ENV_BUILD__ }) {
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuGroup>
-              {/* Its terminal while it runs; a new release first says what
-                  it brings; otherwise it refreshes the services, sources and
-                  stacks */}
-              {updating ? (
-                <DropdownMenuItem onClick={terminal.show}>
-                  <ArrowUpCircleIcon />
-                  Updating…
-                </DropdownMenuItem>
-              ) : update ? (
-                <DropdownMenuItem onClick={() => setHelpOpen(true)}>
-                  <ArrowUpCircleIcon />
-                  Update to v{update}
-                </DropdownMenuItem>
-              ) : (
-                <DropdownMenuItem
-                  disabled={!runUpdate}
-                  onClick={runUpdate ?? undefined}
-                  title={
-                    runUpdate
-                      ? undefined
-                      : 'Run local-env start to update from here'
-                  }
-                >
-                  <ArrowUpCircleIcon />
-                  Update
-                </DropdownMenuItem>
-              )}
               <DropdownMenuItem disabled={checking} onClick={checkForUpdates}>
                 <RefreshCwIcon />
                 Check for updates
@@ -242,14 +139,6 @@ export function NavVersion({ build = __LOCAL_ENV_BUILD__ }) {
             </DropdownMenuGroup>
           </DropdownMenuContent>
         </DropdownMenu>
-        {update ? (
-          <UpdateDialog
-            version={update}
-            open={helpOpen}
-            onOpenChange={setHelpOpen}
-            onUpdate={runUpdate}
-          />
-        ) : null}
       </SidebarMenuItem>
     </SidebarMenu>
   )

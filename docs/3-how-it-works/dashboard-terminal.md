@@ -5,16 +5,18 @@ dashboard and shown in a terminal in the page.
 
 ## What it does
 
-- The Tools and Profiles pages have an **Install** button, there at any time:
-  also when nothing waits, to run the install again. When something waits, the
-  button opens the install dialog first, and the dialog's **Install** runs it
+- **Install** is at the bottom of the sidebar, on every page, there at any time:
+  also when nothing waits, to run the install again. It runs the install at once
+  in the terminal, or `skills update` when only skills wait
   ([Tools and profiles](tools-and-profiles.md)).
-- **Update** is in the menu of the version, at the bottom of the sidebar
-  (`features/layout/nav-version/`), on every page: update is for the whole of
-  local-env, not for one page. When a new release is out, the version shows an
-  **Update** badge, and the menu's **Update to v…** opens a dialog: the new
-  version, the command, and an **Update** button. Otherwise, **Update** runs at
-  once: it also pulls the sources and refreshes the stacks.
+- **Update** is a button between **Install** and the version, at the bottom of
+  the sidebar (`features/layout/nav-update/`), on every page: update is for the
+  whole of local-env, not for one page. It pulls the sources, refreshes the core
+  services, their images and the skills, so it is useful at any time, and runs
+  at once. When a new release is out, it is highlighted ("local-env … is out"),
+  and it opens a dialog first: the new version, the command, and an **Update**
+  button. The menu of the version gives the running and the latest version, and
+  **Check for updates**. The Skills page's own button is **Update skills**.
 - The command menu runs both from any page: `⌘K` (or `Ctrl+K`), or the terminal
   button with `⌘K` on it, beside the theme switcher in the header
   (`features/command-menu/command-menu/`). It has **Install tools** and **Update
@@ -39,8 +41,8 @@ dashboard and shown in a terminal in the page.
   the command, which can use it to cancel a question, and the sheet stays open.
 - During `update`, the dashboard restarts. The terminal shows **Reconnecting**,
   then shows the command again and goes on.
-- One command runs at a time. During its run, the Install button and the version
-  menu say "Installing…" or "Updating…" and open the terminal.
+- One command runs at a time. During its run, the **Install** and **Update**
+  buttons say "Running…" and open the terminal.
 - The **dashboard agent** runs the commands. It is a process on the Mac.
   `local-env start` starts it, and `local-env stop` and `local-env reset` stop
   it. `local-env status` and `local-env doctor` say whether it runs.

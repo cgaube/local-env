@@ -6,17 +6,22 @@ and keeps them current.
 
 ## Install skills
 
-Open the **Skills** page of the dashboard. Its **Catalog** tab shows the skills
-of your sources. Search by name, or filter by source, repository or status, then
-click **Install**. The toast that follows has an **Undo** button. To see the
-full description of a skill, where it is and which agents see it, click its
-name.
+Skills work like the tools: you pick them, then you install them.
 
-Your profile and the tools that you pick can install skills too. The Tools page
-and the details of a profile name them. local-env installs them with
-`local-env install`, with no question, and they have no **Remove** button. When
-you change your profile, local-env keeps the skills of the old one: remove them
-from the Skills page.
+1. Open the **Skills** page of the dashboard. Its **Catalog** tab shows the
+   skills of your sources.
+2. Search by name, or filter by source, repository or status.
+3. Turn on the switch of each skill that you want. To see the full description
+   of a skill, where it is and which agents see it, click its name.
+4. Click **Install**, at the bottom of the sidebar.
+
+When only skills wait, **Install** runs `local-env skills update`: no playbook
+and no password. To remove a skill, turn off its switch, then click **Install**.
+
+Your profile can install skills too. The details of a profile on the Profiles
+page name them. Their switch is on, and you cannot turn it off. When you change
+your profile, the next install removes the skills of the old profile that you
+did not pick.
 
 Each skill has one copy in `~/.agents/skills`. Most agents read this folder.
 Agents with their own folder, such as Claude Code, get a link to the copy. To
@@ -30,10 +35,11 @@ local-env skills update
 ```
 
 This command fetches the skill repositories of your sources. It installs the
-skills of your tools, and updates the skills that changed. `local-env install`,
+skills that you picked and the skills of your profile, removes the ones that
+nothing wants now, and updates all the skills that changed. `local-env install`,
 `local-env update` and `local-env sources sync` do the same as their last step.
-On the Skills page, **Update** runs this command in the terminal of the
-dashboard.
+On the Skills page, **Update skills** runs this command in the terminal of the
+dashboard: it updates all your skills in one step.
 
 > [!WARNING]
 > Do not edit an installed skill. The next update replaces your edit with the

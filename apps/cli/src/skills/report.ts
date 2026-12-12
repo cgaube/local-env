@@ -8,13 +8,18 @@ import type {
 } from '#services/dashboard/agent-protocol.js'
 import { skillAgents } from '#cli/skills/agents.js'
 import { metadataText, wantedSkillsOfTools } from '#cli/skills/catalog.js'
-import { labels } from '#cli/skills/plan.js'
+import { labels, wantersFrom } from '#cli/skills/plan.js'
 import {
   listInstalledSkills,
   sharedSkillPath,
   supportedAgents,
 } from '#cli/skills/library.js'
-import { folderDigest, readCatalog, readInstalled } from '#cli/skills/state.js'
+import {
+  folderDigest,
+  readCatalog,
+  readInstalled,
+  readPicked,
+} from '#cli/skills/state.js'
 
 const isOnDisk = (path: string) => {
   try {
@@ -63,6 +68,7 @@ export const buildSkillsReport = async (): Promise<SkillsReport> => {
   const catalog = readCatalog()
   const installed = readInstalled()
   const wanted = wantedSkillsOfTools()
+  const picked = new Set(readPicked())
   const agents = await skillAgents()
   const onDisk = (await listInstalledSkills()).filter(
     ({ status }) => status !== 'missing',
@@ -82,7 +88,7 @@ export const buildSkillsReport = async (): Promise<SkillsReport> => {
       skills.map(({ name, description, path, ...front }): CatalogSkillRow => {
         // Managed, and still on disk: one removed outside local-env can be
         // installed again (the next update forgets it, or installs it again
-        // when a role of your tools wants it)
+        // when your profile wants it)
         const owned = taken(name) ? installed[name] : undefined
         const state = owned
           ? owned.source === source && owned.repository === repository
@@ -101,7 +107,8 @@ export const buildSkillsReport = async (): Promise<SkillsReport> => {
           source,
           repository,
           state,
-          wantedBy: labels(wanted.get(name) ?? []),
+          picked: picked.has(`${source}/${name}`),
+          wantedBy: labels(wantersFrom(wanted.get(name), source)),
           ...placement(taken(name) ? disk.get(name) : undefined),
           edited:
             copy !== undefined &&
@@ -174,9 +181,12 @@ export const buildSkillsReport = async (): Promise<SkillsReport> => {
         }
       })
       .sort((a, b) => a.name.localeCompare(b.name)),
-    clashes: [...wanted]
-      .filter(([name]) => !installed[name] && taken(name))
-      .map(([name, wanters]) => ({ name, wantedBy: labels(wanters) })),
+    clashes: skills
+      .filter(
+        ({ name, wantedBy }) =>
+          wantedBy.length > 0 && !installed[name] && taken(name),
+      )
+      .map(({ name, wantedBy }) => ({ name, wantedBy })),
   }
 }
 

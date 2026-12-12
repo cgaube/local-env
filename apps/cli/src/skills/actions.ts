@@ -1,11 +1,4 @@
-import {
-  existsSync,
-  lstatSync,
-  mkdirSync,
-  readlinkSync,
-  symlinkSync,
-  unlinkSync,
-} from 'fs'
+import { lstatSync, mkdirSync, readlinkSync, symlinkSync, unlinkSync } from 'fs'
 import { dirname, join, relative, resolve } from 'path'
 import type {
   SkillsAction,
@@ -13,36 +6,32 @@ import type {
 } from '#services/dashboard/agent-protocol.js'
 import { SKILLS_ACTIONS } from '#services/dashboard/agent-protocol.js'
 import { skillAgents } from '#cli/skills/agents.js'
+import { wantedSkillsOfTools } from '#cli/skills/catalog.js'
+import { labels, wantersFrom } from '#cli/skills/plan.js'
 import {
-  fetchRepositories,
-  disposeAll,
-  listedRepositories,
-  wantedSkillsOfTools,
-} from '#cli/skills/catalog.js'
-import { labels } from '#cli/skills/plan.js'
-import {
-  installGlobally,
   listInstalledSkills,
   removeGlobally,
   sharedSkillPath,
   toSkillsError,
 } from '#cli/skills/library.js'
 import {
-  folderDigest,
   readAgentsOff,
   readCatalog,
   readInstalled,
+  readPicked,
   SkillsBusyError,
   withSkillsLock,
   writeAgentsOff,
   writeInstalled,
+  writePicked,
 } from '#cli/skills/state.js'
 import { recordSkillEvents } from '#cli/skills/telemetry.js'
 import { flushInBackground } from '#cli/telemetry/telemetry.js'
 
 // The Skills page's actions, which the dashboard agent runs on the Mac
-// (docs/3-how-it-works/skills.md). The input names a skill and a repository
-// of the catalog, or a detected agent: nothing else is accepted.
+// (docs/3-how-it-works/skills.md). The input names a skill of the catalog,
+// or a detected agent: nothing else is accepted. A pick changes nothing on
+// the disk: `local-env install` (or `skills update`) applies it.
 
 // Input the page can't send: a 400
 export class SkillsInputError extends Error {
@@ -61,13 +50,17 @@ export const parseSkillsAction = (
   }
   const input = (body ?? {}) as Record<string, unknown>
   switch (action) {
-    case 'install':
-      if (text(input.name) && text(input.source) && text(input.repository)) {
+    case 'pick':
+      if (
+        text(input.name) &&
+        text(input.source) &&
+        typeof input.on === 'boolean'
+      ) {
         return {
           action,
           name: input.name as string,
           source: input.source as string,
-          repository: input.repository as string,
+          on: input.on,
         }
       }
       break
@@ -89,86 +82,35 @@ const failure = (code: string, message: string): SkillsActionResult => ({
   error: { code, message },
 })
 
-const install = async (
+// Picks or unpicks a skill that a repository of the source offers: the next
+// install installs or removes it. Nothing changes on the disk now.
+const pick = (
   name: string,
   source: string,
-  repository: string,
-): Promise<SkillsActionResult> => {
-  const listed = listedRepositories().find(
-    (entry) => entry.owner === source && entry.source === repository,
-  )
+  on: boolean,
+): SkillsActionResult => {
   const offered = readCatalog().some(
     (entry) =>
       entry.source === source &&
-      entry.repository === repository &&
       entry.skills.some((skill) => skill.name === name),
   )
-  if (!listed || !offered) {
-    throw new SkillsInputError(
-      `${repository} of ${source} has no skill ${name}`,
-    )
-  }
-  // A managed skill that was removed outside local-env installs again
-  const installed = readInstalled()
-  const onDisk = (await listInstalledSkills()).some(
-    (skill) => skill.name === name && skill.status !== 'missing',
-  )
-  if (onDisk || existsSync(sharedSkillPath(name))) {
-    return installed[name]
-      ? failure('INSTALLED', `${name} is already installed`)
-      : failure(
-          'NAME_TAKEN',
-          `A skill named ${name} is already installed outside local-env`,
-        )
-  }
-
-  const [fetched] = await fetchRepositories([listed], { quiet: true })
-  try {
-    if (!fetched?.handle) {
-      return { ok: false, error: fetched!.error! }
-    }
-    const { targets } = await skillAgents()
-    const result = await installGlobally(fetched.handle, [name], targets)
-    const error = result.failed.find(({ skill }) => skill === name)
-    const shared = result.installed.some(({ skill }) => skill === name)
-    recordSkillEvents(
-      [
-        {
-          action: 'install',
-          skill: name,
-          repository,
-          source,
-          error: error?.code ?? (shared ? null : 'SKILLS_INSTALL_FAILED'),
-        },
-      ],
-      true,
-    )
-    if (error || !shared) {
-      return failure(
-        error?.code ?? 'SKILLS_INSTALL_FAILED',
-        error?.message ?? `${name} was not installed`,
-      )
-    }
-    writeInstalled({
-      ...readInstalled(),
-      [name]: {
-        source,
-        repository,
-        installedAt: new Date().toISOString(),
-        digest: folderDigest(sharedSkillPath(name)),
-      },
-    })
-    return { ok: true, message: `Installed ${name}` }
-  } finally {
-    await disposeAll(fetched ? [fetched] : [])
+  if (!offered) throw new SkillsInputError(`${source} offers no skill ${name}`)
+  const id = `${source}/${name}`
+  const others = readPicked().filter((picked) => picked !== id)
+  writePicked(on ? [...others, id] : others)
+  return {
+    ok: true,
+    message: on
+      ? `Picked ${name}: the next install installs it`
+      : `Unpicked ${name}: the next install removes it`,
   }
 }
 
 const remove = async (name: string): Promise<SkillsActionResult> => {
   const owned = readInstalled()[name]
   if (!owned) throw new SkillsInputError(`local-env does not manage ${name}`)
-  const wanters = wantedSkillsOfTools().get(name)
-  if (wanters) {
+  const wanters = wantersFrom(wantedSkillsOfTools().get(name), owned.source)
+  if (wanters.length > 0) {
     return failure(
       'WANTED',
       `${labels(wanters).join(', ')} installs ${name}: it can't be removed`,
@@ -280,8 +222,8 @@ export const runSkillsAction = async (
   try {
     const result = await withSkillsLock(() => {
       switch (action.action) {
-        case 'install':
-          return install(action.name, action.source, action.repository)
+        case 'pick':
+          return Promise.resolve(pick(action.name, action.source, action.on))
         case 'remove':
           return remove(action.name)
         case 'keep':
