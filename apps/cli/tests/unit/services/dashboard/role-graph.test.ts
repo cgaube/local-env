@@ -15,6 +15,7 @@ import {
   valuesChanged,
   wantedInputs,
   wantedRoles,
+  wantedSkills,
   wantedStacks,
 } from '#services/dashboard/role-graph.js'
 
@@ -40,6 +41,7 @@ const role = (
     inputs = [],
     dependencyVars,
     secrets,
+    skills,
   }: Partial<GraphRole> = {},
 ): GraphRole => {
   // <source>/<role>, or <source>/<namespace>.<collection>.<role>
@@ -56,6 +58,7 @@ const role = (
     inputs,
     ...(dependencyVars ? { dependencyVars } : {}),
     ...(secrets ? { secrets } : {}),
+    ...(skills ? { skills } : {}),
   }
 }
 
@@ -177,6 +180,32 @@ describe('wantedStacks', () => {
       { stack: 'acme/mailpit', by: 'acme/backend' },
       { stack: 'acme/postgres', by: 'acme/postgres-client' },
     ])
+  })
+})
+
+describe('wantedSkills', () => {
+  test('lists the skills of every wanted role, with the roles that want each', () => {
+    const roles = [
+      role('acme/backend', {
+        dependencies: ['base'],
+        skills: ['acme/code-review'],
+      }),
+      role('acme/base', { skills: ['acme/code-review', 'shared/commit'] }),
+      role('acme/other', { skills: ['acme/pdf'] }),
+    ]
+
+    expect(wantedSkills(roles, ['acme/backend'])).toEqual(
+      new Map([
+        [
+          'code-review',
+          [
+            { id: 'acme/backend', label: 'backend', source: 'acme' },
+            { id: 'acme/base', label: 'base', source: 'acme' },
+          ],
+        ],
+        ['commit', [{ id: 'acme/base', label: 'base', source: 'shared' }]],
+      ]),
+    )
   })
 })
 

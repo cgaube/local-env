@@ -20,6 +20,8 @@ secrets: # see Logins: the variable each secret fills, and where it is
   github_token: { login: acme-dev, ref: platform/dev/github, field: token }
 bootstrap: # see Source bootstrap: roles run before the logins
   - acme.platform.aws_access
+skills: # see Skills: the repositories of the catalog of AI agent skills
+  - acme/skills
 ```
 
 - `name` is required in a manifest. It is lowercase letters, digits and `-`,
@@ -31,6 +33,10 @@ bootstrap: # see Source bootstrap: roles run before the logins
   [Source bootstrap](source-bootstrap.md) explains it. `sources add` refuses a
   bootstrap role that no source has, or that gets a secret, names a login or
   needs a stack.
+- `skills` is optional: the repositories of AI agent skills that the source
+  shows in the catalog. The roles name the skills that a Mac gets.
+  [Skills](skills.md) explains it. `sources add` refuses a repository that can't
+  be fetched.
 - `local-env sources add <repo>` reads the manifest of the repo before it clones
   it into `volumes/sources/<name>`. With a manifest, the folder is the `name` of
   the manifest.

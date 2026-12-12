@@ -132,7 +132,7 @@ dependencies:
   same name in two sources, they type `local-env install <source>/backend`.
 - A profile can have tasks of its own. Most only have dependencies.
 
-### The name to show, and the stacks a tool needs
+### The name to show, the stacks and the skills
 
 `local-env.yml`, next to `meta/`, holds what local-env reads of a role. Ansible
 doesn't read this file. Its `label` is the name the dashboard and the CLI show,
@@ -161,3 +161,15 @@ stacks:
   secret. Without a terminal, the stack isn't deployed.
 - The catalog says which stacks a tool needs. The dashboard doesn't deploy them:
   `local-env install` does.
+
+In the `local-env.yml` of a profile, `skills` names the AI agent skills that it
+installs, from the skill repositories of the sources: see
+[Offer AI skills](9-skills.md). Other roles can't install skills.
+
+```yaml
+# ansible/profiles/roles/frontend/local-env.yml
+label: Frontend
+skills:
+  - code-review # a skill that the manifest of this source lists
+  - shared/pdf # a skill that the manifest of the source shared lists
+```

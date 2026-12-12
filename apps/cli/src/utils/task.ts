@@ -7,7 +7,7 @@ const FAILURE_TAIL = 20
 
 // clack redraws using the terminal width; a zero width (pipes, some
 // pseudo-terminals) breaks its line maths
-const canRedraw = () =>
+export const canRedraw = () =>
   process.stdout.isTTY === true && (process.stdout.columns ?? 0) > 0
 
 // Runs a noisy command (compose, git) behind a spinner. On success it leaves

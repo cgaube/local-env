@@ -5,6 +5,7 @@ import { isValidLoginName } from '#cli/logins/declared.js'
 import { isValidSecretName } from '#cli/logins/secrets.js'
 import {
   isRoleName,
+  isSkillName,
   isValidSourceName,
 } from '#services/dashboard/source-manifest.js'
 
@@ -53,6 +54,21 @@ describe('schemas/source-manifest.json', () => {
       '.hidden',
     ]) {
       expect(roles.test(name)).toBe(isRoleName(name))
+    }
+  })
+
+  test('has the same rule as the CLI for the names of the skills', () => {
+    const skills = new RegExp(schema.definitions.skillName.pattern)
+    for (const name of [
+      'pdf',
+      'code-review',
+      'a.b_c',
+      'PDF',
+      '-x',
+      '',
+      'a/b',
+    ]) {
+      expect(skills.test(name)).toBe(isSkillName(name))
     }
   })
 

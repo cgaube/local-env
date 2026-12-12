@@ -1,3 +1,4 @@
+import { runSkillsStep } from '#cli/skills/update.js'
 import { LocalEnvCommand } from '#cli/utils/command.js'
 import { existsSync } from 'fs'
 import { CONFIG_PATH, readConfig } from '#cli/core/config.js'
@@ -70,6 +71,8 @@ export const onboardCommand = new LocalEnvCommand('onboard', {
         // the install reads its secrets and pulls its images at once
         await ensureBootstraps()
         const failed = await logInToEveryLogin()
+        // The skills that the source requires
+        await runSkillsStep()
         if (failed.length > 0) {
           logger.callout(
             'warn',

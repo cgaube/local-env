@@ -1,5 +1,6 @@
 import { buildDockhandStack } from '#cli-tests/support/factories/dockhand.js'
 import { COMPILED } from '#cli-tests/support/run-cli.js'
+import { createSkillsRepo, sharedSkills } from '#cli-tests/support/skills.js'
 import {
   createLinkedStack,
   MAIL_V1,
@@ -10,6 +11,31 @@ import {
 const APPLY = 'Apply template changes to "mail" and redeploy?'
 
 describe.concurrent('local-env sources sync', () => {
+  test('installs the skills of your profile from a pulled source', async () => {
+    const { cli, repo } = await createLinkedStack()
+    await using _ = cli
+    const skills = createSkillsRepo(cli, 'acme-skills', { hello: 'Hi.' })
+    repo.commit(
+      {
+        'local-env.yml': `name: acme\nskills: [${skills.dir}]\n`,
+        'ansible/ai_tools/meta/main.yml':
+          'galaxy_info:\n  galaxy_tags: [profile]\ndependencies: []\n',
+        'ansible/ai_tools/local-env.yml': 'label: AI tools\nskills: [hello]\n',
+      },
+      'offer skills',
+    )
+    cli.home.writeJson('volumes/tools/profile.json', {
+      profile: 'acme/ai_tools',
+    })
+
+    const result = await cli.run(['sources', 'sync'])
+
+    expect(result.exitCode).toBe(0)
+    expect(result.output).toContain('Installed hello, for AI tools')
+    expect(result.output).toContain('1 skill installed')
+    expect(sharedSkills(cli)).toEqual(['hello'])
+  })
+
   test('warns when the manifest renames a source, and keeps it', async () => {
     const { cli, repo } = await createLinkedStack()
     await using _ = cli

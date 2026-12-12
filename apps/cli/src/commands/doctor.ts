@@ -47,6 +47,7 @@ import {
 import { exit, fail } from '#cli/utils/exit.js'
 import { noteFindings } from '#cli/utils/last-error.js'
 import { describeTelemetry } from '#cli/telemetry/telemetry.js'
+import { checkSkills } from '#cli/skills/checks.js'
 
 type CheckLevel = 'pass' | 'warn' | 'fail'
 
@@ -628,6 +629,13 @@ export const doctorCommand = new LocalEnvCommand('doctor', {
       // Last: they need the sources and the registry logins
       startGroup('Templates')
       for (const result of await checkTemplates()) addResult(result)
+
+      // Only when a source offers skills, or local-env manages some
+      const skills = checkSkills()
+      if (skills.length > 0) {
+        startGroup('Skills')
+        for (const result of skills) addResult(result)
+      }
 
       logger.group('Summary')
       logger.success(

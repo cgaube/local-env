@@ -33,20 +33,29 @@ features:
       The Ansible roles of your sources (Git, Node.js, a CLI…), which
       <code>local-env install</code> installs on your Mac.
     link: /user-guide/tools
+  - icon: 🤖
+    title: AI skills
+    details:
+      The skills of your team for Claude Code, Codex, Cursor and more. Pick them
+      on the dashboard. local-env installs them for every agent on your Mac and
+      keeps them current.
+    link: /user-guide/skills
   - icon: 📊
     title: A dashboard
     details:
       At <code>https://local-env.dev.test</code> — your apps and routes, your
-      sources, your tools and your profile.
+      sources, your tools, your profile and your AI skills.
     link: /user-guide/everyday
 ---
 
 local-env is a local development environment for macOS: an HTTPS proxy, a
 catalog of apps deployed in [Dockhand](https://github.com/Finsys/dockhand), the
-tools your team installs on every Mac, and a dashboard for all of them.
+tools your team installs on every Mac, the AI skills of your team for every
+agent, and a dashboard for all of them.
 
-Your team's **sources** hold the templates and the tools: git repos that you add
-with `local-env sources add`. local-env ships none. To write one, start from the
+Your team's **sources** hold the templates, the tools and the lists of skills:
+git repos that you add with `local-env sources add`. local-env ships none. To
+write one, start from the
 [template](https://github.com/cgaube/local-env-templates-example): see
 [Create a source](2-write-a-source/1-source-repo.md#start-from-the-template).
 
@@ -60,10 +69,11 @@ For everyone who runs local-env on their Mac.
 - [Install tools](1-user-guide/4-tools.md)
 - [Log in to your accounts](1-user-guide/5-logins.md)
 - [Troubleshooting](1-user-guide/6-troubleshooting.md)
+- [AI skills](1-user-guide/7-skills.md)
 
 ## Write a source
 
-For the teams that give templates and tools to the others.
+For the teams that give templates, tools and skills to the others.
 
 - [Create a source](2-write-a-source/1-source-repo.md): the repo and its
   manifest
@@ -72,6 +82,8 @@ For the teams that give templates and tools to the others.
 - [Tool variables](2-write-a-source/4-variables.md)
 - [Secrets](2-write-a-source/5-secrets.md): from AWS Secrets Manager and
   HashiCorp Vault, for tools and Docker templates
+- [Offer AI skills](2-write-a-source/9-skills.md): the skill repositories of
+  your team, and the skills that every Mac gets
 
 ## How it works
 
