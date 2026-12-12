@@ -1,6 +1,7 @@
 import type {
   LoginRow,
   LoginsResponse,
+  SkillsState,
 } from '#services/dashboard/agent-protocol.ts'
 import type { AgentState, Service } from '#ui/features/live-data/live-data.ts'
 import type { WantedInput } from '#services/dashboard/role-graph.ts'
@@ -18,7 +19,7 @@ import {
 
 export type AttentionAction =
   | { kind: 'command'; command: string }
-  | { kind: 'link'; to: '/tools'; label: string }
+  | { kind: 'link'; to: '/tools' | '/skills'; label: string }
 
 export type AttentionItem = {
   id: string
@@ -63,7 +64,7 @@ const bootstrapItem = (bootstrap: BootstrapRow): AttentionItem => {
       bootstrap.state === 'changed'
         ? `The bootstrap of ${bootstrap.source} changed`
         : `The bootstrap of ${bootstrap.source} never ran`,
-    detail: `${roles}: it makes your Mac ready for the logins of ${bootstrap.source}. Install runs it first.`,
+    detail: `${roles}: it makes your computer ready for the logins of ${bootstrap.source}. Install runs it first.`,
     action: { kind: 'command', command: bootstrapCommand(bootstrap.source) },
   }
 }
@@ -74,6 +75,7 @@ export const attentionItems = ({
   logins,
   tools,
   bootstraps = [],
+  skills = null,
 }: {
   // null until the server sent them
   services: Service[] | null
@@ -83,11 +85,15 @@ export const attentionItems = ({
   // What the next install changes and lacks (useToolChanges)
   tools: {
     count: number
+    // The count by kind: "1 to install · 1 skill to install"
+    summary: string
     missing: WantedInput[]
     secrets: WantedInput[]
   }
   // The sources' bootstraps (bootstrapRows)
   bootstraps?: BootstrapRow[]
+  // The skills, from the dashboard agent
+  skills?: SkillsState | null
 }): AttentionItem[] => {
   const items: AttentionItem[] = []
 
@@ -130,6 +136,25 @@ export const attentionItems = ({
     items.push(bootstrapItem(bootstrap))
   }
 
+  if (skills?.available) {
+    if (skills.noLongerOffered.length > 0) {
+      items.push({
+        id: 'skills:no-longer-offered',
+        title: `${plural(skills.noLongerOffered.length, 'skill')} no longer offered`,
+        detail: `${skills.noLongerOffered.map(({ name }) => name).join(', ')}: no source offers it now, so it gets no updates. Remove it or keep it.`,
+        action: { kind: 'link', to: '/skills', label: 'Open Skills' },
+      })
+    }
+    for (const { name, wantedBy } of skills.clashes) {
+      items.push({
+        id: `skills:clash:${name}`,
+        title: `The skill ${name} of your profile is not installed`,
+        detail: `${wantedBy.join(', ')} installs it, and a skill with this name is already installed outside local-env. Remove or rename yours, then run local-env skills update.`,
+        action: { kind: 'command', command: 'local-env skills update' },
+      })
+    }
+  }
+
   if (tools.secrets.length > 0) {
     items.push({
       id: 'secrets',
@@ -151,8 +176,8 @@ export const attentionItems = ({
   if (tools.count > 0) {
     items.push({
       id: 'tools',
-      title: `${plural(tools.count, 'tool')} to install or update`,
-      detail: null,
+      title: `${plural(tools.count, 'change')} to install`,
+      detail: tools.summary,
       action: { kind: 'link', to: '/tools', label: 'Open Tools' },
     })
   }

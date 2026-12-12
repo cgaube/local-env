@@ -1,3 +1,10 @@
+import {
+  ContainerIcon,
+  type LucideIcon,
+  SparklesIcon,
+  WrenchIcon,
+} from 'lucide-react'
+import type { SkillsState } from '#services/dashboard/agent-protocol.ts'
 import { Badge } from '#ui/components/ui/badge'
 import { Button } from '#ui/components/ui/button'
 import {
@@ -9,16 +16,60 @@ import {
   CardHeader,
   CardTitle,
 } from '#ui/components/ui/card'
-import { CodeSnippet } from '#ui/features/copy/code-snippet'
-import type { ProfileRow } from '#ui/features/profiles/profiles.ts'
+import {
+  type ProfileRow,
+  skillInstalled,
+} from '#ui/features/profiles/profiles.ts'
 import { plural } from '#ui/lib/plural.ts'
 
-// The profile `local-env install` installs: where its tools and stacks stand
+type State = { label: string; waiting: boolean } | null
+
+// One line of the card: what the profile brings, and where it stands
+function StatusRow({
+  icon: Icon,
+  title,
+  count,
+  state,
+}: {
+  icon: LucideIcon
+  title: string
+  count: string | null
+  state: State
+}) {
+  return (
+    <div className="flex items-center gap-3 text-sm">
+      <Icon className="text-muted-foreground size-4" aria-hidden="true" />
+      <span className="text-muted-foreground w-14">{title}</span>
+      <span className={count ? undefined : 'text-muted-foreground'}>
+        {count ?? 'None'}
+      </span>
+      {state ? (
+        <Badge variant={state.waiting ? 'warning' : 'success'}>
+          {state.label}
+        </Badge>
+      ) : null}
+    </div>
+  )
+}
+
+// The skills of the profile that are not installed yet, from the skills
+// report: null while the dashboard agent doesn't give it
+const skillsToInstall = (profile: ProfileRow, skills: SkillsState | null) =>
+  skills?.available
+    ? profile.skills.filter(
+        (skill) => !skillInstalled(skill, profile.source, skills),
+      ).length
+    : null
+
+// The profile `local-env install` installs: where its tools, stacks and
+// skills stand
 export function CurrentProfileCard({
   profile,
+  skills,
   onDetails,
 }: {
   profile: ProfileRow | null
+  skills: SkillsState | null
   onDetails: (id: string) => void
 }) {
   if (!profile) {
@@ -27,8 +78,8 @@ export function CurrentProfileCard({
         <CardHeader>
           <CardTitle>No profile</CardTitle>
           <CardDescription>
-            Pick one below. local-env install then installs its tools and
-            deploys the Docker stacks they need.
+            Pick one below. local-env install then installs its tools, deploys
+            the Docker stacks they need and installs its AI agent skills.
           </CardDescription>
         </CardHeader>
       </Card>
@@ -36,7 +87,28 @@ export function CurrentProfileCard({
   }
 
   const toDeploy = profile.stackStates.filter(({ deployed }) => !deployed)
-  const waiting = profile.pending.length > 0 || toDeploy.length > 0
+  const missingSkills = skillsToInstall(profile, skills)
+  const tools: State =
+    profile.pending.length > 0
+      ? { label: `${profile.pending.length} to install`, waiting: true }
+      : profile.changed
+        ? { label: 'Changes to install', waiting: true }
+        : profile.tools.length > 0
+          ? { label: 'All installed', waiting: false }
+          : null
+  const stacks: State =
+    profile.stackStates.length === 0
+      ? null
+      : toDeploy.length > 0
+        ? { label: `${toDeploy.length} to deploy`, waiting: true }
+        : { label: 'All deployed', waiting: false }
+  const skillState: State =
+    profile.skills.length === 0 || missingSkills === null
+      ? null
+      : missingSkills > 0
+        ? { label: `${missingSkills} to install`, waiting: true }
+        : { label: 'All installed', waiting: false }
+  const waiting = [tools, stacks, skillState].some((state) => state?.waiting)
 
   return (
     <Card role="region" aria-label="Your profile">
@@ -54,57 +126,50 @@ export function CurrentProfileCard({
           </Button>
         </CardAction>
       </CardHeader>
-      <CardContent className="grid gap-6 sm:grid-cols-2">
-        <div className="flex flex-col gap-1">
-          <span className="text-muted-foreground text-xs font-medium">
-            Tools
-          </span>
-          <span className="text-sm">
-            {plural(profile.tools.length, 'tool')}
-            {profile.pending.length > 0 ? (
-              <Badge variant="warning" className="ml-2">
-                {profile.pending.length} to install
-              </Badge>
-            ) : profile.tools.length > 0 ? (
-              <Badge variant="success" className="ml-2">
-                All installed
-              </Badge>
-            ) : null}
-          </span>
-        </div>
-        <div className="flex flex-col gap-1">
-          <span className="text-muted-foreground text-xs font-medium">
-            Stacks
-          </span>
-          {/* A count, like the tools: Details lists them */}
-          <span className="text-sm">
-            {profile.stackStates.length > 0 ? (
-              <>
-                {plural(profile.stackStates.length, 'stack')}
-                {toDeploy.length > 0 ? (
-                  <Badge variant="warning" className="ml-2">
-                    {toDeploy.length} to deploy
-                  </Badge>
-                ) : (
-                  <Badge variant="success" className="ml-2">
-                    All deployed
-                  </Badge>
-                )}
-              </>
-            ) : (
-              <span className="text-muted-foreground">None</span>
-            )}
-          </span>
-        </div>
+      <CardContent className="flex flex-col gap-2">
+        <StatusRow
+          icon={WrenchIcon}
+          title="Tools"
+          count={
+            profile.tools.length > 0
+              ? plural(profile.tools.length, 'tool')
+              : null
+          }
+          state={tools}
+        />
+        <StatusRow
+          icon={ContainerIcon}
+          title="Stacks"
+          count={
+            profile.stackStates.length > 0
+              ? plural(profile.stackStates.length, 'stack')
+              : null
+          }
+          state={stacks}
+        />
+        <StatusRow
+          icon={SparklesIcon}
+          title="Skills"
+          count={
+            profile.skills.length > 0
+              ? plural(profile.skills.length, 'skill')
+              : null
+          }
+          state={skillState}
+        />
       </CardContent>
-      {waiting ? (
-        <CardFooter className="flex flex-col items-stretch gap-2">
-          <span className="text-muted-foreground text-sm">
-            Run this in your terminal to install it:
-          </span>
-          <CodeSnippet code="local-env install" />
-        </CardFooter>
-      ) : null}
+      <CardFooter>
+        <p className="text-muted-foreground text-sm">
+          {waiting ? (
+            <>
+              Your profile has changes to install. Click{' '}
+              <strong>Install</strong>, in the sidebar.
+            </>
+          ) : (
+            'Your profile is installed on this computer.'
+          )}
+        </p>
+      </CardFooter>
     </Card>
   )
 }

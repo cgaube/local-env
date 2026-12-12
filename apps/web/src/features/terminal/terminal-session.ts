@@ -24,7 +24,8 @@ export const commandLine = ({
 }: {
   command: AgentCommand
   template?: string | null
-}) => `local-env ${command}${template ? ` ${template}` : ''}`
+}) =>
+  `local-env ${command === 'skills' ? 'skills update' : command}${template ? ` ${template}` : ''}`
 
 // A command to start, and deploy's template
 export type StartRequest = { command: AgentCommand; template?: string }

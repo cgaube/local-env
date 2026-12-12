@@ -1,22 +1,13 @@
-import { createHash } from 'crypto'
-import {
-  existsSync,
-  lstatSync,
-  mkdtempSync,
-  readdirSync,
-  readFileSync,
-  readlinkSync,
-  rmSync,
-} from 'fs'
+import { existsSync, lstatSync, mkdtempSync, rmSync } from 'fs'
 import { tmpdir } from 'os'
-import { join, relative } from 'path'
+import { join } from 'path'
 import { skillAgents } from '#cli/skills/agents.js'
 import {
   disposeAll,
   type Fetched,
   fetchRepositories,
   listedRepositories,
-  wantedSkillsOfTools,
+  wantedSkillsWithPicks,
 } from '#cli/skills/catalog.js'
 import {
   installGlobally,
@@ -36,6 +27,7 @@ import {
   type Step,
 } from '#cli/skills/plan.js'
 import {
+  folderDigest,
   readCatalog,
   readInstalled,
   withSkillsLock,
@@ -44,33 +36,6 @@ import {
 } from '#cli/skills/state.js'
 import { recordSkillEvents, type SkillEvent } from '#cli/skills/telemetry.js'
 import { logger } from '#cli/utils/logger.js'
-
-// The files of a skill folder, by path, as one hash. Symlinks count by their
-// target, never followed.
-export const folderDigest = (dir: string) => {
-  const hash = createHash('sha256')
-  const walk = (folder: string) => {
-    for (const entry of readdirSync(folder, { withFileTypes: true }).sort(
-      (a, b) => a.name.localeCompare(b.name),
-    )) {
-      if (entry.name === '.DS_Store') continue
-      const path = join(folder, entry.name)
-      const name = relative(dir, path)
-      if (entry.isDirectory()) {
-        hash.update(`d ${name}\0`)
-        walk(path)
-      } else if (lstatSync(path).isSymbolicLink()) {
-        hash.update(`l ${name}\0${readlinkSync(path)}\0`)
-      } else {
-        hash.update(`f ${name}\0`)
-        hash.update(readFileSync(path))
-        hash.update('\0')
-      }
-    }
-  }
-  if (existsSync(dir)) walk(dir)
-  return hash.digest('hex')
-}
 
 // A file, a folder or a link, even a broken one
 const isOnDisk = (path: string) => {
@@ -164,7 +129,7 @@ const report = (
     )
   }
   for (const name of done.removed) {
-    logger.success(`Removed ${name}: no longer in your profile`)
+    logger.success(`Removed ${name}: neither picked nor in your profile`)
   }
   for (const { name, offer } of plan.adopt) {
     logger.info(`Managing ${name}, from ${offer.repository}`)
@@ -216,11 +181,11 @@ const report = (
 }
 
 // The skills update (docs/3-how-it-works/skills.md): fetches every listed
-// repository, writes the catalog, installs the skills of your profile
-// (taking over those already on disk from a listed repository), removes the
-// managed skills that it no longer installs, installs again the managed
-// skills that differ from their repository (local edits too) and links them
-// to each agent. A repository that fails is reported, never thrown: the
+// repository, writes the catalog, installs the skills of your profile and
+// the ones you picked (taking over those already on disk from a listed
+// repository), removes the managed skills that nothing wants now, installs
+// again the managed skills that differ from their repository (local edits
+// too) and links them to each agent. A repository that fails is reported, never thrown: the
 // commands that end with this step (update, sources sync) go on.
 // Without skills (no repository listed, none managed), it prints nothing
 // when `silentWithout`: the commands that end with it.
@@ -228,7 +193,7 @@ export const runSkillsUpdate = async ({
   silentWithout = false,
 }: { silentWithout?: boolean } = {}): Promise<SkillsUpdateResult> => {
   const repositories = listedRepositories()
-  const wanted = wantedSkillsOfTools()
+  const wanted = wantedSkillsWithPicks()
   if (repositories.length === 0 && Object.keys(readInstalled()).length === 0) {
     // The page drops the skills of a repository no source lists now
     if (readCatalog().length > 0) writeCatalog([])
@@ -406,6 +371,19 @@ export const runSkillsUpdate = async ({
             done.updated.push(step.name)
           }
         }
+      }
+      // Each managed skill of a repository fetched now is the repository's
+      // copy: its digest is the one that later edits differ from
+      const fresh = new Set(
+        fetched
+          .filter(({ error }) => !error)
+          .map(({ listed }) => `${listed.owner}\0${listed.source}`),
+      )
+      for (const [name, owned] of Object.entries(plan.owned)) {
+        const path = sharedSkillPath(name)
+        if (done.failed.includes(name) || !isOnDisk(path)) continue
+        if (!fresh.has(`${owned.source}\0${owned.repository}`)) continue
+        owned.digest = folderDigest(path)
       }
       writeInstalled(plan.owned)
       recordSkillEvents(events)

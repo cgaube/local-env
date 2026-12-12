@@ -9,7 +9,11 @@ import {
   SheetTitle,
 } from '#ui/components/ui/sheet'
 import type { Tools } from '#ui/features/live-data/live-data.ts'
-import type { ProfileRow } from '#ui/features/profiles/profiles.ts'
+import type { SkillsState } from '#services/dashboard/agent-protocol.ts'
+import {
+  type ProfileRow,
+  skillInstalled,
+} from '#ui/features/profiles/profiles.ts'
 import { ToolStatusBadge } from '#ui/features/tools/tool-status-badge'
 import { stackName } from '#ui/features/tools/tools.ts'
 
@@ -28,16 +32,19 @@ function Section({
   )
 }
 
-// Everything a profile brings, before it is picked: its tools at every depth
-// and the stacks they need
+// Everything a profile brings, before it is picked: its tools at every
+// depth, the stacks they need and the skills they install
 export function ProfileSheet({
   profile,
   installed,
+  skills,
   onOpenChange,
   onUse,
 }: {
   profile: ProfileRow | null
   installed: Tools['installed']
+  // The skills report: null while the dashboard agent doesn't give it
+  skills: SkillsState | null
   onOpenChange: (open: boolean) => void
   onUse: (id: string | null) => void
 }) {
@@ -144,6 +151,35 @@ export function ProfileSheet({
                 ) : (
                   <p className="text-muted-foreground text-sm">
                     Needs no Docker stack.
+                  </p>
+                )}
+              </Section>
+              <Section title={`Skills (${profile.skills.length})`}>
+                {profile.skills.length > 0 ? (
+                  <ul className="flex flex-col gap-2">
+                    {profile.skills.map((skill) => {
+                      const done = skillInstalled(skill, profile.source, skills)
+                      return (
+                        <li
+                          key={skill}
+                          className="flex items-center gap-2 text-sm"
+                        >
+                          <span className="font-medium">{skill}</span>
+                          {/* Unknown while the dashboard agent is down */}
+                          {done === null ? null : (
+                            <span className="ml-auto shrink-0">
+                              <Badge variant={done ? 'success' : 'warning'}>
+                                {done ? 'Installed' : 'To install'}
+                              </Badge>
+                            </span>
+                          )}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                ) : (
+                  <p className="text-muted-foreground text-sm">
+                    Installs no AI agent skill.
                   </p>
                 )}
               </Section>

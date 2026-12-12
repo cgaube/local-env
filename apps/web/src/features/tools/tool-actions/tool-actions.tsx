@@ -2,12 +2,11 @@ import { useState } from 'react'
 import { useLiveData } from '#ui/features/live-data/live-data-provider'
 import { VariablesButton } from '#ui/features/tools/variables-button'
 import { VariablesSheet } from '#ui/features/tools/variables-sheet'
-import { InstallButton } from '#ui/features/tools/install-button'
 import { toolInputs } from '#ui/features/tools/tools.ts'
 
-// The page header's actions on the Tools and Profiles pages: Variables,
-// shown when the tools take values or values are saved, and Install. The
-// install dialog opens the same Variables sheet when a value is missing.
+// The page header's action on the Tools and Profiles pages: Variables,
+// shown when the tools take values or values are saved. Install is in the
+// sidebar (features/layout/nav-install/).
 export function ToolActions() {
   const { tools } = useLiveData()
   const [open, setOpen] = useState(false)
@@ -26,7 +25,6 @@ export function ToolActions() {
           onClick={() => setOpen(true)}
         />
       ) : null}
-      <InstallButton onOpenVariables={shown ? () => setOpen(true) : null} />
       {tools ? (
         <VariablesSheet tools={tools} open={open} onOpenChange={setOpen} />
       ) : null}

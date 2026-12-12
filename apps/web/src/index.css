@@ -259,6 +259,19 @@
   * {
     @apply border-border outline-ring/50;
   }
+  /* A pointer on what you can click: Tailwind v4 shows the arrow on
+     buttons, and shadcn leaves it (its docs give this rule) */
+  :is(
+    button,
+    [role='button'],
+    [role='tab'],
+    [role='switch'],
+    [role='checkbox'],
+    [role='menuitem'],
+    [role='option']
+  ):not(:disabled, [aria-disabled='true'], [data-disabled]) {
+    cursor: pointer;
+  }
   body {
     @apply bg-background text-foreground;
   }

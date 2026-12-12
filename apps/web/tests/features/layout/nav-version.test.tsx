@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { SidebarProvider } from '#ui/components/ui/sidebar'
 import { Toaster } from '#ui/components/ui/sonner'
 import { ThemeProvider } from '#ui/features/theme/theme-provider'
+import { NavUpdate } from '#ui/features/layout/nav-update'
 import { NavVersion } from '#ui/features/layout/nav-version'
 import { createLiveDataStore } from '#ui/features/live-data/live-data.ts'
 import { LiveDataProvider } from '#ui/features/live-data/live-data-provider'
@@ -12,7 +13,7 @@ import { FakeEventSource } from '#ui-tests/support/fake-event-source.ts'
 
 type Build = Parameters<typeof NavVersion>[0]['build']
 
-// The sidebar's version, the latest one already read (or not)
+// The sidebar's Update and version, the latest one already read (or not)
 const renderVersion = (build: Build, latest: string | null | undefined) => {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
@@ -29,6 +30,7 @@ const renderVersion = (build: Build, latest: string | null | undefined) => {
         <LiveDataProvider store={store}>
           <TerminalProvider>
             <SidebarProvider>
+              <NavUpdate build={build} />
               <NavVersion build={build} />
               <Toaster />
             </SidebarProvider>
@@ -48,9 +50,17 @@ describe('NavVersion', () => {
     const user = userEvent.setup()
     renderVersion(release, '0.3.0')
 
-    await user.click(screen.getByRole('button', { name: /v0\.2\.0.*Update/ }))
+    await user.click(screen.getByRole('button', { name: /v0\.2\.0/ }))
     expect(await screen.findByText('v0.3.0')).toBeInTheDocument()
-    await user.click(screen.getByRole('menuitem', { name: 'Update to v0.3.0' }))
+    // Update is not in the menu: it is the button above
+    expect(
+      screen.queryByRole('menuitem', { name: /^Update/ }),
+    ).not.toBeInTheDocument()
+    await user.keyboard('{Escape}')
+
+    const update = screen.getByRole('button', { name: 'Update to 0.3.0' })
+    expect(within(update).getByText('local-env 0.3.0 is out')).toBeVisible()
+    await user.click(update)
 
     const dialog = await screen.findByRole('dialog', {
       name: 'Update local-env',
@@ -72,13 +82,12 @@ describe('NavVersion', () => {
     await user.click(screen.getByRole('button', { name: /v0\.2\.0/ }))
 
     const menu = await screen.findByRole('menu')
-    // No badge on the version: no release to update to
+    // Update is plain: it still updates the sources, services and skills
     expect(
-      screen.getByRole('button', { name: /v0\.2\.0/ }),
-    ).not.toHaveTextContent('Update')
-    expect(
-      screen.queryByRole('menuitem', { name: /^Update to/ }),
-    ).not.toBeInTheDocument()
+      within(screen.getByRole('button', { name: 'Update' })).getByText(
+        /Sources, services and skills|Run local-env start/,
+      ),
+    ).toBeInTheDocument()
     // Running and Latest
     expect(within(menu).getAllByText('v0.2.0')).toHaveLength(2)
   })
@@ -97,11 +106,12 @@ describe('NavVersion', () => {
       screen.getByRole('menuitem', { name: 'Check for updates' }),
     )
 
+    // In a toast, and on the Update button above
     expect(
-      await screen.findByText('local-env 0.4.0 is out'),
+      await screen.findByText(/Click Update, just above/),
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('button', { name: 'How to update' }),
+      screen.getByRole('button', { name: 'Update to 0.4.0' }),
     ).toBeInTheDocument()
   })
 
@@ -148,10 +158,8 @@ describe('NavVersion', () => {
     // The commit is too long for the sidebar
     expect(screen.getByText('v0.1.1')).toBeInTheDocument()
     expect(screen.queryByText(/abc1234/)).not.toBeInTheDocument()
-    // No badge on the version: a checkout updates with git
-    expect(
-      screen.getByRole('button', { name: /v0\.1\.1/ }),
-    ).not.toHaveTextContent('Update')
+    // No release for a checkout: it updates with git
+    expect(screen.getByRole('button', { name: 'Update' })).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /v0\.1\.1/ }))
     expect(await screen.findByText('abc1234-dirty')).toBeInTheDocument()

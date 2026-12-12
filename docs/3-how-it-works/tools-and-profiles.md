@@ -15,16 +15,19 @@ profiles on the Mac with `local-env install`.
 
 - The Tools page of the dashboard lists the tools of every source. The user
   picks tools there with a switch. Picking a tool does not install it.
-- The Tools and Profiles pages have an **Install** button
-  (`features/tools/install-button/`). When the next `local-env install` has
-  something to do, the button is primary, with the count: the tools to install
-  or update, and the unpicked tools that it forgets. The Tools item of the
-  sidebar shows the same count, on every page. The button then opens a dialog:
-  the tools by profile and by pick, the unpicked ones, the command to copy, and
-  the tools that use sudo (`features/tools/install-dialog/`). When the dashboard
-  agent runs, the dialog's **Install** runs `local-env install` on the Mac and
-  shows it in a terminal ([Dashboard terminal](dashboard-terminal.md)). With
-  nothing to do, the button runs the install at once.
+- **Install** is at the bottom of the sidebar, on every page
+  (`features/layout/nav-install/`): it applies the whole setup. When the next
+  install has something to do, the button is primary, with the count: the tools
+  to install or update, the unpicked tools that it forgets, and the skills to
+  install or remove. A profile counts as one change only when its own tasks
+  changed and no tool waits. Its second line gives the count by kind. The
+  tables, the card of your profile and the Skills page show what waits. The
+  button runs `local-env install` on the Mac at once, through the dashboard
+  agent, and shows it in a terminal
+  ([Dashboard terminal](dashboard-terminal.md)). The terminal shows what the
+  install does and asks for the sudo password. When only skills wait, it runs
+  `local-env skills update`. Without the agent, the button is disabled and its
+  second line gives the command.
 - `local-env install` installs the picked tools and the profile of the user. If
   the user has no profile and picked no tools, it asks for a profile in a
   terminal, with a select. It saves the profile (not with `--no-save`) and
@@ -56,26 +59,26 @@ profiles on the Mac with `local-env install`.
   shows the current profile: its tools to install and its stacks to deploy. A
   side panel shows all that a profile brings before the user picks it. The "Use"
   button saves the profile.
-- The very bottom of the sidebar shows the current profile, or "No profile",
-  under the version (`features/layout/nav-profile/`), where sidebar-07 puts who
-  you are. It opens the Profiles page. If the sources have no profile, it is not
-  there.
-- The Tools page hides the roles of the profile at first: the profile decides
-  them, and the user picks only the others. The **Profile tools** switch beside
-  the filters, with their count, shows them, each with a locked switch ("In the
-  backend profile"); **Clear all** leaves it. A role picked before it joined the
-  profile stays, so it can be unpicked. Their inputs stay in the Variables
-  sheet, which holds the whole next install. The profiles are not rows of the
-  Tools page.
+- The top of the sidebar, above the pages, shows the current profile, or "No
+  profile" (`features/layout/nav-profile/`), where sidebar-07 puts its team
+  switcher: the profile decides what the pages show. It is the only item of the
+  sidebar that opens the Profiles page, and it is highlighted there.
+  **Install**, **Update**, then the version, are at the bottom. If the sources
+  have no profile, it is not there.
+- The Tools page shows the roles of the profile with the others, each with a
+  locked switch ("In the backend profile"), like the skills of the profile on
+  the Skills page. **For your profile** in the **Status** filter shows only
+  them, whatever their status. Their inputs stay in the Variables sheet, which
+  holds the whole next install. The profiles are not rows of the Tools page.
 - A role can need Docker stacks (`local-env.yml`). `local-env install` deploys
   the stacks that are missing, after one confirmation (`--yes` does not ask). It
   deploys each stack one time. If the user removes the stack, it stays removed.
 - A role can need values from the user: its **variables**, declared in
   `meta/argument_specs.yml`, the format of Ansible. The code calls each declared
-  variable an input. The Tools and Profiles pages have a **Variables** button
-  beside **Install** (`features/tools/tool-actions/`). It opens one sheet with
-  the variables of all that the next install runs: the profile, the picks, what
-  they include, and Galaxy roles (`features/tools/variables-sheet/`).
+  variable an input. The Tools and Profiles pages have a **Variables** button in
+  their header (`features/tools/tool-actions/`). It opens one sheet with the
+  variables of all that the next install runs: the profile, the picks, what they
+  include, and Galaxy roles (`features/tools/variables-sheet/`).
 - `local-env vars` lists the variables of your tools and their state, then the
   saved values that they no longer use. `local-env vars set <name> <value>`
   saves a value, or asks for it without a value (a select for choices, a yes/no
@@ -98,12 +101,10 @@ profiles on the Mac with `local-env install`.
   of its dependency) wins: its owner chose it. Its field is disabled, with that
   value and "Set by …".
 - Picking a tool does not need its values. When a required input has no value,
-  the Variables button says how many are missing. The install dialog names them
-  and opens the sheet. The Install button counts only the changes. The dashboard
-  does not start an install until the values are set: its Install buttons are
-  disabled. `local-env install` asks in the terminal for a required input
-  without a value and without a default. It gives the values to Ansible as extra
-  vars.
+  the Variables button says how many are missing. The Install button counts only
+  the changes. It is disabled until the values are set, and its tooltip says
+  why. `local-env install` asks in the terminal for a required input without a
+  value and without a default. It gives the values to Ansible as extra vars.
 - The values stay in `variables.json` when the user unpicks a tool, changes the
   profile, or when the role leaves the sources.
 - `local-env install --dry-run` shows what the install runs and the state of
@@ -449,9 +450,12 @@ sequenceDiagram
 
 ## Why
 
+- **The roles of the profile show, locked, not hidden.** A hidden row is a state
+  that the user forgets: a count on **Install** then names a tool that the page
+  does not show. The Skills page works the same way.
 - **A button that changes color, not a toast.** A toast on every page covered
-  the page and came back after each pick. The button is where the user picks,
-  and the sidebar's count is on every page.
+  the page and came back after each pick. **Install**, in the sidebar, shows the
+  count on every page.
 - **A profile is a plain Ansible role.** Ansible already resolves dependencies,
   removes duplicates and stops on cycles. A profile that contains another
   profile needs no new code. The role also works without local-env.
@@ -603,10 +607,10 @@ sequenceDiagram
   profile includes runs inside the profile, so the user's value would only
   replace the owner's.
 - **Picking a tool does not need its values.** The install needs them: the
-  Variables button counts what is missing, the install dialog opens the form,
-  and Install from the dashboard waits for them: a form is better than questions
-  in the terminal sheet. The CLI in a terminal asks for them. A rule on the pick
-  was hard to follow and blocked picks for values that a profile gives.
+  Variables button counts what is missing, and Install from the dashboard waits
+  for them: a form is better than questions in the terminal sheet. The CLI in a
+  terminal asks for them. A rule on the pick was hard to follow and blocked
+  picks for values that a profile gives.
 - **Saved values have their own tab.** They are kept for a later profile or
   pick, but they are not what the user sets now.
 - **The values are per variable name, not per pick.** An unpick, a profile
@@ -687,7 +691,8 @@ sequenceDiagram
   collection comes out. Only a change of the range in `galaxy.yml` does.
 - Of `local-env.yml`, only `secrets` and `logins` are in the revision: they
   change the run. A change of `label`, `stacks` or `skills` is not a new
-  revision.
+  revision. The card of your profile shows the stacks to deploy and the skills
+  to install. A new stack does not count on the Install button.
 - The dashboard shows a Galaxy role without its description and its tags: the
   collection is not in the sources.
 - The scan for `become` finds only `become: true` or `yes`. A role with a
@@ -707,7 +712,7 @@ sequenceDiagram
   error.
 - `local-env setup` does not ask for a profile yet.
 - When the profile is saved, the dashboard does not install it. The user starts
-  the install from the install dialog, or with `local-env install`.
+  the install with the Install button, or with `local-env install`.
 - When profiles are in the sources, the sidebar does not show the domain.
 - Only stack templates (`"type": 3`) can be stacks of a tool. Container
   templates have no folder to name them.

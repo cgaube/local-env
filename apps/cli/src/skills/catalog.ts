@@ -19,6 +19,7 @@ import {
 import {
   type CatalogRepository,
   readCatalog,
+  readPicked,
   type SkillsError,
 } from '#cli/skills/state.js'
 import { canRedraw } from '#cli/utils/task.js'
@@ -38,9 +39,9 @@ export const listedRepositories = (
     ).map((repository) => ({ ...repository, owner: source })),
   )
 
-// By skill name: the roles that install it. Those of your tools (the
-// profile, the picks and the bootstraps, and the roles they include), as
-// `local-env install` installs them: a Mac gets their skills.
+// By skill name: the profiles that install it. Your profile and the
+// profiles it includes, among the roots of `local-env install`: only a
+// profile has skills (services/dashboard/tools.ts).
 export type WantedSkills = Map<string, SkillWanter[]>
 
 export const wantedSkillsOfTools = (): WantedSkills => {
@@ -49,6 +50,23 @@ export const wantedSkillsOfTools = (): WantedSkills => {
     catalog,
     currentRoots(catalog).map(({ id }) => id),
   )
+}
+
+// The wanter of a skill picked on the Skills page
+export const PICKED = 'picked'
+
+// The skills to install: those of the profile, and those picked on the
+// Skills page (picked.json), each from the source it names
+export const wantedSkillsWithPicks = (): WantedSkills => {
+  const wanted = new Map(wantedSkillsOfTools())
+  for (const id of readPicked()) {
+    const [source, name] = id.split('/') as [string, string]
+    wanted.set(name, [
+      ...(wanted.get(name) ?? []),
+      { id: PICKED, label: 'you', source },
+    ])
+  }
+  return wanted
 }
 
 export type Fetched = {
@@ -61,6 +79,20 @@ export type Fetched = {
 
 const sameEntry = (entry: CatalogRepository, listed: ListedRepository) =>
   entry.source === listed.owner && entry.repository === listed.source
+
+// The author and the version of a skill's front matter, when they are text
+export const metadataText = (
+  metadata: Readonly<Record<string, unknown>> | undefined,
+): { author?: string; version?: string } => {
+  const text = (key: string) =>
+    typeof metadata?.[key] === 'string' && metadata[key] ? metadata[key] : null
+  const author = text('author')
+  const version = text('version')
+  return {
+    ...(author && { author }),
+    ...(version && { version }),
+  }
+}
 
 // The skills of a repository as the catalog shows them: only those the
 // source names, when it names some
@@ -75,10 +107,11 @@ const catalogEntry = (
   error: null,
   skills: handle.skills
     .filter(({ name }) => !listed.skills || listed.skills.includes(name))
-    .map(({ name, description, path }) => ({
+    .map(({ name, description, path, metadata }) => ({
       name,
       description,
       path: path ?? null,
+      ...metadataText(metadata),
     }))
     .sort((a, b) => a.name.localeCompare(b.name)),
 })

@@ -1,0 +1,90 @@
+import { DownloadIcon } from 'lucide-react'
+import {
+  SidebarMenu,
+  SidebarMenuBadge,
+  SidebarMenuButton,
+  SidebarMenuItem,
+} from '#ui/components/ui/sidebar'
+import { cn } from 'cn'
+import { useLiveData } from '#ui/features/live-data/live-data-provider'
+import { useTerminal } from '#ui/features/terminal/terminal-provider'
+import { useToolChanges } from '#ui/features/tools/use-tool-changes.ts'
+
+// `local-env install`, at the bottom of the sidebar, above the version: it
+// applies your whole setup (the tools and the profile you picked, their
+// stacks, and the skills), so it is on every page, like Update. It runs in
+// the terminal sheet at once. When something waits, it stands out with the
+// count, and its second line splits it by kind. When only skills wait, it
+// runs `local-env skills update`: no playbook, no password.
+export function NavInstall() {
+  const { agent } = useLiveData()
+  const terminal = useTerminal()
+  const changes = useToolChanges()
+  const command = changes.skillsOnly ? 'skills' : 'install'
+  const running =
+    agent?.run?.status === 'running' &&
+    (agent.run.command === 'install' || agent.run.command === 'skills')
+      ? agent.run.command
+      : null
+  // Why it can't run now: a skills update needs no values
+  const reason = running
+    ? null
+    : !agent?.available
+      ? 'Run local-env start to install from here, or local-env install in your terminal'
+      : command === 'install' &&
+          changes.missing.length + changes.secrets.length > 0
+        ? 'Set the missing variables first, on the Tools page'
+        : null
+  const waits = changes.count > 0 && !running
+  const line = running
+    ? 'Running…'
+    : (reason ?? (waits ? changes.summary : 'Nothing waits'))
+  const label = waits
+    ? `Install, ${changes.count} ${changes.count === 1 ? 'change' : 'changes'}`
+    : 'Install'
+
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <SidebarMenuButton
+          size="lg"
+          aria-label={label}
+          aria-disabled={reason !== null}
+          // Collapsed, only the icon shows: the tooltip says the rest
+          tooltip={`${label}: ${line}`}
+          className={cn(
+            waits &&
+              !reason &&
+              'bg-primary text-primary-foreground hover:bg-primary/90 hover:text-primary-foreground',
+            reason && 'cursor-not-allowed opacity-60',
+          )}
+          onClick={() => {
+            if (running) terminal.show()
+            else if (!reason) terminal.run(command)
+          }}
+        >
+          <div className="flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg">
+            <DownloadIcon />
+          </div>
+          <div className="grid flex-1 text-left text-sm leading-tight">
+            <span className="truncate font-medium">Install</span>
+            <span className="truncate text-xs opacity-80" title={line}>
+              {line}
+            </span>
+          </div>
+        </SidebarMenuButton>
+        {waits ? (
+          <SidebarMenuBadge
+            aria-hidden
+            className={cn(
+              'top-1/2 -translate-y-1/2',
+              !reason && 'text-primary-foreground',
+            )}
+          >
+            {changes.count}
+          </SidebarMenuBadge>
+        ) : null}
+      </SidebarMenuItem>
+    </SidebarMenu>
+  )
+}

@@ -6,11 +6,12 @@ Docker: Git, Node.js, a database client, a CLI. Your sources hold the tools. A
 
 ## Pick your tools
 
-- On the **Profiles** page of the dashboard, pick the profile of your job. Its
-  card shows its tools and the Docker stacks that it needs.
-- On the **Tools** page, pick other tools with their switch. The page hides the
-  tools of your profile, as the profile installs them. To see them, turn on the
-  **Profile tools** switch beside the filters: their switch is on and locked.
+- On the **Profiles** page of the dashboard, pick the profile of your job. To
+  open it, click your profile at the top of the sidebar. The card of your
+  profile shows its tools, its Docker stacks and its skills.
+- On the **Tools** page, pick other tools with their switch. The tools of your
+  profile show too: their switch is on and locked, as the profile installs them.
+  To see only them, pick **For your profile** in the **Status** filter.
 
 Picking a tool does not install it. The **Install** button then stands out, with
 the count of what the next install does.

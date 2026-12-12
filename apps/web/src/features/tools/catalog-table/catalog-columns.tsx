@@ -127,25 +127,27 @@ export const catalogColumns = column.columns([
     // Each tag counts in the filter, not the list
     getUniqueValues: (tool) => tool.tags,
   }),
-  // Never shown: the profile filter. The profile decides these, so the
-  // catalog hides them at first. One picked here before stays, so it can be
-  // unpicked.
-  column.accessor((tool) => tool.inProfile !== null && !tool.picked, {
-    id: 'profile',
-    enableHiding: false,
-    enableSorting: false,
-    filterFn: 'hideTrue',
-  }),
   // A value for every row, so the status filter can pick the tools that are
-  // neither picked nor installed
-  column.accessor((tool) => tool.status ?? 'available', {
-    id: 'status',
-    header: 'Status',
-    enableSorting: false,
-    filterFn: 'oneOf',
-    cell: ({ row: { original: tool } }) =>
-      tool.status ? <ToolStatusBadge status={tool.status} /> : null,
-  }),
+  // neither picked nor installed. A tool of your profile also counts as
+  // `profile`: For your profile, in the same filter.
+  column.accessor(
+    (tool) => [
+      tool.status ?? 'available',
+      ...(tool.inProfile !== null ? ['profile'] : []),
+    ],
+    {
+      id: 'status',
+      header: 'Status',
+      enableSorting: false,
+      filterFn: 'arrIncludesSome',
+      getUniqueValues: (tool) => [
+        tool.status ?? 'available',
+        ...(tool.inProfile !== null ? ['profile'] : []),
+      ],
+      cell: ({ row: { original: tool } }) =>
+        tool.status ? <ToolStatusBadge status={tool.status} /> : null,
+    },
+  ),
   column.display({
     id: 'pick',
     enableHiding: false,

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DockerRouteImport } from './routes/docker'
 import { Route as ProfilesRouteImport } from './routes/profiles'
+import { Route as SkillsRouteImport } from './routes/skills'
 import { Route as ToolsRouteImport } from './routes/tools'
 
 const IndexRoute = IndexRouteImport.update({
@@ -29,6 +30,11 @@ const ProfilesRoute = ProfilesRouteImport.update({
   path: '/profiles',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SkillsRoute = SkillsRouteImport.update({
+  id: '/skills',
+  path: '/skills',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ToolsRoute = ToolsRouteImport.update({
   id: '/tools',
   path: '/tools',
@@ -39,12 +45,14 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/docker': typeof DockerRoute
   '/profiles': typeof ProfilesRoute
+  '/skills': typeof SkillsRoute
   '/tools': typeof ToolsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/docker': typeof DockerRoute
   '/profiles': typeof ProfilesRoute
+  '/skills': typeof SkillsRoute
   '/tools': typeof ToolsRoute
 }
 export interface FileRoutesById {
@@ -52,20 +60,22 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/docker': typeof DockerRoute
   '/profiles': typeof ProfilesRoute
+  '/skills': typeof SkillsRoute
   '/tools': typeof ToolsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/docker' | '/profiles' | '/tools'
+  fullPaths: '/' | '/docker' | '/profiles' | '/skills' | '/tools'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/docker' | '/profiles' | '/tools'
-  id: '__root__' | '/' | '/docker' | '/profiles' | '/tools'
+  to: '/' | '/docker' | '/profiles' | '/skills' | '/tools'
+  id: '__root__' | '/' | '/docker' | '/profiles' | '/skills' | '/tools'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   DockerRoute: typeof DockerRoute
   ProfilesRoute: typeof ProfilesRoute
+  SkillsRoute: typeof SkillsRoute
   ToolsRoute: typeof ToolsRoute
 }
 
@@ -92,6 +102,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProfilesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/skills': {
+      id: '/skills'
+      path: '/skills'
+      fullPath: '/skills'
+      preLoaderRoute: typeof SkillsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/tools': {
       id: '/tools'
       path: '/tools'
@@ -106,6 +123,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   DockerRoute: DockerRoute,
   ProfilesRoute: ProfilesRoute,
+  SkillsRoute: SkillsRoute,
   ToolsRoute: ToolsRoute,
 }
 export const routeTree = rootRouteImport

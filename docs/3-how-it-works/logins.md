@@ -626,5 +626,5 @@ filled.
   the run: the user logs in in a terminal, then installs again.
 - The dashboard shows the logins only when the dashboard agent runs, the
   registries too.
-- The install dialog does not list the logins that the next install needs: the
-  install says it, and stops before anything runs.
+- The dashboard does not list the logins that the next install needs before it
+  runs: the install says it, and stops before anything runs.

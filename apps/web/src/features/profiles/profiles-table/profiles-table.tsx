@@ -5,7 +5,15 @@ import {
   type SortingState,
   useTable,
 } from '@tanstack/react-table'
-import { ArrowUpDownIcon, CheckIcon, SearchIcon } from 'lucide-react'
+import {
+  ArrowUpDownIcon,
+  CheckIcon,
+  ContainerIcon,
+  type LucideIcon,
+  SearchIcon,
+  SparklesIcon,
+  WrenchIcon,
+} from 'lucide-react'
 import { createContext, use, useState } from 'react'
 import { Button } from '#ui/components/ui/button'
 import { Card, CardContent } from '#ui/components/ui/card'
@@ -39,6 +47,30 @@ const ActionsContext = createContext<{
 }>({ open: () => {}, pick: () => {} })
 
 const column = createColumnHelper<CatalogFeatures, ProfileRow>()
+
+// What a profile brings, counted: Details lists them. A count of none is
+// left out.
+function ProfileIncludes({ profile }: { profile: ProfileRow }) {
+  const parts: { icon: LucideIcon; count: number; word: string }[] = [
+    { icon: WrenchIcon, count: profile.tools.length, word: 'tool' },
+    { icon: ContainerIcon, count: profile.stackStates.length, word: 'stack' },
+    { icon: SparklesIcon, count: profile.skills.length, word: 'skill' },
+  ]
+  const shown = parts.filter(({ count }) => count > 0)
+  if (shown.length === 0) {
+    return <span className="text-muted-foreground">Nothing yet</span>
+  }
+  return (
+    <ul className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1">
+      {shown.map(({ icon: Icon, count, word }) => (
+        <li key={word} className="flex items-center gap-1">
+          <Icon className="size-3.5" aria-hidden="true" />
+          {plural(count, word)}
+        </li>
+      ))}
+    </ul>
+  )
+}
 
 const columns = column.columns([
   // Searched by its name and description
@@ -92,24 +124,10 @@ const columns = column.columns([
     ),
   }),
   column.display({
-    id: 'tools',
-    header: 'Tools',
+    id: 'includes',
+    header: 'Includes',
     cell: ({ row: { original: profile } }) => (
-      <span className="text-muted-foreground">
-        {plural(profile.tools.length, 'tool')}
-      </span>
-    ),
-  }),
-  column.display({
-    id: 'stacks',
-    header: 'Stacks',
-    // A count: a profile can need many. Details lists them.
-    cell: ({ row: { original: profile } }) => (
-      <span className="text-muted-foreground">
-        {profile.stackStates.length > 0
-          ? plural(profile.stackStates.length, 'stack')
-          : 'None'}
-      </span>
+      <ProfileIncludes profile={profile} />
     ),
   }),
   column.display({
@@ -118,15 +136,8 @@ const columns = column.columns([
     cell: function ActionsCell({ row: { original: profile } }) {
       const { open, pick } = use(ActionsContext)
       return (
+        // Details last, on the far right, as on the Skills page
         <div className="flex items-center justify-end gap-2">
-          <Button
-            size="sm"
-            variant="ghost"
-            aria-label={`Details of ${profile.label}`}
-            onClick={() => open(profile.id)}
-          >
-            Details
-          </Button>
           {/* Your profile's row is marked: nothing to use */}
           {profile.current ? null : (
             <Button
@@ -138,6 +149,14 @@ const columns = column.columns([
               Use
             </Button>
           )}
+          <Button
+            size="sm"
+            variant="ghost"
+            aria-label={`Details of ${profile.label}`}
+            onClick={() => open(profile.id)}
+          >
+            Details
+          </Button>
         </div>
       )
     },

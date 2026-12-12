@@ -20,6 +20,7 @@ const onDisk = (lockSource: string | null, linkedAgents = ['claude-code']) =>
 const FRONTEND = [
   { id: 'acme/acme.tools.frontend', label: 'Frontend', source: 'acme' },
 ]
+const PICKED = [{ id: 'picked', label: 'you', source: 'acme' }]
 const NO_CHANGES: Changes = { changed: new Set(), edited: new Set() }
 
 const plan = (input: Partial<PlanInput>, changes = NO_CHANGES) =>
@@ -77,7 +78,7 @@ describe('planSkills', () => {
     const result = plan(
       {
         offers: new Map([['pdf', [ACME]]]),
-        wanted: new Map([['pdf', FRONTEND]]),
+        wanted: new Map([['pdf', PICKED]]),
         owned: { pdf: owned() },
         disk: new Map([['pdf', onDisk('acme/skills')]]),
       },
@@ -90,7 +91,7 @@ describe('planSkills', () => {
   test('links a managed skill to an agent that lacks it', () => {
     const result = plan({
       offers: new Map([['pdf', [ACME]]]),
-      wanted: new Map([['pdf', FRONTEND]]),
+      wanted: new Map([['pdf', PICKED]]),
       owned: { pdf: owned() },
       disk: new Map([['pdf', onDisk('acme/skills', [])]]),
     })
@@ -100,7 +101,7 @@ describe('planSkills', () => {
     ])
   })
 
-  test('removes a managed skill that your profile no longer installs', () => {
+  test('removes a managed skill that is neither picked nor in your profile', () => {
     const result = plan({
       offers: new Map([['pdf', [ACME]]]),
       owned: { pdf: owned() },
@@ -123,10 +124,10 @@ describe('planSkills', () => {
     expect(result.owned).toEqual({})
   })
 
-  test('adopts a wanted skill on disk from a listed repository', () => {
+  test('adopts a picked skill on disk from a listed repository', () => {
     const result = plan({
       offers: new Map([['pdf', [ACME]]]),
-      wanted: new Map([['pdf', FRONTEND]]),
+      wanted: new Map([['pdf', PICKED]]),
       disk: new Map([['pdf', onDisk('https://github.com/acme/skills.git')]]),
     })
 

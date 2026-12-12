@@ -99,13 +99,19 @@ export default defineConfig(({ command, mode }) => ({
               changeOrigin: true,
               // The mkcert CA isn't in Node's trust store
               secure: false,
-              // /api/terminal, the dashboard agent's WebSocket. The dashboard
-              // takes only its own pages' Origin.
+              // /api/terminal, the dashboard agent's WebSocket
               ws: true,
+              // The dashboard takes only its own pages' Origin: on the
+              // terminal and on the POSTs that run on the Mac (/api/skills)
               configure: (proxy) => {
                 proxy.on('proxyReqWs', (request) =>
                   request.setHeader('Origin', dashboardUrl()),
                 )
+                proxy.on('proxyReq', (request) => {
+                  if (request.getHeader('Origin')) {
+                    request.setHeader('Origin', dashboardUrl())
+                  }
+                })
               },
             },
           },

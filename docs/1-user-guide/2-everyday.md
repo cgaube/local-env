@@ -38,6 +38,8 @@ local-env tells you when a new version is out, at most once a day.
 - **Docker**: the templates of your sources, to deploy (see
   [Deploy apps](3-apps.md)), and every route of the proxy, with a link to each
   app.
+- **Skills**: the AI agent skills of your sources, to install for every agent on
+  your Mac (see [AI skills](7-skills.md)).
 - **Settings**: turn telemetry on or off (see below).
 
 Press `⌘K` (or click the terminal button beside the theme switcher) to run

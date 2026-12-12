@@ -1,4 +1,5 @@
-import { mkdirSync, rmSync, writeFileSync } from 'fs'
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs'
+import type { SkillsReport } from '#services/dashboard/agent-protocol.js'
 import { join } from 'path'
 import { provisionedDockhand } from '#cli-tests/support/factories/dockhand.js'
 import { machineReady } from '#cli-tests/support/machine.js'
@@ -70,6 +71,7 @@ describe.concurrent('local-env skills update', () => {
           source: 'acme',
           repository: skills.dir,
           installedAt: expect.any(String),
+          digest: expect.stringMatching(/^[0-9a-f]{64}$/),
         },
       },
     })
@@ -140,7 +142,9 @@ describe.concurrent('local-env skills update', () => {
 
     const result = await update(cli)
 
-    expect(result.output).toContain('Removed hello: no longer in your profile')
+    expect(result.output).toContain(
+      'Removed hello: neither picked nor in your profile',
+    )
     expect(result.output).toContain('1 skill removed')
     expect(sharedSkills(cli)).toEqual([])
     expect(isLinked(cli, '.claude/skills', 'hello')).toBe(false)
@@ -373,5 +377,239 @@ describe.concurrent('local-env doctor, skills', () => {
     const result = await cli.run(['doctor'])
 
     expect(result.output).toContain('1 skill managed, from 1 repository')
+  })
+})
+
+// The Skills page's calls, to a real `local-env agent` started by `start`,
+// with the test's own HOME
+describe.concurrent('local-env agent, skills', () => {
+  const startedSkillsCli = async () => {
+    const cli = await createCli({ dockhand: provisionedDockhand() })
+    cli.home.seedConfig()
+    cli.home.seedCertificate()
+    machineReady(cli)
+    installAgent(cli, '.claude')
+    const skills = createSkillsRepo(cli, 'acme-skills', {
+      hello: 'Say hello.',
+      world: 'Say world.',
+    })
+    seedSkillsSource(cli, `name: acme\nskills: [${skills.dir}]\n`)
+    wantSkills(cli, ['hello'])
+    await update(cli)
+    const started = await cli.run(['start'])
+    expect(started.output).toContain('Dashboard agent started')
+    const { port } = cli.home.readJson<{ port: number }>(
+      'volumes/agent/agent.json',
+    )
+    const headers = {
+      Authorization: `Bearer ${readFileSync(cli.home.path('volumes/agent/token'), 'utf8')}`,
+    }
+    const report = async () =>
+      (await (
+        await fetch(`http://127.0.0.1:${port}/skills`, { headers })
+      ).json()) as SkillsReport
+    const act = async (action: string, body: unknown) => {
+      const response = await fetch(
+        `http://127.0.0.1:${port}/skills/${action}`,
+        {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(body),
+        },
+      )
+      return { status: response.status, ...(await response.json()) }
+    }
+    return { cli, skills, report, act }
+  }
+
+  test('reports the catalog, the agents and the skills on the Mac', async () => {
+    const { cli, skills, report } = await startedSkillsCli()
+    await using _ = cli
+
+    expect(await report()).toEqual({
+      agents: {
+        shared: [],
+        linked: [
+          {
+            id: 'claude-code',
+            name: 'Claude Code',
+            folder: '~/.claude/skills',
+            on: true,
+            links: 1,
+            missing: 0,
+          },
+        ],
+      },
+      repositories: [
+        {
+          source: 'acme',
+          repository: skills.dir,
+          ref: null,
+          fetchedAt: expect.any(String),
+          error: null,
+          skills: 2,
+        },
+      ],
+      skills: [
+        {
+          name: 'hello',
+          description: 'Does hello',
+          source: 'acme',
+          repository: skills.dir,
+          state: 'installed',
+          picked: false,
+          wantedBy: ['AI tools'],
+          folder: '~/.agents/skills/hello',
+          agents: expect.arrayContaining(['Claude Code']),
+          edited: false,
+          installedAt: expect.any(String),
+          commit: null,
+          author: null,
+          version: null,
+          url: null,
+          commitUrl: null,
+        },
+        {
+          name: 'world',
+          description: 'Does world',
+          source: 'acme',
+          repository: skills.dir,
+          state: 'available',
+          picked: false,
+          wantedBy: [],
+          folder: null,
+          agents: [],
+          edited: false,
+          installedAt: null,
+          commit: null,
+          author: null,
+          version: null,
+          url: null,
+          commitUrl: null,
+        },
+      ],
+      noLongerOffered: [],
+      others: [],
+      clashes: [],
+    })
+  })
+
+  test('reports a managed skill edited on the disk', async () => {
+    const { cli, report } = await startedSkillsCli()
+    await using _ = cli
+    const file = join(sharedSkill(cli, 'hello'), 'SKILL.md')
+
+    expect((await report()).skills[0]).toMatchObject({
+      name: 'hello',
+      edited: false,
+    })
+    writeFileSync(file, `${readFileSync(file, 'utf8')}\nMy own line.\n`)
+
+    expect((await report()).skills[0]).toMatchObject({
+      name: 'hello',
+      edited: true,
+    })
+  })
+
+  test('picks a skill, which the next update installs, and unpicks it, which it removes', async () => {
+    const { cli, act, report } = await startedSkillsCli()
+    await using _ = cli
+
+    const picked = await act('pick', {
+      name: 'world',
+      source: 'acme',
+      on: true,
+    })
+
+    expect(picked).toEqual({
+      status: 200,
+      ok: true,
+      message: 'Picked world: the next install installs it',
+    })
+    expect(cli.home.readJson('volumes/skills/picked.json')).toEqual({
+      skills: ['acme/world'],
+    })
+    // Nothing on the disk yet
+    expect(sharedSkills(cli)).toEqual(['hello'])
+    expect((await report()).skills[1]).toMatchObject({
+      name: 'world',
+      state: 'available',
+      picked: true,
+    })
+
+    expect((await update(cli)).output).toContain('Installed world, for you')
+    expect(sharedSkills(cli)).toEqual(['hello', 'world'])
+    expect(isLinked(cli, '.claude/skills', 'world')).toBe(true)
+
+    await act('pick', { name: 'world', source: 'acme', on: false })
+    expect(sharedSkills(cli)).toEqual(['hello', 'world'])
+
+    const removed = await update(cli)
+    expect(removed.output).toContain(
+      'Removed world: neither picked nor in your profile',
+    )
+    expect(sharedSkills(cli)).toEqual(['hello'])
+    expect(isLinked(cli, '.claude/skills', 'world')).toBe(false)
+    expect(
+      skillRecords(cli)
+        .filter(({ 'local_env.private.skill': skill }) => skill === 'world')
+        .map((record) => record['local_env.skill.action']),
+    ).toEqual(['install', 'remove'])
+  })
+
+  test('refuses what the page cannot send, and the remove of a skill of your profile', async () => {
+    const { cli, act } = await startedSkillsCli()
+    await using _ = cli
+
+    const unknown = await act('pick', {
+      name: 'world',
+      source: 'other',
+      on: true,
+    })
+    const wanted = await act('remove', { name: 'hello' })
+
+    expect(unknown.status).toBe(400)
+    expect(wanted).toMatchObject({ ok: false, error: { code: 'WANTED' } })
+    expect(sharedSkills(cli)).toEqual(['hello'])
+  })
+
+  test('turns an agent with its own folder off and on', async () => {
+    const { cli, act, report } = await startedSkillsCli()
+    await using _ = cli
+
+    const off = await act('agent', { agent: 'claude-code', on: false })
+
+    expect(off).toMatchObject({ ok: true })
+    expect(isLinked(cli, '.claude/skills', 'hello')).toBe(false)
+    expect(sharedSkills(cli)).toEqual(['hello'])
+    expect(cli.home.readJson('volumes/skills/agents.json')).toEqual({
+      off: ['claude-code'],
+    })
+
+    const on = await act('agent', { agent: 'claude-code', on: true })
+
+    expect(on).toMatchObject({
+      ok: true,
+      message: 'Claude Code turned on: 1 linked',
+    })
+    expect(isLinked(cli, '.claude/skills', 'hello')).toBe(true)
+    expect((await report()).agents.linked[0]).toMatchObject({
+      on: true,
+      links: 1,
+    })
+  })
+
+  test('keeps a skill that no source offers any more', async () => {
+    const { cli, act, report } = await startedSkillsCli()
+    await using _ = cli
+    cli.home.writeJson('volumes/skills/catalog.json', { repositories: [] })
+
+    expect((await report()).noLongerOffered.map(({ name }) => name)).toEqual([
+      'hello',
+    ])
+    const kept = await act('keep', { name: 'hello' })
+
+    expect(kept).toMatchObject({ ok: true })
+    expect((await report()).others.map(({ name }) => name)).toEqual(['hello'])
   })
 })

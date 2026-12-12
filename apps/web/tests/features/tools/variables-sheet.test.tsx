@@ -142,7 +142,7 @@ describe('Variables sheet', () => {
     ).toBeInTheDocument()
   })
 
-  test('says a value is missing on the field and Variables, and the install dialog opens the sheet', async () => {
+  test('says a value is missing on the field and Variables, and Install waits for it', async () => {
     const user = userEvent.setup()
     const { events } = await renderApp('/tools')
     act(() => {
@@ -153,16 +153,16 @@ describe('Variables sheet', () => {
     expect(
       screen.getByRole('button', { name: 'Variables, 1 missing' }),
     ).toBeInTheDocument()
-    // Only on Variables: Install counts the changes
-    await user.click(screen.getByRole('button', { name: 'Install, 1 change' }))
-    const dialog = await screen.findByRole('dialog')
-    expect(within(dialog).getByText(/git_email \(git\)/)).toBeInTheDocument()
-    // Not before the values it needs
+    // Install counts the changes, but not before the values it needs
+    const install = screen.getByRole('button', { name: 'Install, 1 change' })
+    expect(install).toHaveAttribute('aria-disabled', 'true')
     expect(
-      within(dialog).getByRole('button', { name: 'Install' }),
-    ).toBeDisabled()
+      within(install).getByText(
+        'Set the missing variables first, on the Tools page',
+      ),
+    ).toBeInTheDocument()
     await user.click(
-      within(dialog).getByRole('button', { name: 'Set the variables' }),
+      screen.getByRole('button', { name: 'Variables, 1 missing' }),
     )
 
     const sheet = await screen.findByRole('dialog', { name: 'Variables' })
@@ -190,7 +190,10 @@ describe('Variables sheet', () => {
       events.emit('agent', { available: true, version: '0.5.0', run: null })
     })
 
-    expect(screen.getByRole('button', { name: 'Install' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Install' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
   })
 
   test('a variable two tools use is one field, which names the other', async () => {

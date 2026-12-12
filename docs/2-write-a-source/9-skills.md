@@ -67,9 +67,11 @@ manifest `name`, as for stacks. Only profiles install skills: local-env ignores
   include.
 - `local-env install` installs them after the playbook. `sources add`,
   `sources sync`, `update`, `skills update` and `onboard` install them too.
-- When an employee removes one by hand, the next update installs it again.
+- Their switch on the Skills page is on, and the employee cannot turn it off.
+  When an employee removes one by hand, the next update installs it again.
+- The employee picks the other skills of the catalog on the Skills page.
 - When the profile changes, the next install removes the skills of the old
-  profile.
+  profile that the employee did not pick.
 - When a skill with the same name is already installed outside local-env,
   local-env does not replace it. The employee sees a warning, and
   `local-env doctor` reports it.

@@ -29,7 +29,13 @@ export function FilterChips({
           </Button>
         </Badge>
       ))}
-      <Button variant="ghost" size="xs" onClick={onClear}>
+      <Button
+        variant="outline"
+        size="xs"
+        className="border-dashed"
+        onClick={onClear}
+      >
+        <XIcon data-icon="inline-start" />
         Clear all
       </Button>
     </div>

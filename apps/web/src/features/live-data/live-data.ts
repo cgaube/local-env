@@ -1,15 +1,19 @@
 // What services/dashboard/server.ts streams on /api/events: proxy-connector's
 // routes and core services, the sources' content counts, their Docker
 // templates (services/dashboard/templates.ts), the tools
-// (services/dashboard/tools.ts), the dashboard agent and Dockhand's stacks
-import type { AgentState } from '#services/dashboard/agent-protocol.ts'
+// (services/dashboard/tools.ts), the dashboard agent, Dockhand's stacks and
+// the skills (docs/3-how-it-works/skills.md)
+import type {
+  AgentState,
+  SkillsState,
+} from '#services/dashboard/agent-protocol.ts'
 import type { GalaxyRole, RoleInput } from '#services/dashboard/role-graph.ts'
 import type {
   CatalogTemplate,
   StacksResponse,
 } from '#services/dashboard/catalog.ts'
 
-export type { AgentState, CatalogTemplate, GalaxyRole, RoleInput }
+export type { AgentState, CatalogTemplate, GalaxyRole, RoleInput, SkillsState }
 
 export type Route = {
   hosts: string[]
@@ -38,6 +42,8 @@ export type Source = {
   origin: string | null
   docker: number
   ansible: number
+  // Its skill repositories (local-env.yml)
+  skills: number
 }
 
 // An Ansible role of a source
@@ -64,6 +70,9 @@ export type Role = {
   isProfile: boolean
   // Stack templates it needs, as <source>/<folder>
   stacks: string[]
+  // The AI agent skills it installs, as <source>/<skill> (`skills` of its
+  // local-env.yml): a profile only
+  skills?: string[]
   // Hash of its files, recorded by each install
   revision: string
   needsSudo: boolean
@@ -129,6 +138,8 @@ export type LiveData = {
   agent: AgentState | null
   // The stacks in Dockhand, asked while the page is open
   stacks: StacksResponse | null
+  // The skills of the sources and of the Mac, from the dashboard agent
+  skills: SkillsState | null
   connected: boolean
   updatedAt: Date | null
 }
@@ -141,6 +152,7 @@ const TOPICS = [
   'tools',
   'agent',
   'stacks',
+  'skills',
 ] as const
 
 type Listener = () => void
@@ -159,6 +171,7 @@ export const createLiveDataStore = (
     tools: null,
     agent: null,
     stacks: null,
+    skills: null,
     connected: false,
     updatedAt: null,
   }

@@ -1,5 +1,10 @@
 import { useNavigate } from '@tanstack/react-router'
-import { DownloadIcon, RefreshCwIcon, SquareTerminalIcon } from 'lucide-react'
+import {
+  DownloadIcon,
+  RefreshCwIcon,
+  SparklesIcon,
+  SquareTerminalIcon,
+} from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Button } from '#ui/components/ui/button'
 import {
@@ -34,6 +39,11 @@ const RUNS = {
     icon: RefreshCwIcon,
     label: 'Update local-env',
     running: 'Show the update',
+  },
+  skills: {
+    icon: SparklesIcon,
+    label: 'Update skills',
+    running: 'Show the skills update',
   },
 } as const
 
