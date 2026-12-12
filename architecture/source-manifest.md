@@ -74,6 +74,12 @@ flowchart TD
 dashboard. `schemas/source-manifest.json` is its JSON schema, for editors. A
 unit test checks that it has the login types of the CLI.
 
+## Rules
+
+- A source's `name` is unique and the same on every Mac.
+- `schemas/source-manifest.json` follows the manifest: a new field goes there
+  too.
+
 ## Why
 
 - **A name from the author, not from the user.** A source's name was the name

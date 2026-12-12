@@ -23,142 +23,65 @@ holds what we build:
   folder), `apps/web/vite.config.ts`, which imports no code of the CLI, and the
   docs site (`docs/.vitepress/`; tests import it as `#docs/*`).
 
-- `apps/cli/src/main.ts` is the CLI entrypoint (commander). Commands are in
-  `src/commands/`: `local-env --help` lists them. Hidden ones: `onboard` (a
-  company's onboarding script runs it once Homebrew and local-env are installed;
-  `docs/2-write-a-source/6-onboard-your-team.md`), `agent`, `telemetry-flush`
-  and `ui`. `update` upgrades local-env with Homebrew first, then hands over to
-  the new version (`src/core/self-update.ts`; a checkout skips it).
-- `~/.local-env` (or `$LOCAL_ENV_HOME`) is the home folder: `HOME_DIR` in
-  `src/core/paths.ts`. Before each command, `src/core/home.ts` writes the
-  shipped files (`compose.yaml`, `services/`) there; the
-  `src/core/shipped-files.ts` macro embeds them at build time. Runtime state
-  (`config.json`, `volumes/`, certificates) lives only there. When
-  `LOCAL_ENV_HOME` points at a checkout, its files are used in place:
-  `LOCAL_ENV_HOME=. bun run local-env start` runs your working tree.
-- `src/core/settings/` defines each `config.json` setting once (`parse`, `ask`,
-  `apply`). `local-env setup` asks for all of them and applies them;
-  `local-env config set` applies one. `apply` must be idempotent.
-- Each command that runs something is a `LocalEnvCommand`
+## Before you change a feature
+
+Read its page in `architecture/` first: its **Rules** are what must not break,
+and its **Why** gives the decisions.
+
+| You change                                                                                                   | Read                                 |
+| ------------------------------------------------------------------------------------------------------------ | ------------------------------------ |
+| `apps/cli/src/core/tools.ts`, `ansible.ts`, `services/dashboard/tools.ts`, `role-graph.ts`, `volumes/tools/` | `architecture/tools-and-profiles.md` |
+| `apps/cli/src/skills/`, the Skills page                                                                      | `architecture/skills.md`             |
+| `apps/cli/src/logins/`, secrets                                                                              | `architecture/logins.md`             |
+| `apps/cli/src/telemetry/`                                                                                    | `architecture/telemetry.md`          |
+| The dashboard agent, `/api/terminal`                                                                         | `architecture/dashboard-terminal.md` |
+| The Docker page, `local-env deploy`, templates                                                               | `architecture/docker-catalog.md`     |
+| The manifest, `src/sources/`                                                                                 | `architecture/source-manifest.md`    |
+| Bootstrap roles                                                                                              | `architecture/source-bootstrap.md`   |
+| The command lock                                                                                             | `architecture/command-lock.md`       |
+| DNS, `src/core/dns.ts`                                                                                       | `architecture/wildcard-dns.md`       |
+
+## Rules for every change
+
+- `apps/cli/src/main.ts` is the CLI entrypoint (commander); `local-env --help`
+  lists the commands. Each command that runs something is a `LocalEnvCommand`
   (`src/utils/command.ts`), not a plain commander `Command`: its info says
   whether it changes local-env (`changesState`, required), runs in the
   background, is hidden, or recreates the core services. A test checks every one
   is (`tests/e2e/commands.test.ts`).
-- One command that changes local-env runs at a time: `main.ts` takes the command
-  lock for each `changesState` command (`architecture/command-lock.md`).
-  `update` hands its lock to the new version (`LOCAL_ENV_COMMAND_LOCK_HELD`).
 - Commands never call `process.exit()`: they throw with `exit(code)` or, in a
   `catch`, `fail(message, error)` (`src/utils/exit.ts`; a cancelled prompt
   throws too). `main.ts` ends every command in one place, `endCommand`, after
-  `parseAsync()` resolves or rejects: the lock, telemetry, the frame. A `catch`
-  that wraps a question rethrows an `ExitError` (`isExitError`). Only a signal
-  handler and the agent exit by themselves: `main.ts`'s closes the frame with
-  "Cancelled" and exits with 128 + the signal (`exitOnSignal`);
-  `run-folder.ts`'s cleans up first, and `main.ts`'s steps aside.
-- `src/utils/` holds shared helpers: logger, exec, brew, dnsmasq, prompts.
-  `logger.callout(level, text)` (info, success, warn, error) is for what must
-  not be missed; `logger.box` for summaries. `local-env ui`, hidden from
-  `--help`, shows every piece of the output, ours and clack's, drawn by the real
-  code (`src/commands/ui.ts`; `--prompts` runs the questions too). Add a new
+  `parseAsync()` resolves or rejects. A `catch` that wraps a question rethrows
+  an `ExitError` (`isExitError`). Only a signal handler and the dashboard agent
+  exit by themselves.
+- `~/.local-env` (or `$LOCAL_ENV_HOME`) is the home folder: `HOME_DIR` in
+  `src/core/paths.ts`. Before each command, `src/core/home.ts` writes the
+  shipped files (`compose.yaml`, `services/`) there, embedded at build time by
+  `src/core/shipped-files.ts`. Runtime state lives only there. With
+  `LOCAL_ENV_HOME=. bun run local-env start` the checkout runs in place.
+- `src/core/settings/` defines each `config.json` setting once (`parse`, `ask`,
+  `apply`). `apply` must be idempotent.
+- `logger.callout(level, text)` is for what must not be missed; `logger.box` for
+  summaries. `local-env ui` (hidden) shows every piece of the output: add a new
   piece there.
-- Before each command, `src/core/update-check.ts` says when a newer version can
-  be installed (it reads the Homebrew formula, at most once a day). A checkout
-  skips it, except in tests, which point `LOCAL_ENV_FORMULA_URL` at a fake.
-- `src/core/certificate.ts` checks the mkcert certificate and renews it;
-  `src/core/dns.ts` sets up dnsmasq and `/etc/resolver` and skips sudo when they
-  are already correct (`architecture/wildcard-dns.md`). `start` and `update`
-  call them.
-- `src/telemetry/` writes the telemetry log and sends it
-  (`architecture/ telemetry.md`: the format, the destinations, why). Rules:
-  every signal is logged whatever the setting, and each line says whether the
-  maintainer may get it; only the CLI changes the setting (the dashboard has no
-  switch); a source never configures telemetry; local-env gives the environment
-  (a checkout is `development`), never a config file. The tests get
-  `DO_NOT_TRACK=1`; `tests/support/fake-otlp.ts` is an OTLP receiver (`env` is a
-  company's endpoint, `maintainerEnv` points PostHog at it).
-- `compose.yaml` defines the core stack: `nginx-proxy`, `dockhand`,
-  `catalog-server`, `proxy-connector`, `dashboard`. The CLI always passes
-  `-f <home>/compose.yaml`. The core services have `restart: 'no'`: after a
-  reboot, `local-env start` brings them back with the dashboard agent. Its
-  network, `local-env`, is `external`: `runCompose` creates it before each `up`
-  (`src/core/network.ts`), so `stop` leaves it, and the stopped apps attached to
-  it can still start. `reset` removes it.
-- The dashboard agent (`local-env agent`, hidden) runs `install`, `update`,
-  `deploy` and `skills update` for the dashboard, in a pty, on the Mac. `start`
-  and `update` spawn it detached (`src/core/agent.ts`); `stop` and `reset` end
-  it. It listens on `127.0.0.1:17081` (`LOCAL_ENV_AGENT_PORT`; tests give `0`)
-  and wants the token in `volumes/agent/token`, which only the dashboard mounts.
-  It also watches `volumes/` and `~/.agents/skills` and streams each change on
-  `GET /events`, because on some engines (Lima) the Mac's file events never
-  reach the container. The messages are in
-  `services/dashboard/agent-protocol.ts` (`architecture/dashboard-terminal.md`).
-- `services/proxy/` builds the nginx proxy (plain `nginx:alpine`) and includes
-  `volumes/proxy/routes.conf`. Certificates are generated into
-  `services/proxy/certs/` in the home folder by `local-env setup`.
-  `services/proxy-connector/connector.ts` turns running containers with a
-  `VIRTUAL_HOST` into routes: it attaches them to the proxy network, writes
-  `routes.conf`, `routes.json`, `services.json` and `projects.json`, and reloads
-  nginx.
-- `services/catalog-server/server.ts` serves the `docker/` folder of every
-  source: the build contexts and the compose files Dockhand and the CLI read.
-- `services/dashboard/` serves the dashboard at `https://local-env.dev.test`:
-  `server.ts` serves the app built from `apps/web` (`public/`) and streams its
-  data on `/api/events`. Its Docker page and `local-env deploy` are the catalog
-  of the sources' stack templates (`architecture/docker-catalog.md`). A core
-  service with a `local-env.app` label gets a link in the sidebar.
+- `compose.yaml` defines the core stack. The CLI always passes
+  `-f <home>/compose.yaml`. The core services have `restart: 'no'`. Their
+  network, `local-env`, is `external`: `runCompose` creates it before each `up`,
+  so `stop` leaves it, and `reset` removes it.
+- `src/providers/<name>/` installs one kind of source content through its app
+  (today `docker`). Each implements `Provider` (`src/providers/types.ts`) and is
+  listed in `src/providers/index.ts`.
 - In `apps/web/src`, `components/ui/` holds the shadcn components, as the CLI
-  adds them (`bunx --bun shadcn@latest add <name>`, from the root: it needs a
-  `package.json` beside `components.json`). Everything else is in
-  `features/<feature>/`: one folder per component with an `index.ts` that
-  re-exports it, and the feature's logic beside them. `lib/` is for helpers
-  shared by features. `features/layout/navigation.ts` lists the sidebar. The
-  routes are files in `routes/` (TanStack Router's file-based routing) that only
-  map a path to a page of `features/`. The Vite plugin generates
-  `routeTree.gen.ts` from them, on `dev`, `build:web` and the tests; it is
-  committed, so typecheck runs without a build, and oxlint and oxfmt skip it.
-- `src/sources/` clones, pulls and removes sources: git repos cloned into
-  `volumes/sources/<name>`. A source's manifest, `local-env.yml` at its root,
-  gives its `name` (unique), `label`, `logins`, `secrets`, `skills` and
-  `bootstrap` (`services/dashboard/source-manifest.ts`, shared with the
-  dashboard; `architecture/source-manifest.md`). `schemas/source-manifest.json`
-  is its JSON schema: a new login type or field goes there too (a unit test
-  compares the types). Bootstrap roles make the Mac ready for the logins, so
-  they run before them and get no secret (`architecture/source-bootstrap.md`).
-- `src/providers/<name>/` installs one kind of source content through its app.
-  Today only `docker` (Dockhand, reads `docker/`; `steps/` are idempotent
-  provisioning steps run on every `start`). Each provider implements `Provider`
-  from `src/providers/types.ts` and is listed in `src/providers/index.ts`.
-- Tools are the Ansible roles of the sources (`ansible/<collection>/roles/`); a
-  profile is a role tagged `profile` (`architecture/tools-and-profiles.md`).
-  `services/dashboard/tools.ts` and `role-graph.ts` list them and walk their
-  dependencies, for the dashboard and the CLI. State is in `volumes/tools/`: the
-  dashboard writes `picked.json`, `profile.json` and `variables.json`;
-  `local-env install` writes `installed.json` and `stacks.json` too. Rules:
-  - `install` runs `ansible-playbook` on the Mac, as the user, with local-env's
-    own pinned Ansible (`src/core/ansible.ts`, in `volumes/ansible/`), never
-    Homebrew's `ansible` or the `PATH`'s. It writes its own playbook into a run
-    folder only the user can read (`src/core/run-folder.ts`), removed when the
-    run ends, on SIGINT, SIGTERM and SIGHUP too.
-  - The sudo password goes to Ansible's stdin and is never on the disk. Secrets
-    go through a named pipe of the run folder (`src/core/secret-pipe.ts`).
-  - local-env never uninstalls: it forgets the tools no longer wanted.
-  - Ansible prints JSON events through local-env's own callback
-    (`src/core/ansible-callback/local_env.py`), which
-    `src/core/playbook-output.ts` draws with clack. Tests fake Ansible with
-    `tests/support/factories/ansible.ts`.
-  - The dashboard runs nothing on the Mac itself: it asks the dashboard agent.
-- AI skills (`architecture/skills.md`): a source lists skill repositories in its
-  manifest; only a profile or a pick makes one wanted. `apps/cli/src/skills/`
-  installs them with the Vercel `skills` package, used as a library:
-  `library.ts` is the only module that imports it, every call is global with its
-  telemetry off, and git never prompts. Never touch a skill that local-env did
-  not install (`volumes/skills/installed.json` records the ones it did).
-  `plan.ts` is pure. A skill change writes a `skill` log record that only the
-  company's endpoint gets. Tests run the real library on local git repositories
-  with a temporary `HOME` (`tests/support/skills.ts`): Bun's `os.homedir()`
-  reads `HOME` only at start, so never test it in-process.
-- `volumes/` in the home folder holds runtime data: the Dockhand database, the
-  sources, the tools, the skills and the dashboard agent's files.
+  adds them (`bunx --bun shadcn@latest add <name>`, from the root). Everything
+  else is in `features/<feature>/`: one folder per component with an `index.ts`
+  that re-exports it. The routes are files in `routes/` that only map a path to
+  a page of `features/`. The Vite plugin generates `routeTree.gen.ts`; it is
+  committed, and oxlint and oxfmt skip it.
+- Sources hold the Docker templates and Ansible roles: the CLI ships none.
+  `docs/2-write-a-source/` is the guide for source authors: update it with any
+  change to how templates, tools, logins or secrets are written or updated.
+  Templates are plain Portainer templates, nothing local-env specific.
 
 ## Docs (the site)
 
@@ -184,81 +107,12 @@ holds what we build:
 
 - `architecture/` (not on the docs site) holds one file for each feature, for
   the people and the agents that change local-env: what it does (short, with
-  links to the guides), how it works (one Mermaid diagram at most) and why, then
-  its limits. Its `README.md` gives the sections and the rules, and lists the
-  files. Do not add file lists, endpoint lists or step-by-step flows to these
-  files: the code and its comments give them.
+  links to the guides), how it works (one Mermaid diagram at most), its rules,
+  why, then its limits. Its `README.md` gives the sections and the rules, and
+  lists the files. Do not add file lists, endpoint lists or step-by-step flows
+  to these files: the code and its comments give them.
 - A new feature adds its file in the same pull request as its code. A change to
-  a decision or a limit updates its file. Read the file of a feature before you
-  change it: its "Why" section gives the decisions.
-
-## Sources
-
-`docs/2-write-a-source/` is the guide for source authors. Update it with any
-change to how templates, tools, logins or secrets are written, linked or
-updated.
-
-- The CLI ships no templates. Sources hold them: `docker/templates.json` is a
-  Portainer template list whose stack entries point to
-  `docker/<folder>/compose.yaml`; roles are in `ansible/<name>/`.
-  `catalog-server` serves the list with those entries pointed at itself. Users
-  deploy them from the dashboard's Docker page (`local-env deploy`), not from
-  Dockhand's Templates page, which can't give a stack its secrets: the
-  provisioning steps hide that page (`steps/sidebar.ts`) and remove the lists
-  local-env registered there before (`steps/template-sources.ts`).
-- Templates are plain Portainer templates: nothing local-env specific. A
-  deployed stack is linked to the template with the same top-level compose
-  `name:`, so templates that should get updates need a unique `name:`. Stacks
-  without a matching name (container templates, `"type": 1`) are matched by
-  image: `sources sync` asks once and records the answer; `update` doesn't ask.
-  The user can apply a change, skip that version (`skip` in the link), or unlink
-  the stack (`{ "ignored": true }`, which wins over a matching `name:`).
-  `sources links --forget <stack>` undoes both. The deployed version of each
-  stack is in `volumes/template-links.json`, and `catalog-server` saves every
-  compose version it serves in `volumes/template-snapshots/`: `update` and
-  `sources sync` use the deployed version as the base of a three-way merge, so
-  users' own edits are kept (`src/providers/docker/template-link.ts`,
-  `template-sync.ts`).
-- Templates declare no network and set `VIRTUAL_HOST: <name>` (and
-  `VIRTUAL_PORT` if the image exposes more than one port). `proxy-connector`
-  attaches every container with a `VIRTUAL_HOST` to the `local-env` network,
-  where only the container name is registered, so service names like `db` don't
-  clash between stacks. A short name gets the configured domain.
-- Routed containers also join `local-env-hosts`, where `proxy-connector` gives
-  nginx every routed host as an alias: containers can call
-  `https://<host>.<domain>`. They trust the certificate once the mkcert CA is
-  mounted (`SSL_CERT_FILE`).
-- Use moving image tags (`latest`, a major version) so Dockhand auto-update can
-  pull new images.
-- A relative `build:` builds when Dockhand deploys it. `catalog-server` rewrites
-  it to a git URL on `127.0.0.1:17080` (`host.docker.internal` for Docker's
-  builder) and serves a single-commit copy of each source from
-  `volumes/build-contexts/`. The CLI applies the same rewrite to compare
-  templates with stacks (`services/catalog-server/template-compose.ts`).
-  `update` redeploys stacks whose build folders changed
-  (`src/providers/docker/stack-builds.ts`).
-- `${HOST_HOME}` in a template is replaced with the Mac home folder
-  (`catalog-server` gets it as `HOST_HOME: ${HOME}`): Dockhand's `~` is its own.
-- Logins (`architecture/logins.md`): a source lists the accounts it needs in the
-  `logins` of its manifest, each with a `type`. `src/logins/` reads them: a
-  `LoginType` per file (`types.ts`), `declared.ts`, `state.ts` ("don't ask
-  again", in `volumes/logins.json`), `index.ts` (the types, and the check that
-  `sources add` runs). A `registry` login is for private images
-  (`registryLoginsStep`, `registryTokensStep`); a registry login with
-  `login: <login>` gets its tokens from that session login (`registryToken`).
-  The CLI only changes the Dockhand registry of a full host (`ghcr.io`, not
-  `ghcr.io/team`), and never shows, stores or passes a token on a command line.
-- `aws` and `vault` logins are for the secrets of roles and stacks: local-env
-  keeps no secret, the vendor's CLI keeps the session. A `SessionLoginType`
-  describes its CLI as data, and `session.ts` runs it. The manifest maps secrets
-  by the name of the variable each fills; a role gets the ones it declares as
-  inputs or asks for (`secrets:` in its `local-env.yml`), and only from its own
-  source. `src/logins/wanted.ts`, on top of `prepare.ts` (which serves any
-  consumer, a role or a stack), resolves the logins and secrets of a run before
-  the sudo password, and one that cannot be read stops it before anything runs.
-  A Docker stack gets its secrets the same way
-  (`src/providers/docker/stack-secrets.ts`, saved in Dockhand as secret
-  variables).
+  a rule, a decision or a limit updates its file.
 
 ## Build, Test, and Development Commands
 

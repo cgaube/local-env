@@ -220,6 +220,17 @@ The signals:
 `local_env.private.*` will hold the names of a company's roles, sources and
 templates. The log and the company get them, the maintainer never does.
 
+## Rules
+
+- Every signal goes to the log, whatever the setting. Each line says if the
+  maintainer may get it.
+- Only the CLI changes the `telemetry` setting. The dashboard has no switch.
+- A source never configures telemetry. local-env gives the environment (a
+  checkout is `development`), never a config file.
+- Tests get `DO_NOT_TRACK=1`. `tests/support/fake-otlp.ts` is an OTLP receiver:
+  its `env` is a company's endpoint, its `maintainerEnv` points PostHog at it.
+- A change to the format raises `local_env.schema_version`.
+
 ## Why
 
 ### One format, one way to send

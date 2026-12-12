@@ -54,6 +54,19 @@ readies and reads the logins and secrets of a consumer, a role or a stack.
 a named pipe in the run folder (`apps/cli/src/core/secret-pipe.ts`), never the
 disk.
 
+## Rules
+
+- A new login type adds its definition to `schemas/source-manifest.json`. A unit
+  test compares the types.
+- local-env keeps no AWS or Vault secret. The vendor's CLI keeps the session.
+- The CLI never shows, stores or passes a registry token on a command line. It
+  changes only the Dockhand registry of a full host (`ghcr.io`, not
+  `ghcr.io/team`).
+- Logins and secrets are resolved before the sudo password. A secret that cannot
+  be read stops the run before anything runs.
+- A role gets secrets only from its own source. A stack gets them the same way
+  (`apps/cli/src/providers/docker/stack-secrets.ts`).
+
 ## Why
 
 - **One manifest per source.** A source had `docker/registries.json`, and the

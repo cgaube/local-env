@@ -92,6 +92,23 @@ playbook, with local-env's own Ansible (`apps/cli/src/core/ansible.ts`) and its
 own callback, which `apps/cli/src/core/playbook-output.ts` draws. The stacks
 that the roles need are planned before the playbook and deployed after it.
 
+## Rules
+
+- `local-env install` runs `ansible-playbook` on the Mac, as the user, with
+  local-env's own pinned Ansible (`apps/cli/src/core/ansible.ts`, in
+  `volumes/ansible/`). Never use Homebrew's `ansible` or the one on the `PATH`.
+- The playbook and its files go in a run folder that only the user can read
+  (`apps/cli/src/core/run-folder.ts`). It goes when the run ends, on SIGINT,
+  SIGTERM and SIGHUP too.
+- The sudo password goes to Ansible's stdin and is never on the disk. Secrets go
+  through a named pipe of the run folder (`secret-pipe.ts`).
+- local-env never uninstalls. It forgets the tools that are no longer wanted.
+- The dashboard runs nothing on the Mac itself: it asks the dashboard agent.
+- Tests fake Ansible with `tests/support/factories/ansible.ts`.
+- `services/dashboard/role-graph.ts` has no imports: the web app loads it too.
+  The dashboard writes `picked.json`, `profile.json` and `variables.json`;
+  `install` writes `installed.json` and `stacks.json`.
+
 ## Why
 
 - **The roles of the profile show, locked, not hidden.** A hidden row is a state

@@ -36,9 +36,11 @@ Use these sections, in this order:
    a few lines for what it cannot show. Name the main files. Do not list files,
    endpoints or steps: the code and its comments give them, and a copy here
    drifts.
-3. **Why**: the decisions, and the options that we did not take. Give the reason
+3. **Rules**: what must not break when someone changes the feature, as a short
+   list. Agents read this first.
+4. **Why**: the decisions, and the options that we did not take. Give the reason
    for each. A new reader cannot get this from the code.
-4. **Limits**: what the feature does not do, on purpose or not yet.
+5. **Limits**: what the feature does not do, on purpose or not yet.
 
 Name the nodes of the diagram with the real names (the command, the file, the
 service), and keep it to one question.

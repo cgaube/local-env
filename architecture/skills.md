@@ -43,6 +43,20 @@ nothing on the Mac: the dashboard agent does each action
 (`apps/cli/src/skills/actions.ts`), and reads the report of the page from files
 and the disk, with no network (`report.ts`).
 
+## Rules
+
+- `apps/cli/src/skills/library.ts` is the only module that imports the Vercel
+  `skills` library. Every call is global and passes `telemetry: false`. Git
+  never prompts.
+- Never touch a skill that local-env did not install. `installed.json` records
+  the ones it did.
+- `plan.ts` is pure: it does no I/O. Put the decisions there.
+- A skill change writes a `skill` log record that only the company's endpoint
+  gets (`shared` is false).
+- Tests run the real library on local git repositories with a temporary `HOME`
+  (`tests/support/skills.ts`). Bun's `os.homedir()` reads `HOME` only at start:
+  never test it in-process.
+
 ## Why
 
 - **The Vercel skills library, not `gh skill`.** The library installs for many

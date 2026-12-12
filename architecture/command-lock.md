@@ -46,6 +46,12 @@ lock around it.
 `LOCAL_ENV_COMMAND_LOCK_HELD=1`: the new process takes none, and removes the
 variable so that the agent it starts takes its own.
 
+## Rules
+
+- Each command says if it changes local-env (`changesState`, required). A test
+  checks it.
+- `update` hands its lock to the new version (`LOCAL_ENV_COMMAND_LOCK_HELD`).
+
 ## Why
 
 - **One lock for the whole command, not one for each file.** A command reads the

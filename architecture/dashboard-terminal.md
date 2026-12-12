@@ -80,6 +80,19 @@ the command in a pty (`Bun.Terminal`) and streams the output back. It also
 streams the changes of `volumes/` and the start and end of each run on
 `GET /events`. The messages are in `services/dashboard/agent-protocol.ts`.
 
+## Rules
+
+- The agent listens on `127.0.0.1:17081` only (`LOCAL_ENV_AGENT_PORT`; tests
+  give `0`). It wants the token in `volumes/agent/token`, which only the
+  dashboard mounts.
+- The agent exits by itself (it does not use `exit()`): the run ends, then it
+  replaces itself on an `update`.
+- The agent streams file changes because on some engines (Lima) the Mac's file
+  events never reach the container.
+- The dashboard accepts a POST to the agent only from its own pages (the
+  `Origin` header).
+- The messages are in `services/dashboard/agent-protocol.ts`.
+
 ## Why
 
 - **A process on the Mac, not the dashboard.** The dashboard runs in a
