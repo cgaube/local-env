@@ -59,6 +59,17 @@ stacks that tools need. A stack is **Deployed** when Dockhand has a stack of the
 template's name. **Running** or **Stopped** comes from the routes and from the
 state of the compose containers (`volumes/proxy/projects.json`).
 
+## Rules
+
+- Templates are plain Portainer templates: nothing local-env specific. A stack
+  is linked to the template with the same top-level compose `name:`.
+- Templates declare no network. `proxy-connector` attaches every container with
+  a `VIRTUAL_HOST` to the `local-env` network.
+- Users deploy from the dashboard (`local-env deploy`), not from Dockhand's
+  Templates page, which can not give a stack its secrets.
+- `update` and `sources sync` use the deployed version as the base of a
+  three-way merge, so the user's edits stay.
+
 ## Why
 
 - **Our own catalog, not Dockhand's Templates page.** A deploy from Dockhand's

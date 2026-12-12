@@ -61,6 +61,13 @@ revision: a hash of their folders, their dependencies' and the values of their
 inputs. `apps/cli/src/core/bootstrap.ts` runs the pending ones in one playbook,
 and writes the revision to `volumes/tools/bootstrap.json` only when it succeeds.
 
+## Rules
+
+- A bootstrap role, and its dependencies, get no secret, name no login and need
+  no stack: they run before the logins.
+- `sources add` refuses a source whose bootstrap breaks these rules, and
+  `doctor` reports it.
+
 ## Why
 
 - **A bootstrap gets no secret.** This is the rule that makes the order work. A
