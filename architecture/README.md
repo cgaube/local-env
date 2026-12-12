@@ -1,12 +1,14 @@
 # How local-env works
 
 One page for each feature of local-env. Each page tells what the feature does,
-how it works, and why it works that way.
+how it works, and why it works that way. The "Why" and "Limits" sections are the
+reason these pages exist: they hold the decisions that the code cannot show.
 
 > [!NOTE]
-> These pages are for the people who change local-env. To use it, read the
-> [User guide](../1-user-guide/1-install.md). To write a source, read
-> [Write a source](../2-write-a-source/1-source-repo.md).
+> These pages are for the people and the agents that change local-env. They are
+> not on the docs site. To use local-env, read the
+> [User guide](../docs/1-user-guide/1-install.md). To write a source, read
+> [Write a source](../docs/2-write-a-source/1-source-repo.md).
 
 | Feature                                     | What it does                                                         |
 | ------------------------------------------- | -------------------------------------------------------------------- |
@@ -23,29 +25,23 @@ how it works, and why it works that way.
 
 ## Write a feature page
 
-Every new feature gets a file in `docs/3-how-it-works/`, in the same pull
-request as its code. A change to how a feature works updates its file.
+Every new feature gets a file in `architecture/`, in the same pull request as
+its code. A change to a decision, or to a limit, updates its file.
 
 Use these sections, in this order:
 
-1. **What it does**: the feature as the user sees it. Give the commands, the
-   dashboard pages and the files that the user touches.
-2. **How it works**: one or more [Mermaid](https://mermaid.js.org) diagrams,
-   then the text that the diagrams cannot show. Name the files of the code
-   (`apps/cli/src/core/tools.ts`), so that a reader can find them.
+1. **What it does**: a short summary, with links to the user guide and the
+   source guide, which hold the details. Do not copy them here.
+2. **How it works**: one [Mermaid](https://mermaid.js.org) diagram at most, and
+   a few lines for what it cannot show. Name the main files. Do not list files,
+   endpoints or steps: the code and its comments give them, and a copy here
+   drifts.
 3. **Why**: the decisions, and the options that we did not take. Give the reason
-   for each. This is the section that a new reader cannot get from the code.
+   for each. A new reader cannot get this from the code.
 4. **Limits**: what the feature does not do, on purpose or not yet.
 
-Rules for the diagrams:
-
-- Use the diagram type that fits the question. A `flowchart` shows the decisions
-  of a command. A `sequenceDiagram` shows the calls between the CLI, the
-  containers and the files. An `erDiagram` or a `flowchart` shows how the files
-  point to each other.
-- Name the nodes with the real names: the command, the file, the service.
-- Keep each diagram to one question. Two small diagrams are better than one
-  large diagram.
+Name the nodes of the diagram with the real names (the command, the file, the
+service), and keep it to one question.
 
 Write in simple English: short sentences, one fact for each sentence, the same
 word for the same thing in all the files.

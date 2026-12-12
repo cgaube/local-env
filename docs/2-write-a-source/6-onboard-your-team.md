@@ -110,8 +110,9 @@ the maintainer. `local-env doctor` shows where it goes. To send nothing at all,
 set `OTEL_SDK_DISABLED=true`. To send local-env somewhere else than your other
 tools, use `LOCAL_ENV_OTEL_EXPORTER_OTLP_ENDPOINT` and
 `LOCAL_ENV_OTEL_EXPORTER_OTLP_HEADERS` instead: they win over the standard
-variables. [Telemetry](../3-how-it-works/telemetry.md#for-a-company) lists the
-variables, the attributes, and how to collect the log file instead.
+variables.
+[Telemetry](https://github.com/cgaube/local-env/blob/main/architecture/telemetry.md#for-a-company)
+lists the variables, the attributes, and how to collect the log file instead.
 [Team dashboards](8-team-dashboards.md) gives a ready-made Grafana dashboard.
 
 ## Why `bash -c "$(curl …)"`, not `curl … | bash`

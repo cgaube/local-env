@@ -14,7 +14,7 @@ import lockfile from 'proper-lockfile'
 import { HOME_DIR } from '#cli/core/paths.js'
 
 // What local-env keeps about skills, in volumes/skills/ of the home folder
-// (docs/3-how-it-works/skills.md). The files of the skills themselves are in
+// (architecture/skills.md). The files of the skills themselves are in
 // ~/.agents/skills and the skills library's own lock: local-env reads them
 // again on each run and never copies their state here.
 export const SKILLS_DIR = join(HOME_DIR, 'volumes/skills')

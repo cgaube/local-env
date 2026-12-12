@@ -93,8 +93,8 @@ holds what we build:
   (`LOCAL_ENV_POSTHOG_URL`). Only the CLI changes the setting: the dashboard has
   no switch for it, so nobody thinks about it again. The dashboard records no
   signals of its own yet. A source never configures telemetry.
-  `docs/3-how-it-works/telemetry.md` gives the format, explains why, and what is
-  not built yet.
+  `architecture/telemetry.md` gives the format, explains why, and what is not
+  built yet.
 - `src/core/certificate.ts` checks the mkcert certificate (missing, expired,
   expiring within 30 days, wrong domain, other CA) and renews it. `start` and
   `update` call it. `src/core/dns.ts` sets up dnsmasq and `/etc/resolver`, and
@@ -108,7 +108,7 @@ holds what we build:
   lock (`src/core/command-lock.ts`, proper-lockfile, `command.lock` in the home
   folder) for each `changesState` command once the frame is open; a second one
   stops at once and names the first. `update` hands its lock over to the new
-  version (`LOCAL_ENV_COMMAND_LOCK_HELD`). `docs/3-how-it-works/command-lock.md`
+  version (`LOCAL_ENV_COMMAND_LOCK_HELD`). `architecture/command-lock.md`
   explains why.
 - Commands never call `process.exit()`: they throw with `exit(code)` or, in a
   `catch`, `fail(message, error)` (`src/utils/exit.ts`; a cancelled prompt
@@ -147,7 +147,7 @@ holds what we build:
   start and end, on `GET /events`, which the dashboard follows: on some engines
   (Lima), the Mac's file events never reach the container.
   `services/dashboard/agent-protocol.ts` holds the messages.
-  `docs/3-how-it-works/dashboard-terminal.md` explains why.
+  `architecture/dashboard-terminal.md` explains why.
 - `services/proxy/` builds the nginx proxy (plain `nginx:alpine`). It includes
   the routes that `proxy-connector` generates into `volumes/proxy/routes.conf`.
   Certificates are generated into `services/proxy/certs/` in the home folder by
@@ -171,8 +171,8 @@ holds what we build:
   deployed. `local-env deploy` (`src/commands/deploy.ts`) deploys one template
   once, with `src/providers/docker/stack-deploy.ts` (shared with `install`:
   registry logins, vault secrets, asked `${NAME:?help}` variables,
-  `POST /stacks`, the link). `docs/3-how-it-works/docker-catalog.md` explains
-  why. The Overview (`features/overview/`) starts with **Needs attention**
+  `POST /stacks`, the link). `architecture/docker-catalog.md` explains why. The
+  Overview (`features/overview/`) starts with **Needs attention**
   (`attention.ts`: what the page sees that waits for you, each with a command to
   copy or a page) beside **Health** (the core services and the agent; the table
   in a sheet), then Sources, each with its logins. A core service with a
@@ -199,22 +199,22 @@ holds what we build:
   manifest, `local-env.yml` at its root, gives its `name` (unique: the folder,
   the same on every Mac; else the repo's name), its `label` and its `logins`
   (`services/dashboard/source-manifest.ts`, shared with the dashboard;
-  `docs/3-how-it-works/source-manifest.md`). Its `bootstrap` lists roles that
-  make the Mac ready for its logins (a CLI, an AWS profile): they run before the
-  logins, so they and their dependencies get no secret, name no login and need
-  no stack (`services/dashboard/bootstrap.ts`, shared with the dashboard,
-  resolves and checks them and hashes their folders, their dependencies' and the
-  values of their inputs; `src/core/bootstrap-plan.ts` gives it the CLI's
-  sources; `sources add` refuses a source that breaks it, `doctor` reports it).
+  `architecture/source-manifest.md`). Its `bootstrap` lists roles that make the
+  Mac ready for its logins (a CLI, an AWS profile): they run before the logins,
+  so they and their dependencies get no secret, name no login and need no stack
+  (`services/dashboard/bootstrap.ts`, shared with the dashboard, resolves and
+  checks them and hashes their folders, their dependencies' and the values of
+  their inputs; `src/core/bootstrap-plan.ts` gives it the CLI's sources;
+  `sources add` refuses a source that breaks it, `doctor` reports it).
   `src/core/bootstrap.ts` runs them through `runPlaybook`, one playbook for all,
   and records the hash by source in `volumes/tools/bootstrap.json` once it
   succeeds: `install` and `login` run the ones that never ran or changed first,
   `sources add` asks, `sources sync` and `update` ask for a changed one,
   `sources bootstrap` runs them anyway, `start` never
-  (`docs/3-how-it-works/source-bootstrap.md`). Their roles count as wanted, like
-  the profile and the picks. The dashboard's Tools page leaves out the roles
-  they list; the Overview shows each bootstrap in its source's panel and in
-  Needs attention (`features/bootstrap/`).
+  (`architecture/source-bootstrap.md`). Their roles count as wanted, like the
+  profile and the picks. The dashboard's Tools page leaves out the roles they
+  list; the Overview shows each bootstrap in its source's panel and in Needs
+  attention (`features/bootstrap/`).
 - `src/providers/<name>/` installs one kind of source content through its app:
   `docker` (Dockhand, reads `docker/`; `steps/` are idempotent provisioning
   steps run on every `start`). Each provider implements `Provider` from
@@ -278,18 +278,18 @@ holds what we build:
   its login), linked to their template, once: `stacks.json` keeps them from
   coming back (`src/providers/docker/required-stacks.ts`, on top of
   `stack-deploy.ts`). The dashboard runs nothing on the Mac itself: it asks the
-  dashboard agent. `docs/3-how-it-works/tools-and-profiles.md` explains why.
-- AI skills (`docs/3-how-it-works/skills.md`): a source lists skill repositories
-  in the `skills` of its manifest (each narrowed by `skills` and pinned by
-  `ref`): the catalog. Only a profile names skills it installs, in the `skills`
-  of its `local-env.yml` (`Role.skills`, empty for other roles; `wantedSkills`
-  of `role-graph.ts`, on the roots of `install`): those of your profile:
-  `<skill>` from its own source's manifest, `<source>/<skill>` from another's,
-  as for stacks (`wantersFrom`), installed with no question.
-  `apps/cli/src/skills/` installs them with the Vercel `skills` package, used as
-  a library: `library.ts` is the only module that imports it, every call is
-  global with its telemetry off, and git never prompts. Each skill has one copy
-  in `~/.agents/skills/<name>` (the agents that read this folder can't be turned
+  dashboard agent. `architecture/tools-and-profiles.md` explains why.
+- AI skills (`architecture/skills.md`): a source lists skill repositories in the
+  `skills` of its manifest (each narrowed by `skills` and pinned by `ref`): the
+  catalog. Only a profile names skills it installs, in the `skills` of its
+  `local-env.yml` (`Role.skills`, empty for other roles; `wantedSkills` of
+  `role-graph.ts`, on the roots of `install`): those of your profile: `<skill>`
+  from its own source's manifest, `<source>/<skill>` from another's, as for
+  stacks (`wantersFrom`), installed with no question. `apps/cli/src/skills/`
+  installs them with the Vercel `skills` package, used as a library:
+  `library.ts` is the only module that imports it, every call is global with its
+  telemetry off, and git never prompts. Each skill has one copy in
+  `~/.agents/skills/<name>` (the agents that read this folder can't be turned
   off); each detected agent with its own folder (Claude Code) gets a relative
   link to it, unless `volumes/skills/agents.json` turns it off.
   `volumes/skills/installed.json` records only the skills local-env installed
@@ -326,33 +326,35 @@ holds what we build:
 
 ## Docs (the site)
 
-- `docs/` is the docs site (https://cgaube.github.io/local-env), in three
-  sections: `1-user-guide/` (the guide for users), `2-write-a-source/` (the
-  guide for source authors) and `3-how-it-works/` (one file for each feature);
-  `index.md` is its home. VitePress builds it (`docs/.vitepress/`: `config.ts`,
-  and `sidebar.ts`, which builds the sidebar from the folders), and
-  `.github/workflows/docs.yml` publishes it to GitHub Pages with each release
-  (`release.yml` calls it once the version is released, so a merged docs change
-  waits for the next release; run it by hand to publish sooner). Its theme
-  (`theme/style.css`) takes the logo's colors, and the logo is
-  `docs/public/logo.svg`, a copy of `.github/logo.svg`. A page is named by its
-  `# ` title; a number before a dash orders the folders and files and is not in
-  the URLs (`1-user-guide/1-install.md` is `/user-guide/install`). Links between
-  pages are relative links to the `.md` files, numbers included, so they work on
-  GitHub too. `bun run docs:dev` serves it with hot reload; `bun run docs:build`
-  (in CI) fails on a link to a page that does not exist. Write `{{ }}` only in
-  code: VitePress reads it as Vue elsewhere.
+- `docs/` is the docs site (https://cgaube.github.io/local-env), in two
+  sections: `1-user-guide/` (the guide for users) and `2-write-a-source/` (the
+  guide for source authors); `index.md` is its home. VitePress builds it
+  (`docs/.vitepress/`: `config.ts`, and `sidebar.ts`, which builds the sidebar
+  from the folders), and `.github/workflows/docs.yml` publishes it to GitHub
+  Pages with each release (`release.yml` calls it once the version is released,
+  so a merged docs change waits for the next release; run it by hand to publish
+  sooner). Its theme (`theme/style.css`) takes the logo's colors, and the logo
+  is `docs/public/logo.svg`, a copy of `.github/logo.svg`. A page is named by
+  its `# ` title; a number before a dash orders the folders and files and is not
+  in the URLs (`1-user-guide/1-install.md` is `/user-guide/install`). Links
+  between pages are relative links to the `.md` files, numbers included, so they
+  work on GitHub too. `bun run docs:dev` serves it with hot reload;
+  `bun run docs:build` (in CI) fails on a link to a page that does not exist.
+  Write `{{ }}` only in code: VitePress reads it as Vue elsewhere.
 - A change that users or source authors see updates their guide in the same pull
   request.
 
 ## Feature docs
 
-- `docs/3-how-it-works/` holds one file for each feature: what it does, how it
-  works (Mermaid diagrams) and why, then its limits. Its `0-index.md` gives the
-  sections and the rules for the diagrams, and lists the files.
+- `architecture/` (not on the docs site) holds one file for each feature, for
+  the people and the agents that change local-env: what it does (short, with
+  links to the guides), how it works (one Mermaid diagram at most) and why, then
+  its limits. Its `README.md` gives the sections and the rules, and lists the
+  files. Do not add file lists, endpoint lists or step-by-step flows to these
+  files: the code and its comments give them.
 - A new feature adds its file in the same pull request as its code. A change to
-  how a feature works updates its file, diagrams included. Read the file of a
-  feature before you change it: its "Why" section gives the decisions.
+  a decision or a limit updates its file. Read the file of a feature before you
+  change it: its "Why" section gives the decisions.
 
 ## Sources
 
@@ -406,7 +408,7 @@ holds what we build:
   `https://<host>.<domain>`, which otherwise resolves to themselves. They trust
   the certificate once the mkcert CA is mounted (`SSL_CERT_FILE`).
 - A source lists the accounts it needs in the `logins` of its manifest, each
-  with a `type` (`docs/3-how-it-works/logins.md`). `src/logins/` reads them: a
+  with a `type` (`architecture/logins.md`). `src/logins/` reads them: a
   `LoginType` per file (`types.ts`), `declared.ts` (the logins of one type in
   every source, grouped by identity), `state.ts` ("don't ask again", in
   `volumes/logins.json`), `index.ts` (the types, and the check of a manifest's

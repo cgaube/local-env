@@ -2,7 +2,7 @@
 // routes and core services, the sources' content counts, their Docker
 // templates (services/dashboard/templates.ts), the tools
 // (services/dashboard/tools.ts), the dashboard agent, Dockhand's stacks and
-// the skills (docs/3-how-it-works/skills.md)
+// the skills (architecture/skills.md)
 import type {
   AgentState,
   SkillsState,

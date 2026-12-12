@@ -56,37 +56,10 @@ flowchart TD
   logins --> roles["install: roles, secrets, then stacks"]
 ```
 
-- `services/dashboard/bootstrap.ts`, shared by the CLI and the dashboard, only
-  reads. It finds each role that `bootstrap` names (in the source first, then in
-  any source, as Ansible finds a dependency), walks their dependencies
-  (`role-graph.ts`), and checks each role of the run. It makes the revision: a
-  hash of the id and the revision of each role of the run (each revision is a
-  hash of the role's folder), and of the values that their inputs get from
-  `variables.json` (never a secret). `apps/cli/src/core/bootstrap-plan.ts` gives
-  it the sources and the values of the CLI.
-- `apps/cli/src/core/bootstrap.ts` runs the bootstraps through `runPlaybook` of
-  `tools.ts`: the same run folder, collection links, Galaxy collections, inputs,
-  sudo password on stdin and clack output as an install. All the pending
-  bootstraps go in one playbook, so the password is asked once.
-- `volumes/tools/bootstrap.json` keeps, by source, the revision that ran and
-  when. It is written only when the playbook succeeds: a bootstrap that failed
-  runs again next time. The revision is made again after the run, with the
-  values the run asked for and saved.
-- The bootstrap roles go in `installed.json` like the tools. They are roots,
-  like the profile and the picks: `forgetUnwanted` keeps them, and
-  `currentRoots` gives their inputs to `local-env vars`.
-- The dashboard's `tools` topic gives the bootstraps of the sources, with their
-  state (`done`, `never`, `changed`, `blocked`). The Tools page leaves out the
-  roles they list, and counts the roles those include as wanted, so one that a
-  bootstrap installed is not "unpicked". The Variables sheet shows their inputs.
-  The Overview shows each bootstrap in the panel of its source
-  (`features/bootstrap/`), and one that waits for you in Needs attention, with
-  its command.
-- `sources add` checks the bootstrap after the clone (`checkSource` of
-  `addSource`), and removes the source when it can't run.
-- `install` refreshes the ECR tokens again after the playbook, before the stacks
-  deploy (`registryTokensStep`). A role may have just written the AWS profile
-  that the tokens come from.
+`services/dashboard/bootstrap.ts` finds the roles, checks them and makes the
+revision: a hash of their folders, their dependencies' and the values of their
+inputs. `apps/cli/src/core/bootstrap.ts` runs the pending ones in one playbook,
+and writes the revision to `volumes/tools/bootstrap.json` only when it succeeds.
 
 ## Why
 

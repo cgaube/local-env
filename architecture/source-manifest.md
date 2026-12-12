@@ -54,15 +54,6 @@ skills: # see Skills: the repositories of the catalog of AI agent skills
 
 ## How it works
 
-- `schemas/source-manifest.json` is the JSON schema of the manifest, served from
-  GitHub (`raw.githubusercontent.com/cgaube/local-env/main/…`). A manifest names
-  it on its first line (`# yaml-language-server: $schema=…`) or in a `$schema:`
-  key, which local-env ignores. The schema is stricter than the CLI: it marks
-  fields that it does not know, which the CLI ignores.
-  `apps/cli/tests/unit/logins/manifest-schema.test.ts` checks that it has the
-  name rules and the login types of the CLI: a new type of login adds its
-  definition there.
-
 ```mermaid
 flowchart TD
   add["local-env sources add &lt;repo&gt;"] --> clone["clone into volumes/sources/.adding-&lt;pid&gt;"]
@@ -79,22 +70,9 @@ flowchart TD
   unique -- no --> move["move to volumes/sources/&lt;name&gt;"]
 ```
 
-- `services/dashboard/source-manifest.ts` reads and checks the manifest:
-  `readSourceManifest(dir)` gives `{ name, label, logins, secrets, bootstrap }`,
-  `null` without a file, or throws a `SourceManifestError` that names the field.
-  `tryReadSourceManifest` gives `null` for a manifest that is not valid: for
-  what only shows it. It imports nothing of the CLI, so the dashboard
-  (`server.ts`, the `label` of each source) and the CLI share it.
-- `addSource` (`apps/cli/src/sources/sources.ts`) clones into
-  `volumes/sources/.adding-<pid>`. `listSources` and the dashboard skip it: the
-  name of a source cannot start with a dot. It renames the folder when the name
-  is known, and removes it on any error.
-- `sources list` and the select of `sources remove` show
-  `Acme Platform (acme-platform)` (`describeSource`).
-- `sources sync` pulls the sources, then reads their manifests again. If the
-  `name` of a manifest is not the name of its folder, it warns and tells the
-  user to remove the source and add it again. The source still works under its
-  old name until then.
+`services/dashboard/source-manifest.ts` reads the manifest, for the CLI and the
+dashboard. `schemas/source-manifest.json` is its JSON schema, for editors. A
+unit test checks that it has the login types of the CLI.
 
 ## Why
 

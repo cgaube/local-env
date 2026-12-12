@@ -10,7 +10,7 @@ import { HOME_DIR } from '#cli/core/paths.js'
 // stack twice. A command that only reads (status, doctor) takes no lock.
 // The second one stops at once and says which command runs: waiting would
 // leave a dashboard run, or a terminal, hanging with no word.
-// docs/3-how-it-works/command-lock.md explains why.
+// architecture/command-lock.md explains why.
 
 // In the home folder: one lock per home, as tests and checkouts have their own
 export const COMMAND_LOCK = join(HOME_DIR, 'command.lock')

@@ -6,7 +6,7 @@ import { join } from 'path'
 // the variable of its name. The values go from local-env to Ansible through
 // the kernel, never to the disk. Each one is tagged !unsafe: Ansible never
 // templates it, so a secret can hold `{{`.
-// docs/3-how-it-works/logins.md explains why.
+// architecture/logins.md explains why.
 
 // "value" as YAML: a JSON string is a valid double-quoted YAML scalar
 const unsafe = (value: string) => `!unsafe ${JSON.stringify(value)}`

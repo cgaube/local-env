@@ -5,110 +5,11 @@ that tools need and the variables that tools need.
 
 ## What it does
 
-A **tool** is an Ansible role in a source. The roles are grouped in Ansible
-collections: `ansible/<collection>/galaxy.yml` gives the namespace and the name
-of the collection, and its roles are in `ansible/<collection>/roles/<role>/`.
-The full name of a role is `<namespace>.<collection>.<role>`. A folder of
-`ansible/` without `galaxy.yml` is a plain role, named by its folder. A
-**profile** is a tool that is a set of other tools. The user installs tools and
-profiles on the Mac with `local-env install`.
-
-- The Tools page of the dashboard lists the tools of every source. The user
-  picks tools there with a switch. Picking a tool does not install it.
-- **Install** is at the bottom of the sidebar, on every page
-  (`features/layout/nav-install/`): it applies the whole setup. When the next
-  install has something to do, the button is primary, with the count: the tools
-  to install or update, the unpicked tools that it forgets, and the skills to
-  install or remove. A profile counts as one change only when its own tasks
-  changed and no tool waits. Its second line gives the count by kind. The
-  tables, the card of your profile and the Skills page show what waits. The
-  button runs `local-env install` on the Mac at once, through the dashboard
-  agent, and shows it in a terminal
-  ([Dashboard terminal](dashboard-terminal.md)). The terminal shows what the
-  install does and asks for the sudo password. When only skills wait, it runs
-  `local-env skills update`. Without the agent, the button is disabled and its
-  second line gives the command.
-- `local-env install` installs the picked tools and the profile of the user. If
-  the user has no profile and picked no tools, it asks for a profile in a
-  terminal, with a select. It saves the profile (not with `--no-save`) and
-  installs it. "No profile", or no terminal, shows the command and the URL of
-  the Tools page.
-- `local-env install <profile>` saves this profile as the profile of the user,
-  then installs it. Later, `local-env install` installs it again with the picked
-  tools. If the user has another profile saved, the CLI asks first ("Switch your
-  profile from Backend to Frontend?"). Answering no changes nothing and installs
-  nothing. Without a terminal, the CLI does not switch, unless `--yes`.
-- `local-env install <profile> --no-save` installs the profile one time. The
-  saved profile does not change.
-- The user names a profile by its short name (`backend`) or its full name
-  (`acme.profiles.backend`). If several profiles have this short name, the CLI
-  asks for the full name. Only plain roles of the same name in two sources share
-  a full name: the user writes `<source>/<name>`. The label is not a name to
-  type: it can be a sentence. The CLI shows the name to type beside the label.
-- The dashboard and the CLI show the `label` of the role's `local-env.yml`, or
-  else the folder name of the role, title-cased: `git_extras` shows as
-  `Git Extras`. A brand name (`TablePlus`) needs a label.
-- local-env never uninstalls. When a tool is no longer wanted, it stays on the
-  Mac. local-env removes it from the list of installed tools and shows a message
-  at the end ("No longer wanted, still on this Mac"). The message has one list:
-  the tools unpicked, and the picks that left the sources ("(no longer in your
-  sources)"), which `install` unpicks. A profile that left the sources is said
-  once, at the start: it changes what the install runs.
-- The Profiles page of the dashboard (`/profiles`) lists every profile, with a
-  search, a source filter and pages for hundreds of them. A card at the top
-  shows the current profile: its tools to install and its stacks to deploy. A
-  side panel shows all that a profile brings before the user picks it. The "Use"
-  button saves the profile.
-- The top of the sidebar, above the pages, shows the current profile, or "No
-  profile" (`features/layout/nav-profile/`), where sidebar-07 puts its team
-  switcher: the profile decides what the pages show. It is the only item of the
-  sidebar that opens the Profiles page, and it is highlighted there.
-  **Install**, **Update**, then the version, are at the bottom. If the sources
-  have no profile, it is not there.
-- The Tools page shows the roles of the profile with the others, each with a
-  locked switch ("In the backend profile"), like the skills of the profile on
-  the Skills page. **For your profile** in the **Status** filter shows only
-  them, whatever their status. Their inputs stay in the Variables sheet, which
-  holds the whole next install. The profiles are not rows of the Tools page.
-- A role can need Docker stacks (`local-env.yml`). `local-env install` deploys
-  the stacks that are missing, after one confirmation (`--yes` does not ask). It
-  deploys each stack one time. If the user removes the stack, it stays removed.
-- A role can need values from the user: its **variables**, declared in
-  `meta/argument_specs.yml`, the format of Ansible. The code calls each declared
-  variable an input. The Tools and Profiles pages have a **Variables** button in
-  their header (`features/tools/tool-actions/`). It opens one sheet with the
-  variables of all that the next install runs: the profile, the picks, what they
-  include, and Galaxy roles (`features/tools/variables-sheet/`).
-- `local-env vars` lists the variables of your tools and their state, then the
-  saved values that they no longer use. `local-env vars set <name> <value>`
-  saves a value, or asks for it without a value (a select for choices, a yes/no
-  for a bool, text else; without a name, it asks which variables, several at
-  once, then saves them together), and `local-env vars unset <name>` removes it
-  (`apps/cli/src/commands/vars.ts`). `local-env variables` is the same command.
-- A variable is one field, because Ansible's variables are global. The fields
-  are in panels that fold, one for each role, under the first role that declares
-  the variable (`features/tools/role-input-panel/`). The profile's panel is
-  always first. It holds all the values of the profile: the inputs it declares,
-  and the values it sets for its tools. A field says which other roles use it,
-  and when two roles declare it differently. A panel header counts the inputs
-  and the missing values. The first panel is open, and also each panel with a
-  missing value or a value that is not valid.
-- The sheet has two tabs. **Your tools** holds the inputs of the next install.
-  **Saved** holds the saved values that none of them takes, in panels by the
-  role of the catalog that declares them, the profiles first, with a button to
-  remove each.
-- A value that a role which runs sets for another (the profile, in the `vars:`
-  of its dependency) wins: its owner chose it. Its field is disabled, with that
-  value and "Set by …".
-- Picking a tool does not need its values. When a required input has no value,
-  the Variables button says how many are missing. The Install button counts only
-  the changes. It is disabled until the values are set, and its tooltip says
-  why. `local-env install` asks in the terminal for a required input without a
-  value and without a default. It gives the values to Ansible as extra vars.
-- The values stay in `variables.json` when the user unpicks a tool, changes the
-  profile, or when the role leaves the sources.
-- `local-env install --dry-run` shows what the install runs and the state of
-  each input. It runs, asks and writes nothing.
+A **tool** is an Ansible role in a source, grouped in a collection. A
+**profile** is a tool that is a set of other tools. The user picks tools on the
+Tools page and a profile on the Profiles page of the dashboard, then runs
+`local-env install` (the **Install** button runs it too). Picking installs
+nothing.
 
 A profile is a plain Ansible role. The tag `profile` in `galaxy_tags` marks it.
 Its dependencies are the tools and profiles that it contains:
@@ -123,87 +24,20 @@ dependencies:
   - acme.runtimes.node
 ```
 
+The guides give the details: [Tools](../docs/1-user-guide/4-tools.md) for the
+user, and [Write a source](../docs/2-write-a-source/3-tools.md) and
+[Tool variables](../docs/2-write-a-source/4-variables.md) for the author. In
+short:
+
+- local-env never uninstalls. A tool that is no longer wanted stays on the Mac.
+- A role can need Docker stacks (`stacks:` in its `local-env.yml`). `install`
+  deploys the missing ones once, after one confirmation.
+- A role can need values, its **variables** (`meta/argument_specs.yml`). The
+  Variables sheet and `local-env vars` set them. `install` asks for a required
+  one without a value.
+- `local-env install --dry-run` shows what the install runs, and runs nothing.
+
 ## How it works
-
-### The files
-
-```mermaid
-flowchart LR
-  subgraph source["volumes/sources/#lt;source#gt;/ansible/#lt;collection#gt;/"]
-    galaxy["galaxy.yml<br/>namespace, name, Galaxy collections"]
-    subgraph role["roles/#lt;role#gt;/"]
-      meta["meta/main.yml<br/>description, tags, dependencies"]
-      specs["meta/argument_specs.yml<br/>inputs"]
-      settings["local-env.yml<br/>label, the stacks it needs"]
-      tasks["tasks/ and other files<br/>revision hash, become"]
-    end
-  end
-
-  subgraph tools["volumes/tools/"]
-    picked["picked.json<br/>the picked tools"]
-    profile["profile.json<br/>the profile of the user"]
-    installed["installed.json<br/>what the installs ran"]
-    stacks["stacks.json<br/>the stacks install deployed"]
-    variables["variables.json<br/>the values of the inputs"]
-    collections["collections/<br/>the Galaxy collections"]
-  end
-
-  dashboard["dashboard<br/>services/dashboard/server.ts"]
-  cli["local-env install<br/>apps/cli/src/commands/install.ts"]
-
-  source -- read --> dashboard
-  source -- read --> cli
-  dashboard -- "writes (PUT /api/tools/picked)" --> picked
-  dashboard -- "writes (PUT /api/tools/profile)" --> profile
-  dashboard -- "writes (PATCH /api/tools/variables)" --> variables
-  cli -- "writes (the answers)" --> variables
-  variables -- read --> cli
-  collections -- "read (inputs)" --> dashboard
-  playbook -- read --> cli
-  profile -- read --> cli
-  cli -- "writes (install #lt;profile#gt;)" --> profile
-  cli -- writes --> installed
-  cli -- writes --> stacks
-  installed -- read --> dashboard
-```
-
-`services/dashboard/tools.ts` reads and writes these files. The dashboard and
-the CLI both use it, so they read the files the same way. The id of a role is
-`<source>/<full name>`. `picked.json` holds the ids of the picks. A pick whose
-role is no longer in a source stays there, so the user can unpick it.
-
-### What `local-env install` runs
-
-The **roots** are the profile and the picked tools. The **wanted** tools are the
-roots and all the tools that they include, at all depths. A dependency is found
-by its name, in all the sources, as Ansible finds it: by its full name, or by
-its short name in the collection of the role that names it.
-
-```mermaid
-flowchart TD
-  backend["acme.profiles.backend<br/>profile, saved"]
-  base["acme.profiles.base<br/>profile"]
-  git["acme.tools.git"]
-  node["acme.tools.node"]
-  jq["acme.tools.jq<br/>picked"]
-
-  backend --> base
-  backend --> node
-  base --> git
-
-  classDef root fill:#dbeafe,stroke:#2563eb
-  class backend,jq root
-```
-
-In this example, the roots are `backend` and `jq`. The wanted tools are
-`backend`, `base`, `git`, `node` and `jq`. The playbook names only the roots.
-Ansible runs the dependencies itself.
-
-`services/dashboard/role-graph.ts` finds the wanted tools (`includedRoles`,
-`wantedRoles`). The module imports nothing, so the browser can load it too. The
-dashboard and the CLI use the same code.
-
-### One install
 
 ```mermaid
 sequenceDiagram
@@ -250,203 +84,13 @@ sequenceDiagram
   cli->>files: record the wanted tools, their revision and their values (installed.json)
 ```
 
-- `apps/cli/src/core/tools.ts` finds the profile, forgets the tools and runs the
-  playbook.
-- local-env runs its own Ansible: `ansible-core` and its dependencies, each at
-  the version that `apps/cli/src/core/ansible-requirements.txt` pins, with its
-  own Python (`ANSIBLE_PYTHON_VERSION` in `apps/cli/src/core/ansible.ts`; the
-  version of `ansible-core` is `ANSIBLE_CORE_VERSION`, read from that file). The
-  binary holds the file. `ensureAnsible` writes it to
-  `volumes/ansible/requirements.txt` and installs both with
-  `uv tool install --constraints`, into `volumes/ansible/` in the home folder:
-  `tools/` (the virtual environment), `bin/` (`ansible-playbook`,
-  `ansible-galaxy`) and `python/`. `UV_PYTHON_PREFERENCE=only-managed` keeps the
-  Mac's Pythons out. `volumes/ansible/version` records what the last install
-  installed: the `ansible-core` version, the Python and a hash of the
-  requirements file. When it is missing or not the pinned one, `setup`,
-  `update`, `install` and the bootstraps install the pinned one first
-  (`--reinstall`, so that a changed dependency installs too); the same command
-  with the same pin does nothing. `doctor` only checks it. The CLI runs
-  `volumes/ansible/bin/ansible-playbook` and `ansible-galaxy` by their paths,
-  never the ones on the `PATH`.
-- Renovate updates the pins of `ansible-requirements.txt`, with its
-  `pip_requirements` manager, in the monthly pull request.
-  `bun run test:ansible` installs the same pins, so a pin that breaks Ansible
-  fails the pull request. To write the file again, for a new `ansible-core` with
-  its dependencies, run the `uv pip compile` command in its header.
-- The tasks on the Mac run with that Python too (`ANSIBLE_PYTHON_INTERPRETER`),
-  not the Python that Ansible would discover on the Mac.
-- Ansible finds a collection only in an `ansible_collections/<namespace>/<name>`
-  folder. The CLI links each collection of the sources there, in the temporary
-  folder. `ANSIBLE_COLLECTIONS_PATH` is this folder, then
-  `volumes/tools/collections`, and nothing else: not `~/.ansible/collections`
-  and not the user's own `ANSIBLE_COLLECTIONS_PATH`. Ansible still adds
-  `ansible.builtin`, the only collection of `ansible-core`.
-- A collection lists the Galaxy collections that it needs in the `dependencies`
-  of its `galaxy.yml`. Before the password and the playbook, the CLI installs
-  those of the collections of the wanted tools, with
-  `ansible-galaxy collection install -r requirements.yml`
-  (`apps/cli/src/core/galaxy-collections.ts`). One file holds every range, so
-  that the resolver finds a version that meets them all. The collections of the
-  sources are left out. `ANSIBLE_COLLECTIONS_PATH` is only
-  `volumes/tools/collections`, so `ansible-galaxy` installs there. It skips a
-  collection that is there already. If the install fails, the CLI stops before
-  the playbook and names each collection and the `galaxy.yml` that asks for it.
-- The CLI then reads the installed Galaxy roles that the wanted tools include,
-  and their dependencies, for `become`.
-- The playbook names a role of a collection by its full name, so that Ansible
-  runs it in its collection. It names a plain role by its absolute path.
-- `apps/cli/src/core/playbook-output.ts` shows the events of Ansible with clack.
-  `install --verbose` shows the output of Ansible itself.
-- Ansible sends the events through local-env's own callback,
-  `apps/cli/src/core/ansible-callback/local_env.py`. The binary holds it. The
-  CLI writes it into the run folder and runs Ansible with
-  `ANSIBLE_CALLBACK_PLUGINS` on that folder and
-  `ANSIBLE_STDOUT_CALLBACK=local_env`. It prints one JSON object on each line:
-  the start of each task and the result of each task, with only the fields that
-  `playbook-output.ts` reads.
-- A task with a loop shows the count of its items, then a line for each item, as
-  the output of Ansible does: its label (`loop_control.label`, else the item),
-  its state and its short message. A failed item shows its error. The callback
-  sends no event for each item, only their results with the result of the task,
-  so the lines come when the task ends. A failed item has an `exception`
-  (ansible-core 2.19 and later) or `failed: true`.
-- A task with `become: true` (or `yes`) in a wanted tool makes the CLI ask for
-  the password. The CLI runs `ansible-playbook --become-password-file -` and
-  writes the password to its stdin, then closes stdin. Without a password, the
-  CLI gives no flag and closes stdin at once. Ansible then runs sudo with `-n`:
-  a task that needs the password fails at once and does not wait. The CLI names
-  its role and asks the user to report it.
-- With `--verbose`, the output of Ansible goes to the terminal, but stdin is
-  still the pipe of the password.
-- `apps/cli/src/core/run-folder.ts` makes the temporary folder
-  (`$TMPDIR/local-env-install-*`). The folder holds a `pid` file. On SIGINT,
-  SIGTERM or SIGHUP, the CLI stops Ansible, removes the folder and exits (130,
-  143 or 129). At the start of each run, the CLI removes the folders whose
-  process is gone.
-- If a picked tool is no longer in a source, the CLI unpicks it. If the saved
-  profile is no longer in a source, the CLI clears it.
-
-### The variables that tools need
-
-```mermaid
-flowchart LR
-  specs["meta/argument_specs.yml<br/>of each wanted role,<br/>and of its Galaxy roles"]
-  graph["wantedInputs<br/>role-graph.ts"]
-  form["Variables sheet<br/>one form for the next install"]
-  vars["local-env vars set / unset"]
-  variables["volumes/tools/variables.json<br/>a value per name"]
-  cli["local-env install"]
-  extra["extra-vars.json (0600)<br/>in the run folder"]
-  ansible["ansible-playbook<br/>--extra-vars @extra-vars.json"]
-
-  specs --> graph
-  graph --> form
-  graph --> cli
-  form -- "PATCH /api/tools/variables" --> variables
-  vars -- writes --> variables
-  variables --> cli
-  cli -- "asks for a missing value, saves it" --> variables
-  cli -- "only the inputs of the wanted roles" --> extra
-  extra --> ansible
-```
-
-- `services/dashboard/tools.ts` reads the options of the entry point `main` of
-  `meta/argument_specs.yml` (else of `argument_specs` in `meta/main.yml`): the
-  name, `type`, `required`, `default`, `choices`, `description` and `no_log`. A
-  missing or invalid file gives no inputs, and the role still installs. The file
-  is one of the files of the revision hash.
-- `listGalaxyRoles` reads the inputs and the dependencies of the roles in
-  `volumes/tools/collections/`. The dashboard mounts `volumes/tools/`, so it
-  reads them too. A Galaxy role counts only after its first install.
-- `wantedInputs` (`services/dashboard/role-graph.ts`) lists the inputs of the
-  wanted roles and of the Galaxy roles that they include. It merges an input
-  that two roles declare: the first declaration gives the type, the choices and
-  the description. The input is required if one declaration requires it, and
-  secret if one declaration is secret.
-- An input is required when `required: true` and there is no default. A default
-  is the `default` of the spec, or the value of the variable in the role's
-  `defaults/main.yml`: Ansible accepts both for a required option. Ansible does
-  not apply the `default` of a spec, so local-env does not give it either. The
-  role's `defaults/main.yml` gives it.
-- A role can pass a variable to a dependency: `vars:` in the entry of
-  `dependencies` in `meta/main.yml`, or a role parameter (an other key of the
-  entry). `tools.ts` reads the names and the values as written
-  (`dependencyVars`). An input is **provided** when a role that runs passes it
-  to the declaring role. local-env looks at the roots that the playbook names
-  (`playbookRoots`): a pick that the profile includes runs inside the profile. A
-  provided input is not required and not passed: extra vars win over `vars:`, so
-  a saved value would replace the value of the parent role. The sheet shows it
-  disabled, with that value and "Set by …". A template (`"{{ … }}"`), or a value
-  that does not fit the control, shows as written in a disabled text field.
-- `toolInputs` (`features/tools/tools.ts`) gives the inputs of the next install,
-  the missing ones, the required secrets and the unused saved values.
-  `wantedInputs` flags an input that two roles declare with another type or
-  other choices (`conflict`).
-- The sheet shows a select for `choices`, a switch for a `bool`, a number field
-  for an `int` or a `float`, and a text field for the other types. The default
-  is the placeholder. A select or a switch saves at once. The text of a text
-  field is a draft: it saves when the field loses the focus, on Enter, or when
-  the sheet closes. An empty text field removes the value. A missing required
-  value shows as an error.
-- The sheet has one button, **Save**. Save and Escape save all the drafts, then
-  close the sheet. A click outside the sheet does nothing. If a draft is not
-  valid (not a whole number, not a JSON object), the sheet stays open and the
-  field says why.
-- `PATCH /api/tools/variables` takes only the names that change: a value, or
-  `null` to remove it. The server merges them into the file as it is on the
-  disk. It refuses a name that no role declares, a value of the wrong type, and
-  a secret. A value that the file holds already, unchanged, stays: its role can
-  have left the sources.
-- `install` asks with `askSelect` for `choices`, `askConfirm` for a `bool` and
-  `askText` for the rest. `parseInputText` turns the text into a value of the
-  type: a number, a list from `a, b`, or a dict from a JSON object. The sheet
-  uses the same function.
-- After the answers, `install` says which values it saved, and that
-  `local-env vars set` or the Variables sheet changes them, with the URL of the
-  Tools page. With `--no-save`, it says that it used them for this run only.
-- An install records in `installed.json` the values that each role got
-  (`values`, of `passedValues`). When a value changes, the role shows as
-  **Update available**, and the Install button counts it.
-
-### The stacks that tools need
-
-```mermaid
-sequenceDiagram
-  actor user as User
-  participant cli as local-env install
-  participant files as volumes/
-  participant dockhand as Dockhand
-
-  Note over cli: before the playbook
-  cli->>files: the stacks of the wanted tools (local-env.yml)
-  cli->>files: drop the stacks in tools/stacks.json
-  cli->>dockhand: GET /stacks
-  cli->>files: record the stacks that exist already
-  cli->>user: Deploy the stacks? (not with --yes)
-  cli->>user: registry logins, required variables
-  Note over cli: the playbook runs
-  cli->>dockhand: GET /stacks (a stack of the same name stays)
-  cli->>dockhand: POST /stacks (name, compose, start, pull, build, envVars)
-  cli->>files: snapshot and link (template-links.json)
-  cli->>files: record the stack (tools/stacks.json)
-```
-
-- `apps/cli/src/providers/docker/required-stacks.ts` plans the stacks before the
-  playbook, and `stack-deploy.ts` (which `local-env deploy` uses too) deploys
-  them after it. The user answers all the questions first, then the install runs
-  without the user.
-- The compose file is the same as the file that `catalog-server` gives to
-  Dockhand: `build:` points to the build server and `${HOST_HOME}` is the home
-  folder. The name of the stack is the compose `name:`, else the folder.
-- The CLI links the stack to its template (`how: 'name'`) and saves the version
-  as the base of the three-way merge. `update` and `sources sync` then update
-  the stack like a stack that `local-env deploy` deployed.
-- A variable in the form `${NAME:?help}` or `${NAME?help}` is required. The CLI
-  asks for it. A name with `TOKEN`, `SECRET`, `PASSWORD`, `PASSWD` or `KEY` is
-  masked and goes to Dockhand as a secret (`isSecret`).
-- If Dockhand does not answer, the CLI installs the tools and only shows a
-  message about the stacks.
+The roles are read by `services/dashboard/tools.ts`, which the dashboard and the
+CLI share. `services/dashboard/role-graph.ts` walks the dependencies. The state
+is in `volumes/tools/`: `picked.json`, `profile.json`, `variables.json`,
+`installed.json` and `stacks.json`. `apps/cli/src/core/tools.ts` runs the
+playbook, with local-env's own Ansible (`apps/cli/src/core/ansible.ts`) and its
+own callback, which `apps/cli/src/core/playbook-output.ts` draws. The stacks
+that the roles need are planned before the playbook and deployed after it.
 
 ## Why
 

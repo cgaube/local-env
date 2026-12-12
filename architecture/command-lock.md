@@ -36,38 +36,15 @@ flowchart TD
   run --> release["endCommand: remove both"]
 ```
 
-```mermaid
-sequenceDiagram
-  participant old as local-env update (old)
-  participant brew as Homebrew
-  participant new as local-env update (new)
-  old->>old: take the lock
-  old->>brew: brew upgrade local-env
-  old->>new: run, with LOCAL_ENV_COMMAND_LOCK_HELD=1
-  Note over new: takes no lock, removes the variable,<br/>so the agent it starts takes its own
-  new-->>old: exit code
-  old->>old: release the lock
-```
+`apps/cli/src/core/command-lock.ts` takes the lock with `proper-lockfile`: a
+folder, `command.lock`, in the home folder. `command.lock.json` beside it names
+the command that holds it. Each command says in its info if it changes local-env
+(`changesState`, required), and `apps/cli/src/main.ts` takes and releases the
+lock around it.
 
-- `apps/cli/src/core/command-lock.ts` takes and releases the lock with
-  `proper-lockfile`, as the telemetry flush does. The lock is a folder,
-  `command.lock` in the home folder: `mkdir` is atomic, so two commands never
-  both get it. `proper-lockfile` refreshes its date every 5 seconds while the
-  command runs.
-- `command.lock.json`, beside it, says which command holds it, for the message
-  of the next one. It cannot go inside the folder: `proper-lockfile` releases
-  the lock with `rmdir`, which fails on a folder that is not empty.
-- Each command says whether it takes it: `changesState` in its info
-  (`new LocalEnvCommand('install', { changesState: true })`,
-  `apps/cli/src/utils/command.ts`). It is required, so a new command cannot
-  forget it. `apps/cli/src/main.ts` takes the lock in the `preAction` hook, once
-  the frame is open, and releases it in `endCommand`, once `parseAsync()`
-  resolves or rejects. On a signal, the process exits: `proper-lockfile` removes
-  the folder on exit, and `command-lock.ts` removes the JSON file.
-- `update` hands over to the new version (`apps/cli/src/core/self-update.ts`)
-  with `LOCAL_ENV_COMMAND_LOCK_HELD=1`. The old process keeps the lock, and
-  refreshes it, while it waits for the new one.
-- `reset` removes everything in the home folder except the lock that it holds.
+`update` hands the lock to the new version of local-env, with
+`LOCAL_ENV_COMMAND_LOCK_HELD=1`: the new process takes none, and removes the
+variable so that the agent it starts takes its own.
 
 ## Why
 

@@ -73,7 +73,8 @@ whatever this setting says, and nothing goes to local-env's maintainer.
 > The
 > [public dashboard](https://us.posthog.com/shared/ZghVbqyy0krNxOnT7Lo7QBU90bkiYA)
 > shows everything the maintainer receives, live.
-> [Telemetry](../3-how-it-works/telemetry.md) lists every event.
+> [Telemetry](https://github.com/cgaube/local-env/blob/main/architecture/telemetry.md)
+> lists every event.
 
 ## Sources
 

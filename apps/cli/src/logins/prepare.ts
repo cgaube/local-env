@@ -28,7 +28,7 @@ import type {
 // an install (wanted.ts), later a Docker stack. It finds a login and a
 // secret of a source, installs the CLIs, checks the sessions (and logs in
 // with the terminal), and reads the values with the vendor's CLI
-// (docs/3-how-it-works/logins.md).
+// (architecture/logins.md).
 
 // What needs a login or a secret: its label, for the messages, and its
 // source, the one whose secrets it gets

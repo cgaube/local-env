@@ -1,4 +1,4 @@
-// The OTLP JSON lines of the telemetry log (docs/3-how-it-works/telemetry.md):
+// The OTLP JSON lines of the telemetry log (architecture/telemetry.md):
 // one object for each line, as the OpenTelemetry Collector's `file` exporter
 // writes them and its `otlp_json_file` receiver reads them. Built by hand: no
 // OpenTelemetry SDK. A command is a span; log records are for later signals.

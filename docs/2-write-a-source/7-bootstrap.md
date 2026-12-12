@@ -127,4 +127,4 @@ local-env login
 `local-env doctor` shows whether the bootstrap ran with its roles as they are
 now.
 
-[How the bootstrap works](../3-how-it-works/source-bootstrap.md).
+[How the bootstrap works](https://github.com/cgaube/local-env/blob/main/architecture/source-bootstrap.md).

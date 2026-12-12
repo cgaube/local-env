@@ -2,7 +2,7 @@
 // which make the Mac ready for its logins (a CLI, an AWS profile, a VPN).
 // They run before the logins, so they get no secret, name no login and need
 // no stack: a bootstrap can't need what it makes
-// (docs/3-how-it-works/source-bootstrap.md). Shared by the dashboard
+// (architecture/source-bootstrap.md). Shared by the dashboard
 // (server.ts: the Overview shows them, the Tools page hides them) and the
 // CLI (apps/cli/src/core/bootstrap.ts runs them). This file only reads, and
 // writes bootstrap.json for the CLI.

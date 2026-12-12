@@ -21,7 +21,7 @@ import {
 // roles) and writes them to the stack as Dockhand's secret variables:
 // encrypted in its database, given to compose through the environment, never
 // in the stack's .env. Dockhand uses them again on a restart or an update
-// (docs/3-how-it-works/logins.md).
+// (architecture/logins.md).
 
 // <source>/<folder> -> <source>
 const sourceOf = (template: string) => template.split('/')[0] ?? ''

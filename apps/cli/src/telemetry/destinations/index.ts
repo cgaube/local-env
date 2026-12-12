@@ -12,7 +12,7 @@ import {
 // PostHog project of local-env's maintainer, built in, or, when
 // OpenTelemetry's standard variables give one (OTEL_EXPORTER_OTLP_ENDPOINT),
 // the company's endpoint instead. A company may also collect the telemetry
-// log itself (docs/3-how-it-works/telemetry.md).
+// log itself (architecture/telemetry.md).
 
 // A project token can only send: it is public by design
 const MAINTAINER_TOKEN = 'phc_y9XdQxDEGnn5Bfwzbrz4meyGrtSDnogCQiRYeYw5KUke'

@@ -3,7 +3,7 @@
 // and `update` spawn it, detached, beside the core services, or replace one of
 // another program; `stop` and `reset` end it.
 // Nothing restarts it, like the core services: after a reboot, `start` brings
-// both back. docs/3-how-it-works/dashboard-terminal.md explains why.
+// both back. architecture/dashboard-terminal.md explains why.
 //   volumes/agent/agent.json -> { pid, port, version, build } of the running
 //                               agent
 //   volumes/agent/token      -> what the dashboard sends it (mounted there)

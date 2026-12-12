@@ -4,7 +4,7 @@ import { PRIVATE_PREFIX, type TelemetryRecord } from '#cli/telemetry/otlp.js'
 // What local-env did to a skill, for the company: it learns which skills are
 // installed, updated and removed. Never for the maintainer, who gets only
 // the count of `local-env skills update` runs: each line says it is not
-// shared (docs/3-how-it-works/telemetry.md).
+// shared (architecture/telemetry.md).
 export type SkillEvent = {
   action: 'install' | 'update' | 'remove'
   skill: string

@@ -51,7 +51,7 @@ export type TelemetryBlock =
   | 'do-not-track'
   | 'ci'
 
-// Anonymous usage and errors (docs/3-how-it-works/telemetry.md). Every
+// Anonymous usage and errors (architecture/telemetry.md). Every
 // signal is written, when it happens (even in an exit handler), to the
 // telemetry log: OTLP JSON lines (otlp.ts) in volumes/telemetry/otlp/, one
 // file a day. Each destination reads it from its own cursor: the

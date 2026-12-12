@@ -180,7 +180,7 @@ const report = (
   return summary
 }
 
-// The skills update (docs/3-how-it-works/skills.md): fetches every listed
+// The skills update (architecture/skills.md): fetches every listed
 // repository, writes the catalog, installs the skills of your profile and
 // the ones you picked (taking over those already on disk from a listed
 // repository), removes the managed skills that nothing wants now, installs

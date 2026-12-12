@@ -20,7 +20,7 @@ import {
 // (`Role.secrets`), and names the logins it runs the CLI with (`logins:`).
 // prepare.ts makes them ready and reads the secrets; this file adds what
 // Ansible needs: its variables are global, so one name is one login and one
-// secret for the whole run (docs/3-how-it-works/logins.md).
+// secret for the whole run (architecture/logins.md).
 
 export type WantedLogin = SessionEntry & {
   // As the roles name it: <login>, or <source>/<login>
