@@ -17,7 +17,7 @@ import { fail } from '#cli/utils/exit.js'
 // A new employee's first run, from their company's onboarding script: setup
 // with the defaults, but telemetry off on a new Mac (a company rarely wants
 // its Macs to report to local-env's maintainer), the team's source, start, the source's bootstrap, its
-// logins, then the profile (docs/3-how-it-works/source-bootstrap.md). Hidden from
+// logins, then the profile (architecture/source-bootstrap.md). Hidden from
 // --help: the everyday commands are start, update and install. Safe to run
 // again: each step skips what is done, so a fix (Docker started, git login)
 // goes on from where it stopped.

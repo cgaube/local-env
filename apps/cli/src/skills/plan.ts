@@ -3,7 +3,7 @@ import type { SkillWanter } from '#services/dashboard/role-graph.js'
 
 // What a skills update does, decided from what it read: the catalog, the
 // skills on disk and installed.json. No I/O: skills/update.ts reads, then
-// acts on the plan. docs/3-how-it-works/skills.md has the diagram.
+// acts on the plan. architecture/skills.md has the diagram.
 
 // A skill as one listed repository offers it
 export type Offer = {

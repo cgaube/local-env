@@ -55,8 +55,6 @@ dashboard and shown in a terminal in the page.
 
 ## How it works
 
-### The parts
-
 ```mermaid
 flowchart LR
   browser["the page<br/>features/terminal/ (xterm.js)"]
@@ -77,97 +75,10 @@ flowchart LR
   files -- "token (mounted read-only)" --> dashboard
 ```
 
-- `apps/cli/src/core/agent.ts` starts and stops the agent. `local-env start`
-  calls `ensureAgent()`: it keeps an agent of this version that answers, or
-  stops the old one and starts `local-env agent`, detached, in its own session.
-  The agent's output goes to `volumes/agent/agent.log`. It waits up to 10
-  seconds for the agent to answer, and stops waiting when the agent exits (the
-  port is taken): the error shows the end of the log.
-- `local-env agent` (`apps/cli/src/commands/agent.ts`, hidden from `--help`)
-  writes a new random token to `volumes/agent/token` (mode 600) and its pid,
-  port and version to `volumes/agent/agent.json`. It listens on
-  `127.0.0.1:17081` (`LOCAL_ENV_AGENT_PORT`). Tests give `0`: each agent takes a
-  free port, which `agent.json` gives. A port that a test picked, then passed
-  on, could be taken by another test before the agent listened.
-- The agent answers only requests with its token (`Authorization: Bearer`).
-  `GET /status` gives its version and the current or last run. `GET /terminal`
-  opens a WebSocket on the run. `GET /events` stays open and gives a line of
-  JSON per change (`AgentEvent`): `run` when a run starts or ends, `tools` and
-  `sources` when a file changes in `volumes/tools/` or `volumes/sources/` (one
-  event per burst of 100 ms).
-- The dashboard has the token: `compose.yaml` mounts `volumes/agent` into the
-  dashboard alone. The dashboard checks the `Origin` of `/api/terminal`: only
-  `https://local-env.<domain>` can connect. Then it pipes the page's socket to
-  the agent's socket.
-- The `agent` topic of `/api/events` gives `{ available, version, run }`. The
-  dashboard follows the agent's `GET /events`: on each event it sends its pages
-  the topics again (`run`: `agent`; `tools`: `tools`; `sources`: `sources`,
-  `templates` and `tools`), so the Install button shows the end of an install
-  from the page or from a terminal. When it connects, it sends them all (what
-  changed while the agent was away). When the stream ends, the agent is gone:
-  `available: false`. It tries again after 0.5 s, then twice as long each time,
-  up to 10 s, and at once when a page connects.
-- `services/dashboard/agent-protocol.ts` (no imports) holds the messages. The
-  agent, the dashboard and the page use it.
-
-### One run
-
-```mermaid
-sequenceDiagram
-  participant page as page (terminal-session.ts)
-  participant dashboard
-  participant agent
-  participant cli as local-env install (pty)
-
-  page->>dashboard: WebSocket /api/terminal (Origin)
-  dashboard->>agent: WebSocket /terminal (token)
-  agent-->>page: state { run: null, replay: true }
-  page->>agent: start { command: install, cols, rows }
-  agent->>cli: Bun.spawn in a Bun.Terminal
-  agent-->>page: state { run: running }
-  loop the run
-    cli-->>agent: output
-    agent-->>page: output (binary frames)
-    page->>agent: input (keys), resize
-    agent->>cli: written to the pty
-  end
-  cli-->>agent: exit code
-  agent-->>page: state { run: exited, exitCode }
-```
-
-- The agent keeps the last 1 MB of the run's output. A socket that connects
-  during or after the run gets `state { replay: true }` and then this output.
-  The page clears its terminal and writes it again. This is how a reload, a
-  second tab and the restart of the dashboard during `update` work.
-- The page sends `start` only after the first `state`. If the same command
-  already runs, the page shows it. If another command runs, the page shows an
-  error. The agent also refuses a second run.
-- `terminal-session.ts` opens the socket when the sheet opens and closes it when
-  the sheet closes. It tries again after a drop (0.5 s, 1 s, 2 s, then every 5
-  s) while the sheet is open.
-- `xterm-view/` loads xterm.js with `React.lazy`, so no other page loads it.
-
-### A new version
-
-`update` can upgrade local-env with Homebrew while the agent runs it. After each
-run, the agent runs `local-env --version`. If the version is different, or the
-files of a checkout changed, it starts the new agent and exits. It never stops
-during a run. `local-env start`, and `update` from your terminal, also replace
-an agent of another program, unless that agent runs a command: `agent.json`
-records which one it runs (`build`: the command that runs local-env and, for a
-binary, the size and the time of its file). The version alone is not enough: a
-checkout and Homebrew have the same one until a release, and a binary built
-again keeps it. An agent that wrote no `build` (an older local-env) is replaced
-too.
-
-The agent starts commands with Homebrew's link (`/opt/homebrew/bin/local-env`),
-not the Cellar path of its own version. `brew upgrade` puts the new version
-behind the link, and `brew cleanup` removes the old Cellar folder.
-
-- A run of the agent has `LOCAL_ENV_FROM_DASHBOARD=1`. The CLI logs in to no AWS
-  or Vault account then: a login opens a browser or asks for a password, which
-  belongs in the user's own terminal ([Logins](logins.md)). The install stops
-  with the command to run.
+The dashboard server pipes the browser's WebSocket to the agent. The agent runs
+the command in a pty (`Bun.Terminal`) and streams the output back. It also
+streams the changes of `volumes/` and the start and end of each run on
+`GET /events`. The messages are in `services/dashboard/agent-protocol.ts`.
 
 ## Why
 

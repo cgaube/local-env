@@ -180,8 +180,8 @@ accounts on the same host cannot both work.
 AWS ECR takes no fixed login: the username is `AWS` and the password is a token
 of `aws ecr get-login-password`, which expires after 12 hours. For an ECR host,
 add `login` to the registry login. It names an
-[aws login](../3-how-it-works/logins.md) of the manifest, and local-env gets the
-tokens with its session:
+[aws login](https://github.com/cgaube/local-env/blob/main/architecture/logins.md)
+of the manifest, and local-env gets the tokens with its session:
 
 ```yaml
 # local-env.yml

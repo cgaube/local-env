@@ -80,8 +80,8 @@ The [docs site](https://cgaube.github.io/local-env) has everything:
   from the
   [template repo](https://github.com/cgaube/local-env-templates-example): **Use
   this template** on GitHub
-- [How local-env works](https://cgaube.github.io/local-env/how-it-works/): each
-  feature, and why it works that way
+- [How local-env works](architecture/README.md): each feature, and why it works
+  that way, for the people who change local-env
 
 The site is built from [`docs/`](docs): change it there, with a pull request.
 

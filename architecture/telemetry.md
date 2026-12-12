@@ -165,7 +165,7 @@ service:
 ```
 
 In both cases, the company adds who the user is, if it wants. local-env never
-does. [Team dashboards](../2-write-a-source/8-team-dashboards.md) gives a
+does. [Team dashboards](../docs/2-write-a-source/8-team-dashboards.md) gives a
 ready-made Grafana dashboard.
 
 ## How it works
@@ -180,95 +180,11 @@ flowchart LR
   file -.-> collector[Or the company's own collector<br/>reads the file]
 ```
 
-```mermaid
-sequenceDiagram
-  participant cli as local-env <command>
-  participant file as otlp/<date>.jsonl
-  participant flush as local-env telemetry-flush (detached)
-  participant cursors as volumes/telemetry/cursors.json
-  participant dest as Destination (OTLP)
-  Note over cli: endCommand, once parseAsync() resolves or rejects
-  cli->>file: append the span of the command, one line
-  cli->>flush: start it, detached, then exit at once
-  flush->>flush: take flush.lock, or stop
-  flush->>cursors: read the cursor of the destination
-  flush->>file: read the complete lines after it
-  flush->>dest: send the records, OTLP JSON
-  flush->>cursors: move the cursor past what the destination took
-```
-
-### The code
-
-| File (`apps/cli/src/`)                 | What it does                                                               |
-| -------------------------------------- | -------------------------------------------------------------------------- |
-| `main.ts`                              | Records each command when it ends                                          |
-| `telemetry/telemetry.ts`               | Writes the log, decides what may go to the maintainer, runs the flush      |
-| `telemetry/otlp.ts`                    | Builds and reads the OTLP JSON lines, by hand (no OpenTelemetry SDK)       |
-| `telemetry/anonymize.ts`               | Takes the company's names out of the maintainer's copy, makes the error id |
-| `telemetry/destinations/index.ts`      | Lists the destinations: the maintainer's, and the company's                |
-| `telemetry/destinations/otlp.ts`       | Sends to an OTLP/HTTP endpoint, reads the `OTEL_*` variables               |
-| `commands/telemetry-flush.ts`          | The hidden command that sends, in the background                           |
-| `core/settings/telemetry.ts`           | The setting: the `setup` question and `config set telemetry`               |
-| `commands/doctor.ts`                   | Says where the telemetry goes, and notes what doctor found                 |
-| `utils/exit.ts`, `utils/last-error.ts` | How a command ends, the last error it printed, what doctor found           |
-
-### The rules
-
-- **Every command ends in one place.** Commands never call `process.exit()`.
-  They throw with `exit()` or `fail()`. `main.ts` records the command in
-  `endCommand`, once `parseAsync()` resolves (success) or rejects (failure,
-  cancel).
-- **"Shared" is decided when a line is written.** Each line says if the
-  maintainer may get it (`local_env.telemetry.shared`): the setting is on and no
-  variable blocks it, when the command starts and when it ends. A company
-  endpoint is one of these blocks (`company-endpoint`).
-- **One cursor for each destination**, in `volumes/telemetry/cursors.json`. A
-  destination reads the lines after its cursor and moves the cursor past what
-  the backend accepted. A backend that is down keeps its cursor, and the next
-  command sends again. The retryable answers of the OTLP spec (`429`, `502`,
-  `503`, `504`) and network errors keep the batch. Any other error drops it, as
-  the OpenTelemetry SDKs do.
-- **One flush at a time** (`volumes/telemetry/flush.lock`, with
-  [proper-lockfile](https://github.com/moxystudio/node-proper-lockfile): a lock
-  that is not refreshed for 10 seconds belongs to a flush that was killed). A
-  flush that finds the lock taken stops. The flush that holds it does another
-  round if commands wrote lines meanwhile.
-- **Turned off, the waiting lines are skipped.** `skipPendingSignals()` moves
-  the cursor of the maintainer to the end of the log.
-- **`reset` keeps `volumes/telemetry/`**: the log, the cursors and the install
-  id (`volumes/telemetry/id`, a random UUID). It removes `config.json`, so it
-  leaves `volumes/telemetry/opted-out` when telemetry was off: the default stays
-  off. It also removes `notice-shown`, so the notice comes again when telemetry
-  is on.
-
-The two destinations (`destinations/index.ts`):
-
-| Id          | Where                                                  | Gets                                       |
-| ----------- | ------------------------------------------------------ | ------------------------------------------ |
-| `local-env` | The maintainer's PostHog: `/i/v1/traces`, `/i/v1/logs` | The shared lines only, with `anonymize` on |
-| `otlp`      | The company's endpoint, from the variables             | Every line, as written                     |
-
-### Anonymizing and the error id
-
-Before a line is written, `scrub()` removes the home folder, the user name,
-email addresses, the password of a URL and the signatures and tokens of a URL
-query (`X-Amz-Signature`, `token`, and more) from the error message.
-
-For the maintainer, `anonymize` also drops the `local_env.private.*` attributes
-and replaces in the error message:
-
-- the names of the sources, their labels and their logins, of four characters or
-  more (shorter names, like `dev` or `ecr`, are words)
-- a host of three labels or more (`ghcr.io`, with two, is a public service)
-- the configured domain
-- 12-digit AWS account ids and AWS ARNs
-- paths of the Mac
-- the query of a URL
-- IPv4 addresses (the port stays)
-
-`local_env.error.id` is a hash of the command, the type of the error and the
-shape of the message (anonymized, without paths and numbers). The same failure
-has the same id on every Mac, for the maintainer and for the company.
+`apps/cli/src/telemetry/telemetry.ts` appends every signal to the log, whatever
+the setting. Each line says if the maintainer may get it. A detached
+`local-env telemetry-flush` sends the lines after the cursor of each destination
+(`volumes/telemetry/cursors.json`), one at a time, so a command never waits.
+`anonymize.ts` cleans what goes to the maintainer.
 
 ### The format
 

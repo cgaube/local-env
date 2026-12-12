@@ -102,7 +102,7 @@ export type LoginsResponse =
   | { available: false }
 
 // GET /skills of the agent: the skills of the sources' repositories and the
-// skills on the Mac (docs/3-how-it-works/skills.md). The dashboard streams it
+// skills on the Mac (architecture/skills.md). The dashboard streams it
 // as the `skills` topic of /api/events.
 
 // The skills library's error: a permanent SKILLS_* code and its message

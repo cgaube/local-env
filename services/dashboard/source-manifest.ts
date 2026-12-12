@@ -5,7 +5,7 @@ import { join } from 'path'
 // what the source is, for every Mac that adds it: its name (unique, the
 // folder in volumes/sources), its label (what people read), its logins,
 // its secrets and the skill repositories it offers
-// (docs/3-how-it-works/source-manifest.md). Shared by the dashboard and the
+// (architecture/source-manifest.md). Shared by the dashboard and the
 // CLI: no imports of the CLI.
 
 export const SOURCE_MANIFEST_FILE = 'local-env.yml'
@@ -27,7 +27,7 @@ export const isRoleName = (name: string) => /^[A-Za-z0-9_][\w.-]*$/.test(name)
 export const isSkillName = (name: string) => /^[a-z0-9][a-z0-9._-]*$/.test(name)
 
 // A repository of skills that the source offers
-// (docs/3-how-it-works/skills.md)
+// (architecture/skills.md)
 export type SkillRepository = {
   // What `skills add` accepts: owner/repo, a git URL, the URL of a folder
   source: string
@@ -46,7 +46,7 @@ export type SourceManifest = {
   // reach. The CLI checks each entry (apps/cli/src/logins/secrets.ts).
   secrets: Record<string, unknown>
   // The roles that make this Mac ready for the logins, run before them
-  // (docs/3-how-it-works/source-bootstrap.md): by name, as dependencies
+  // (architecture/source-bootstrap.md): by name, as dependencies
   // name roles
   bootstrap: string[]
   // The skill repositories it offers in the catalog of the Skills page. The

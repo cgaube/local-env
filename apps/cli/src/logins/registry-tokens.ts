@@ -28,7 +28,7 @@ import type {
 import { isExitError } from '#cli/utils/exit.js'
 
 // The tokens of the registries that take no fixed login (AWS ECR)
-// (docs/3-how-it-works/logins.md). Dockhand keeps a fixed username and
+// (architecture/logins.md). Dockhand keeps a fixed username and
 // password and has no hook before a pull, so it cannot ask a credential
 // helper as the docker CLI does. A registry login with `login:` names a
 // session login whose type can get a token (`registryToken`): local-env gets

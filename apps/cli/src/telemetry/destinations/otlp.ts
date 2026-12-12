@@ -10,7 +10,7 @@ import {
 // maintainer's PostHog (built in, anonymized), or a company's collector,
 // Datadog, Honeycomb, Grafana…, set up with OpenTelemetry's own environment
 // variables, as every instrumented tool reads them: no local-env specific
-// config. docs/3-how-it-works/telemetry.md.
+// config. architecture/telemetry.md.
 
 type Headers = Record<string, string>
 

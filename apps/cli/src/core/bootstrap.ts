@@ -22,7 +22,7 @@ import { askConfirm, canAsk } from '#cli/utils/prompt.js'
 // ran, or when its roles changed (their hash, kept by source in
 // volumes/tools/bootstrap.json once a run succeeds; the values of their inputs
 // are part of the hash)
-// (docs/3-how-it-works/source-bootstrap.md).
+// (architecture/source-bootstrap.md).
 
 export const BOOTSTRAP_COMMAND = 'local-env sources bootstrap'
 

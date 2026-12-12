@@ -61,15 +61,6 @@ export default defineConfig({
         tokens[index]!.attrSet('v-pre', '')
         return code(tokens, index, options, env, self)
       }
-      // ```mermaid blocks: drawn in the browser (theme/index.ts)
-      const fence = md.renderer.rules.fence!
-      md.renderer.rules.fence = (tokens, index, options, env, self) => {
-        const token = tokens[index]!
-        if (token.info.trim() !== 'mermaid') {
-          return fence(tokens, index, options, env, self)
-        }
-        return `<pre class="mermaid" v-pre>${md.utils.escapeHtml(token.content)}</pre>`
-      }
     },
   },
   themeConfig: {
@@ -78,7 +69,6 @@ export default defineConfig({
     nav: [
       { text: 'User guide', link: '/user-guide/install' },
       { text: 'Write a source', link: '/write-a-source/source-repo' },
-      { text: 'How it works', link: '/how-it-works/' },
     ],
     sidebar: buildSidebar(files),
     search: { provider: 'local' },

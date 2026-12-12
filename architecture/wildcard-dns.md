@@ -28,28 +28,6 @@ sequenceDiagram
   app->>nginx: https://mail.dev.test
 ```
 
-```mermaid
-flowchart TD
-  setup["local-env setup"] --> configured{"configs in place<br/>and dnsmasq answers?"}
-  configured -- yes --> done["nothing to do"]
-  configured -- no --> conf["write dnsmasq.d/local-env.conf"]
-  conf --> conflicts["disable other configs that set port"]
-  conflicts --> test["dnsmasq --test"]
-  test --> restart["brew services restart dnsmasq<br/>(as the user)"]
-  restart --> resolver["sudo: write /etc/resolver/&lt;domain&gt;"]
-```
-
-- `apps/cli/src/core/dns.ts` writes the two files and restarts dnsmasq:
-  `ensureWildcardDns` for `setup`, `removeWildcardDns` for `reset`.
-- `apps/cli/src/utils/dnsmasq.ts` has the port (53535), the paths in Homebrew's
-  folder, and the check for other configs that set `port`: dnsmasq does not
-  start when two files set it.
-- dnsmasq is a Homebrew service of the user (`brew services`, no sudo):
-  `~/Library/LaunchAgents/sh.brew.dnsmasq.plist`, started at login.
-- Containers do not use dnsmasq. They reach the routed hosts through the
-  `local-env-hosts` network, where `proxy-connector` gives nginx every host as
-  an alias.
-
 ## Why
 
 - **`/etc/resolver` and not `/etc/hosts`.** A file in `/etc/resolver` sends a

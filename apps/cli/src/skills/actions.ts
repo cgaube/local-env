@@ -29,7 +29,7 @@ import { recordSkillEvents } from '#cli/skills/telemetry.js'
 import { flushInBackground } from '#cli/telemetry/telemetry.js'
 
 // The Skills page's actions, which the dashboard agent runs on the Mac
-// (docs/3-how-it-works/skills.md). The input names a skill of the catalog,
+// (architecture/skills.md). The input names a skill of the catalog,
 // or a detected agent: nothing else is accepted. A pick changes nothing on
 // the disk: `local-env install` (or `skills update`) applies it.
 

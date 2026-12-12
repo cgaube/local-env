@@ -52,44 +52,12 @@ sequenceDiagram
   CLI->>CLI: snapshot and template link
 ```
 
-- `services/dashboard/templates.ts` lists the templates, for the dashboard and
-  the CLI: the type 3 entries of each source's `docker/templates.json` whose
-  `stackfile` is `docker/<folder>/<compose file>`. A template's id is
-  `<source>/<folder>`, its stack is the compose `name:`, else the folder.
-  `services/dashboard/catalog.ts` holds its types, with no imports, for the web
-  app. `services/dashboard/compose-variables.ts` finds the variables of a
-  compose file in the values of its YAML (`Bun.YAML`), as compose does: never in
-  a comment.
-- What a deploy needs, from the compose file: `${NAME:?help}` without a default
-  is asked for, unless the source's `secrets` name it (then it is read from the
-  vault); the registries are the source's `registry` logins whose host starts an
-  image.
-- Deployed is a stack of the template's name in Dockhand's local environment:
-  the same rule as the template links. The dashboard server asks Dockhand on its
-  network (`http://dockhand:3000`) and streams the answer as the `stacks` topic
-  of `/api/events`, on connect and each time a compose container starts, stops,
-  goes or changes its health. `proxy-connector`, which follows Docker's events,
-  writes the state of every compose container to `volumes/proxy/projects.json`,
-  and the dashboard watches it. A stack removed in Dockhand makes its card
-  deployable again at once.
-- Running or Stopped (`templateStates` in `features/docker/docker.ts`): a
-  template with a `VIRTUAL_HOST` runs while the routes, which stream live, have
-  one for its stack, and the card links to every host of those routes (one route
-  per container, and a `VIRTUAL_HOST` may list several hosts). A template
-  without one takes Dockhand's state of the stack.
-- After a deploy, the CLI prints the app's addresses: its `VIRTUAL_HOST` values,
-  with the domain added to a short one, as proxy-connector does.
-- `apps/cli/src/commands/deploy.ts` resolves the template, stops when its stack
-  exists, then uses `apps/cli/src/providers/docker/stack-deploy.ts`, shared with
-  `install` for the stacks a tool needs: `prepareStacks` (registry logins,
-  secrets from `stack-secrets.ts`, the asked variables) and `deployStacks`
-  (`POST /stacks` with `envVars`, the snapshot and the link, so `sources sync`
-  updates it). Only `install` records its stacks in `stacks.json`.
-- The provisioning steps hide `/templates` in Dockhand's sidebar
-  (`steps/sidebar.ts`, while the sidebar is untouched) and delete the template
-  lists that local-env registered there before (`steps/template-sources.ts`).
-  `catalog-server` still serves the sources: the build contexts and the compose
-  files that the CLI compares with the stacks.
+`services/dashboard/templates.ts` lists the templates of the sources.
+`apps/cli/src/commands/deploy.ts` deploys one, with
+`apps/cli/src/providers/docker/stack-deploy.ts`, which `install` shares for the
+stacks that tools need. A stack is **Deployed** when Dockhand has a stack of the
+template's name. **Running** or **Stopped** comes from the routes and from the
+state of the compose containers (`volumes/proxy/projects.json`).
 
 ## Why
 

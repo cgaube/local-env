@@ -2,7 +2,7 @@
 // (https://github.com/vercel-labs/skills), bundled in the binary: no Node, no
 // download. Every call is global (user scope) and sends no telemetry to
 // skills.sh: local-env records its own (skills/telemetry.ts).
-// docs/3-how-it-works/skills.md explains why.
+// architecture/skills.md explains why.
 import { homedir } from 'os'
 import { join } from 'path'
 import {

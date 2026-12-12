@@ -9,7 +9,7 @@ import type {
 } from '#services/dashboard/agent-protocol.ts'
 import type { FilterChip } from '#ui/features/tools/filter-chips'
 
-// The Skills page (docs/3-how-it-works/skills.md): the skills of the
+// The Skills page (architecture/skills.md): the skills of the
 // repositories that the sources list. You pick them here, like the tools:
 // `local-env install` installs them. The state comes from the `skills` topic of /api/events.
 

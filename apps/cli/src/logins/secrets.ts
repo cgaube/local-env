@@ -12,7 +12,7 @@ import { isLoginRef } from '#services/dashboard/source-manifest.js'
 //     field: token           # a key of its JSON value (AWS), of the KV
 //                            # entry (Vault)
 // The login's type turns it into the command that reads the value
-// (SessionLoginType.secretCommand). docs/3-how-it-works/logins.md.
+// (SessionLoginType.secretCommand). architecture/logins.md.
 
 export type SecretRef = {
   // As written: <login>, or <source>/<login>

@@ -51,7 +51,7 @@ import { fail, isExitError } from '#cli/utils/exit.js'
 // them (AWS ECR). It is what to
 // run when a pull or a secret fails. Named logins (`acme/ghcr`) are logged in
 // to again, even when they work. `local-env logout` logs out of them
-// (docs/3-how-it-works/logins.md).
+// (architecture/logins.md).
 
 type SessionEntry = {
   kind: 'session'

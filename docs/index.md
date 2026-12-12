@@ -92,8 +92,3 @@ For the teams that give templates, tools and skills to the others.
   HashiCorp Vault, for tools and Docker templates
 - [Offer AI skills](2-write-a-source/9-skills.md): the skill repositories of
   your team, and the skills that every Mac gets
-
-## How it works
-
-For the people who change local-env: each feature, how it works and why. Start
-with [How local-env works](3-how-it-works/0-index.md).

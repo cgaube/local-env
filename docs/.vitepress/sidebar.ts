@@ -21,7 +21,7 @@ export const pagePath = (file: string) =>
     .map((part) => part.replace(ORDER, ''))
     .join('/')
 
-// The URL of a file: "/user-guide/install", "/how-it-works/"
+// The URL of a file: "/user-guide/install", "/user-guide/"
 export const pageLink = (file: string) =>
   `/${pagePath(file)
     .replace(/(^|\/)index\.md$/, '$1')

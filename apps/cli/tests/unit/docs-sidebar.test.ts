@@ -17,7 +17,7 @@ describe('the docs site', () => {
   test('drops the numbers from the URLs', () => {
     expect(pagePath('1-user-guide/1-install.md')).toBe('user-guide/install.md')
     expect(pageLink('1-user-guide/1-install.md')).toBe('/user-guide/install')
-    expect(pageLink('3-how-it-works/0-index.md')).toBe('/how-it-works/')
+    expect(pageLink('1-user-guide/index.md')).toBe('/user-guide/')
     expect(pageLink('index.md')).toBe('/')
   })
 

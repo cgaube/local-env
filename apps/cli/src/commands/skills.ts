@@ -5,7 +5,7 @@ import { closeFrameWithCallout } from '#cli/utils/logger.js'
 import { exit, fail } from '#cli/utils/exit.js'
 
 // The AI agent skills that the sources offer
-// (docs/3-how-it-works/skills.md). The dashboard's Skills page installs and
+// (architecture/skills.md). The dashboard's Skills page installs and
 // removes them; the CLI only keeps them current.
 const updateCommand = new LocalEnvCommand('update', {
   title: 'Update skills',

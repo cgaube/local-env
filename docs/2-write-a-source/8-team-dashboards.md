@@ -46,4 +46,5 @@ more. The attributes to chart are the same everywhere:
 | `service.version`                | The version of local-env (resource)    |
 | `service.instance.id`            | The install id (resource)              |
 
-[Telemetry](../3-how-it-works/telemetry.md#the-format) lists them all.
+[Telemetry](https://github.com/cgaube/local-env/blob/main/architecture/telemetry.md#the-format)
+lists them all.

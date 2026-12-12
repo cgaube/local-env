@@ -10,7 +10,7 @@ import { runTask } from '#cli/utils/task.js'
 // the home folder. Not Homebrew's `ansible` (about 600 MB of collections local-env
 // doesn't use), and never the user's own: every Mac runs the version that
 // `bun run test:ansible` tests. The roles' collections come from Galaxy
-// (galaxy-collections.ts). docs/3-how-it-works/tools-and-profiles.md says
+// (galaxy-collections.ts). architecture/tools-and-profiles.md says
 // why.
 
 // The version of ansible-core in ansible-requirements.txt, which
