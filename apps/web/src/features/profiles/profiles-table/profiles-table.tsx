@@ -1,3 +1,5 @@
+import { DetailsButton, FIT, NameCell } from '#ui/features/table-cells'
+import { RepositoryDot, RepositoryName } from '#ui/features/repository-name'
 import {
   createColumnHelper,
   type ColumnFiltersState,
@@ -61,7 +63,7 @@ function ProfileIncludes({ profile }: { profile: ProfileRow }) {
     return <span className="text-muted-foreground">Nothing yet</span>
   }
   return (
-    <ul className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1">
+    <ul className="text-muted-foreground flex items-center gap-x-3 whitespace-nowrap">
       {shown.map(({ icon: Icon, count, word }) => (
         <li key={word} className="flex items-center gap-1">
           <Icon className="size-3.5" aria-hidden="true" />
@@ -94,34 +96,27 @@ const columns = column.columns([
       // A checkmark before your profile; the others keep its room, so the
       // names line up
       cell: ({ row: { original: profile } }) => (
-        <div className="flex items-center gap-2 whitespace-normal">
-          <span className="text-primary flex size-5 shrink-0 items-center justify-center">
-            {profile.current ? (
-              <>
-                <CheckIcon aria-hidden="true" />
-                <span className="sr-only">Your profile</span>
-              </>
-            ) : null}
-          </span>
-          <div className="flex flex-col gap-1">
-            <span className="font-medium">{profile.label}</span>
-            {profile.description ? (
-              <span className="text-muted-foreground text-xs">
-                {profile.description}
-              </span>
-            ) : null}
-          </div>
-        </div>
+        <NameCell
+          name={profile.label}
+          description={profile.description}
+          leading={
+            <span className="text-primary flex size-5 shrink-0 items-center justify-center">
+              {profile.current ? (
+                <>
+                  <CheckIcon aria-hidden="true" />
+                  <span className="sr-only">Your profile</span>
+                </>
+              ) : null}
+            </span>
+          }
+        />
       ),
     },
   ),
   column.accessor('source', {
     filterFn: 'oneOf',
-    sortFn: 'text',
     header: 'Source',
-    cell: ({ getValue }) => (
-      <span className="text-muted-foreground">{getValue()}</span>
-    ),
+    cell: ({ getValue }) => <RepositoryName name={getValue()} />,
   }),
   column.display({
     id: 'includes',
@@ -149,14 +144,7 @@ const columns = column.columns([
               Use
             </Button>
           )}
-          <Button
-            size="sm"
-            variant="ghost"
-            aria-label={`Details of ${profile.label}`}
-            onClick={() => open(profile.id)}
-          >
-            Details
-          </Button>
+          <DetailsButton name={profile.label} onOpen={() => open(profile.id)} />
         </div>
       )
     },
@@ -233,6 +221,7 @@ export function ProfilesTable({
               .sort()
               .map((value) => ({
                 value,
+                icon: <RepositoryDot name={value} />,
                 count: sourceCounts.get(value) ?? 0,
               }))}
             picked={pickedSources}
@@ -253,7 +242,10 @@ export function ProfilesTable({
               {table.getHeaderGroups().map((group) => (
                 <TableRow key={group.id}>
                   {group.headers.map((header) => (
-                    <TableHead key={header.id}>
+                    <TableHead
+                      key={header.id}
+                      className={header.id === 'profile' ? undefined : FIT}
+                    >
                       {header.isPlaceholder ? null : (
                         <table.FlexRender header={header} />
                       )}
@@ -277,7 +269,12 @@ export function ProfilesTable({
                     aria-current={row.original.current ? 'true' : undefined}
                   >
                     {row.getVisibleCells().map((cell) => (
-                      <TableCell key={cell.id}>
+                      <TableCell
+                        key={cell.id}
+                        className={
+                          cell.column.id === 'profile' ? undefined : FIT
+                        }
+                      >
                         <table.FlexRender cell={cell} />
                       </TableCell>
                     ))}

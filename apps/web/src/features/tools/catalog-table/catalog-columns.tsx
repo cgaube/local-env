@@ -1,7 +1,8 @@
+import { NameCell, NoteLine } from '#ui/features/table-cells'
+import { RepositoryName } from '#ui/features/repository-name'
 import { createColumnHelper } from '@tanstack/react-table'
 import { ArrowUpDownIcon, ContainerIcon } from 'lucide-react'
 import { use } from 'react'
-import { Badge } from '#ui/components/ui/badge'
 import { Button } from '#ui/components/ui/button'
 import { Switch } from '#ui/components/ui/switch'
 import { ToolStatusBadge } from '#ui/features/tools/tool-status-badge'
@@ -35,7 +36,6 @@ export const catalogColumns = column.columns([
     (tool) => [tool.label, tool.name, tool.description, ...tool.tags].join(' '),
     {
       id: 'tool',
-      enableHiding: false,
       filterFn: 'includesString',
       sortFn: 'text',
       header: ({ column: header }) => (
@@ -50,78 +50,40 @@ export const catalogColumns = column.columns([
         </Button>
       ),
       cell: ({ row: { original: tool } }) => (
-        <div className="flex flex-col gap-1 whitespace-normal">
-          <span className="font-medium">{tool.label}</span>
-          {tool.description ? (
-            <span className="text-muted-foreground text-xs">
-              {tool.description}
-            </span>
-          ) : null}
-          {tool.inProfile ? (
-            <span className="text-muted-foreground text-xs">
-              In the {tool.inProfile} profile
-            </span>
-          ) : tool.includedBy.length > 0 ? (
-            <span className="text-muted-foreground text-xs">
-              Included in {tool.includedBy.join(', ')}
-            </span>
-          ) : null}
-          {tool.stacks.length > 0 ? (
-            <span className="text-muted-foreground flex items-center gap-1 text-xs">
-              <ContainerIcon className="size-3" />
-              Needs the{' '}
-              {tool.stacks
-                .map((stack) => stackName(stack, tool.source))
-                .join(', ')}{' '}
-              {tool.stacks.length === 1 ? 'stack' : 'stacks'}
-            </span>
-          ) : null}
-          {tool.tags.length > 0 ? (
-            <div className="flex flex-wrap gap-1">
-              {tool.tags.map((tag) => (
-                <Badge key={tag} variant="outline">
-                  {tag}
-                </Badge>
-              ))}
-            </div>
-          ) : null}
-        </div>
+        <NameCell
+          name={tool.label}
+          description={tool.description}
+          tags={tool.tags}
+          notes={
+            <>
+              {tool.inProfile ? (
+                <NoteLine>In the {tool.inProfile} profile</NoteLine>
+              ) : tool.includedBy.length > 0 ? (
+                <NoteLine>Included in {tool.includedBy.join(', ')}</NoteLine>
+              ) : null}
+              {tool.stacks.length > 0 ? (
+                <span className="text-muted-foreground flex items-center gap-1 text-xs">
+                  <ContainerIcon className="size-3" />
+                  Needs the{' '}
+                  {tool.stacks
+                    .map((stack) => stackName(stack, tool.source))
+                    .join(', ')}{' '}
+                  {tool.stacks.length === 1 ? 'stack' : 'stacks'}
+                </span>
+              ) : null}
+            </>
+          }
+        />
       ),
     },
   ),
-  // The role's Ansible name, as dependencies name it:
-  // <namespace>.<collection>.<role>
-  column.accessor('name', {
-    id: 'role',
-    sortFn: 'text',
-    header: ({ column: header }) => (
-      <Button
-        variant="ghost"
-        size="sm"
-        className="-ml-2"
-        onClick={() => header.toggleSorting()}
-      >
-        Role
-        <ArrowUpDownIcon data-icon="inline-end" />
-      </Button>
-    ),
-    cell: ({ getValue }) => (
-      <code className="text-muted-foreground font-mono text-xs break-all whitespace-normal">
-        {getValue()}
-      </code>
-    ),
-  }),
   column.accessor('source', {
     filterFn: 'oneOf',
-    sortFn: 'text',
     header: 'Source',
-    cell: ({ getValue }) => (
-      <span className="text-muted-foreground">{getValue()}</span>
-    ),
+    cell: ({ getValue }) => <RepositoryName name={getValue()} />,
   }),
   // Never shown (the tool column shows them): the tag filter
   column.accessor('tags', {
-    enableHiding: false,
     enableSorting: false,
     filterFn: 'arrIncludesSome',
     // Each tag counts in the filter, not the list
@@ -150,7 +112,6 @@ export const catalogColumns = column.columns([
   ),
   column.display({
     id: 'pick',
-    enableHiding: false,
     header: () => <span className="sr-only">Install</span>,
     cell: ({ row }) => <PickSwitch tool={row.original} />,
   }),

@@ -17,7 +17,11 @@ export function NavApps() {
 
   return (
     <SidebarGroup className="group-data-[collapsible=icon]:hidden">
-      <SidebarGroupLabel>Apps</SidebarGroupLabel>
+      {/* Collapsed, the label is hidden and pulled up over the link above:
+          it must not catch its clicks */}
+      <SidebarGroupLabel className="group-data-[collapsible=icon]:pointer-events-none">
+        Apps
+      </SidebarGroupLabel>
       <SidebarMenu>
         {apps.map((service) => (
           <SidebarMenuItem key={service.service}>

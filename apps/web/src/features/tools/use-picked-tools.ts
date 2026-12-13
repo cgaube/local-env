@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
+import { startSettling, stopSettling } from '#ui/features/live-data/settling.ts'
 import { savePickedTools } from '#ui/features/tools/tools.ts'
 
 // The picked tools, a switch flipping as soon as it is clicked: the event
@@ -12,7 +13,10 @@ export const usePickedTools = (picked: string[]) => {
   } | null>(null)
   const save = useMutation({
     mutationFn: savePickedTools,
-    onError: () => setOptimistic(null),
+    onError: () => {
+      setOptimistic(null)
+      stopSettling()
+    },
   })
   const shown =
     optimistic && optimistic.from === picked ? optimistic.roles : picked
@@ -22,6 +26,7 @@ export const usePickedTools = (picked: string[]) => {
       ? [...shown, id]
       : shown.filter((pickedId) => pickedId !== id)
     setOptimistic({ from: picked, roles })
+    startSettling()
     save.mutate(roles)
   }
 

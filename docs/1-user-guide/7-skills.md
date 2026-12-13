@@ -25,8 +25,8 @@ did not pick.
 
 Each skill has one copy in `~/.agents/skills`. Most agents read this folder.
 Agents with their own folder, such as Claude Code, get a link to the copy. To
-turn off the links of such an agent, click the agents button of the Catalog tab,
-then **Save**.
+turn off the links of such an agent, click **Configure agents** at the top of
+the page, then **Save**.
 
 ## Keep them current
 

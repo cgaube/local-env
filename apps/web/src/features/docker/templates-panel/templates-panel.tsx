@@ -1,3 +1,4 @@
+import { RepositoryDot } from '#ui/features/repository-name'
 import { ContainerIcon, SearchIcon } from 'lucide-react'
 import { useDeferredValue, useState } from 'react'
 import { Alert, AlertDescription } from '#ui/components/ui/alert'
@@ -25,16 +26,17 @@ import {
   type TemplateStatus,
   templateStates,
 } from '#ui/features/docker/docker.ts'
-import { TemplateCard } from '#ui/features/docker/template-card'
+import { TemplateDetails } from '#ui/features/docker/template-details'
+import { TemplateTable } from '#ui/features/docker/template-table'
 import { useLiveData } from '#ui/features/live-data/live-data-provider'
 import { FacetedFilter } from '#ui/features/tools/faceted-filter'
 import { type FilterChip, FilterChips } from '#ui/features/tools/filter-chips'
 import { TablePagination } from '#ui/features/tools/table-pagination'
 import { plural } from '#ui/lib/plural.ts'
 
-// The templates of every source as cards, filtered and paged like the Tools
-// table, each with Deploy, or Running or Stopped once Dockhand has a stack of
-// its name
+// The templates of every source as a table, filtered and paged like the Tools
+// table, a row opens its details pane, with Deploy, or Running or Stopped once
+// Dockhand has a stack of its name
 export function TemplatesPanel() {
   const { templates, routes, stacks } = useLiveData()
   const domain = useDomain()
@@ -42,12 +44,15 @@ export function TemplatesPanel() {
   const query = useDeferredValue(filters.query)
   const [page, setPage] = useState(0)
   const [pageSize, setPageSize] = useState(50)
+  // Ascending by name, as the other pages open
+  const [descending, setDescending] = useState(false)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
 
   if (!templates) {
     return (
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        <Skeleton className="h-40" />
-        <Skeleton className="h-40" />
+      <div className="flex flex-col gap-2">
+        <Skeleton className="h-12" />
+        <Skeleton className="h-12" />
       </div>
     )
   }
@@ -76,7 +81,9 @@ export function TemplatesPanel() {
     routes,
   )
   const applied = { ...filters, query }
-  const matching = filterTemplates(templates, applied, states)
+  const matching = filterTemplates(templates, applied, states).toSorted(
+    (a, b) => a.title.localeCompare(b.title) * (descending ? -1 : 1),
+  )
   const pageCount = Math.max(Math.ceil(matching.length / pageSize), 1)
   // A filter that leaves fewer pages shows the last one
   const current = Math.min(page, pageCount - 1)
@@ -143,7 +150,10 @@ export function TemplatesPanel() {
             </InputGroup>
             <FacetedFilter
               title="Source"
-              options={facet('sources')}
+              options={facet('sources').map((option) => ({
+                ...option,
+                icon: <RepositoryDot name={option.value} />,
+              }))}
               picked={filters.sources}
               onChange={(sources) => change({ sources })}
             />
@@ -185,20 +195,19 @@ export function TemplatesPanel() {
       ) : null}
 
       {visible.length > 0 ? (
-        <ul
-          aria-label="Templates"
-          className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3"
-        >
-          {visible.map((template) => (
-            <li key={template.id} aria-label={template.title} className="flex">
-              <TemplateCard
-                template={template}
-                state={states?.get(template.name) ?? null}
-                domain={domain ?? null}
-              />
-            </li>
-          ))}
-        </ul>
+        <Card className="py-0">
+          <TemplateTable
+            templates={visible}
+            states={states}
+            descending={descending}
+            onSort={() => {
+              setDescending(!descending)
+              setPage(0)
+            }}
+            selected={selectedId}
+            onSelect={setSelectedId}
+          />
+        </Card>
       ) : (
         <Card className="py-0">
           <Empty>
@@ -211,6 +220,17 @@ export function TemplatesPanel() {
           </Empty>
         </Card>
       )}
+
+      <TemplateDetails
+        template={templates.find(({ id }) => id === selectedId) ?? null}
+        state={
+          states?.get(
+            templates.find(({ id }) => id === selectedId)?.name ?? '',
+          ) ?? null
+        }
+        domain={domain ?? null}
+        onClose={() => setSelectedId(null)}
+      />
 
       <TablePagination
         page={current}

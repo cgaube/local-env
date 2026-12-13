@@ -180,4 +180,33 @@ describe('Install, in the sidebar', () => {
       expect.objectContaining({ type: 'start', command: 'skills' }),
     )
   })
+
+  test('shows it is waiting for the count from a pick until the stream answers', async () => {
+    const user = userEvent.setup()
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(null, { status: 204 })),
+    )
+    const { events } = await renderApp('/tools')
+    act(() => {
+      events.emit('tools', buildTools({ roles: [git, node] }))
+      events.emit('agent', available)
+    })
+    const install = () => screen.getByRole('button', { name: /^Install/ })
+    // Not a switch of the Tools page: the sidebar's button
+    expect(install()).toHaveAttribute('aria-busy', 'false')
+
+    await user.click(screen.getByRole('switch', { name: 'Install node' }))
+    expect(install()).toHaveAttribute('aria-busy', 'true')
+
+    act(() =>
+      events.emit(
+        'tools',
+        buildTools({ roles: [git, node], picked: ['acme/node'] }),
+      ),
+    )
+    expect(
+      await screen.findByRole('button', { name: 'Install, 1 change' }),
+    ).toHaveAttribute('aria-busy', 'false')
+  })
 })

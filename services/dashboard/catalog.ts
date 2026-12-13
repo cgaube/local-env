@@ -9,7 +9,6 @@ export type CatalogTemplate = {
   folder: string
   title: string
   description: string
-  logo: string | null
   categories: string[]
   // The Dockhand stack it deploys: its compose `name:`, else the folder
   name: string

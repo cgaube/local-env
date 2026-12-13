@@ -162,7 +162,9 @@ describe('Skills page', () => {
     ).toBeVisible()
     expect(screen.getByText('No longer offered')).toBeVisible()
 
-    await userEvent.click(screen.getByRole('button', { name: 'Agents' }))
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Configure agents' }),
+    )
     expect(await screen.findByText('Read by Warp')).toBeVisible()
     expect(screen.getByText('Found ~/.claude')).toBeVisible()
     expect(
@@ -406,7 +408,9 @@ describe('Skills page', () => {
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
     await userEvent.click(toggle)
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Agents' }))
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Configure agents' }),
+    )
 
     expect(
       await screen.findByRole('switch', {
@@ -429,9 +433,9 @@ describe('Skills page', () => {
     )
 
     const button = await screen.findByRole('button', {
-      name: 'Agents, 2 links missing',
+      name: 'Configure agents, 2 links missing',
     })
-    expect(button).toHaveTextContent('For 1 agent')
+    expect(button).toHaveTextContent('Configure agents')
     expect(button).toHaveTextContent('2 missing')
   })
 

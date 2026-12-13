@@ -169,7 +169,6 @@ const listSourceTemplates = (
         title: typeof entry.title === 'string' ? entry.title : folder,
         description:
           typeof entry.description === 'string' ? entry.description : '',
-        logo: typeof entry.logo === 'string' && entry.logo ? entry.logo : null,
         categories: strings(entry.categories),
         name: composeName(compose) ?? folder,
         variables: requiredVariables(compose).filter(

@@ -10,7 +10,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '#ui/components/ui/sheet'
-import { RepositoryName } from '#ui/features/skills/repository-name'
+import { RepositoryName } from '#ui/features/repository-name'
 import type { SkillOrigin } from '#services/dashboard/agent-protocol.ts'
 
 export type SkillDetails = {

@@ -17,6 +17,7 @@ import {
 } from '#ui/components/ui/tabs'
 import { useLiveData } from '#ui/features/live-data/live-data-provider'
 import { PageHeader } from '#ui/features/page-header/page-header'
+import { AgentsButton } from '#ui/features/skills/agents-button'
 import { AgentsSheet } from '#ui/features/skills/agents-sheet'
 import { NoLongerOffered } from '#ui/features/skills/no-longer-offered'
 import { OtherSkills } from '#ui/features/skills/other-skills'
@@ -25,8 +26,8 @@ import type { SkillsTab } from '#ui/features/skills/skills.ts'
 import { RunButton } from '#ui/features/terminal/run-button'
 
 // The Skills page, in two tabs: the catalog of the sources' skill
-// repositories (with what no source offers any more, and a button for the
-// agents that get the skills), and the skills installed outside local-env
+// repositories (with what no source offers any more), and its header has the
+// button for the agents that get the skills, and the skills installed outside local-env
 export function SkillsPage() {
   const { skills } = useLiveData()
   const { tab = 'catalog', agents } = useSearch({ from: '/skills' })
@@ -43,7 +44,15 @@ export function SkillsPage() {
         title="Skills"
         description="AI agent skills from the repositories that your sources list, installed for every agent on this computer"
       >
-        {skills?.available ? <RunButton command="skills" /> : null}
+        {skills?.available ? (
+          <div className="flex items-center gap-2">
+            <RunButton command="skills" />
+            <AgentsButton
+              agents={skills.agents}
+              onClick={() => openAgents(true)}
+            />
+          </div>
+        ) : null}
       </PageHeader>
       {!skills ? (
         <Card className="py-0">
@@ -89,8 +98,6 @@ export function SkillsPage() {
             <SkillsCatalog
               skills={skills.skills}
               repositories={skills.repositories}
-              agents={skills.agents}
-              onOpenAgents={() => openAgents(true)}
             />
           </TabsContent>
           <TabsContent value="other">
