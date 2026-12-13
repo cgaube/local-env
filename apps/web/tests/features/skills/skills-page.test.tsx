@@ -2,7 +2,13 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import type { SkillsState } from '#services/dashboard/agent-protocol.ts'
+import { FakeWebSocket } from '#ui-tests/support/fake-web-socket.ts'
 import { renderApp } from '#ui-tests/support/render-app.tsx'
+
+// xterm needs a canvas: the terminal isn't what these tests look at
+vi.mock('#ui/features/terminal/xterm-view/xterm-view.tsx', () => ({
+  default: () => null,
+}))
 
 // The toasts are sonner's, global: each test starts without any
 afterEach(() => {
@@ -114,6 +120,7 @@ const SKILLS: SkillsState = {
       source: null,
       folder: '~/.agents/skills/mine',
       agents: ['Warp'],
+      offer: null,
       commit: null,
       author: null,
       version: null,
@@ -340,6 +347,95 @@ describe('Skills page', () => {
     expect(fetch).toHaveBeenCalledWith(
       '/api/skills/pick',
       expect.objectContaining({ method: 'POST' }),
+    )
+  })
+
+  test('asks before it picks a copy on your Mac, and leaves the update to you', async () => {
+    const user = userEvent.setup()
+    const fetch = stubFetch({ ok: true, message: 'Picked world' })
+    const { events } = await renderApp('/skills')
+    act(() =>
+      events.emit('skills', {
+        ...SKILLS,
+        skills: SKILLS.skills.map((one) =>
+          one.name === 'world' ? { ...one, state: 'unmanaged' } : one,
+        ),
+      } as SkillsState),
+    )
+    await screen.findByRole('table')
+
+    expect(within(row('world')).getByText('On your Mac')).toBeVisible()
+    await user.click(
+      within(row('world')).getByRole('switch', { name: 'Adopt world' }),
+    )
+
+    const dialog = await screen.findByRole('dialog', { name: 'Adopt world' })
+    expect(within(dialog).getByText('Your copy may be replaced')).toBeVisible()
+    // The pick is what it asks for: the next update does the rest
+    expect(
+      within(dialog).getByText(/The next skills update does it/),
+    ).toBeVisible()
+    expect(fetch).not.toHaveBeenCalled()
+    await user.click(within(dialog).getByRole('button', { name: 'Adopt' }))
+
+    expect(JSON.parse(fetch.mock.calls[0]![1].body as string)).toEqual({
+      name: 'world',
+      source: 'acme',
+      on: true,
+    })
+    expect(screen.queryByRole('dialog', { name: /Terminal/ })).toBeNull()
+  })
+
+  test('adopts a skill from a listed repository: picks it, then updates in the terminal', async () => {
+    const user = userEvent.setup()
+    FakeWebSocket.sockets = []
+    vi.stubGlobal('WebSocket', FakeWebSocket)
+    const fetch = stubFetch({ ok: true, message: 'Picked kept' })
+    const { events } = await renderApp('/skills?tab=other')
+    act(() =>
+      events.emit('skills', {
+        ...SKILLS,
+        others: [
+          {
+            ...SKILLS.others[0]!,
+            name: 'kept',
+            offer: { source: 'acme', repository: 'acme/ai-skills' },
+          },
+          SKILLS.others[0]!,
+        ],
+      } as SkillsState),
+    )
+
+    // Only the skill that a source lists has the button
+    expect(
+      await screen.findByRole('button', { name: 'Adopt kept' }),
+    ).toBeVisible()
+    expect(
+      screen.queryByRole('button', { name: 'Adopt mine' }),
+    ).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Adopt kept' }))
+
+    // It says first what the update does to a copy that differs
+    const dialog = await screen.findByRole('dialog', { name: 'Adopt kept' })
+    expect(within(dialog).getByText('Your copy may be replaced')).toBeVisible()
+    expect(fetch).not.toHaveBeenCalled()
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Adopt and update' }),
+    )
+
+    expect(JSON.parse(fetch.mock.calls[0]![1].body as string)).toEqual({
+      name: 'kept',
+      source: 'acme',
+      on: true,
+    })
+    await screen.findByRole('dialog', { name: /Terminal/ })
+    const socket = FakeWebSocket.last()
+    act(() => {
+      socket.accept()
+      socket.receive({ type: 'state', run: null, replay: true })
+    })
+    expect(socket.sent).toContainEqual(
+      expect.objectContaining({ type: 'start', command: 'skills' }),
     )
   })
 

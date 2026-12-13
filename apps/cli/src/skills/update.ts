@@ -30,11 +30,14 @@ import {
   folderDigest,
   readCatalog,
   readInstalled,
+  readPicked,
   withSkillsLock,
   writeCatalog,
   writeInstalled,
+  writePicked,
 } from '#cli/skills/state.js'
 import { recordSkillEvents, type SkillEvent } from '#cli/skills/telemetry.js'
+import { listSources } from '#cli/sources/sources.js'
 import { logger } from '#cli/utils/logger.js'
 
 // A file, a folder or a link, even a broken one
@@ -180,6 +183,20 @@ const report = (
   return summary
 }
 
+// A pick names its source (<source>/<skill>): when that source is gone, the
+// pick can't be offered by anyone. It is dropped, and said, never moved to
+// another source: two may offer the skill.
+const dropStalePicks = () => {
+  const sources = new Set(listSources())
+  const picks = readPicked()
+  const stale = picks.filter((id) => !sources.has(id.split('/')[0]!))
+  if (stale.length === 0) return
+  writePicked(picks.filter((id) => !stale.includes(id)))
+  logger.warn(
+    `Dropped ${stale.length} ${stale.length === 1 ? 'pick' : 'picks'} of a source that is gone: ${stale.join(', ')}. Pick them again from the source that offers them.`,
+  )
+}
+
 // The skills update (architecture/skills.md): fetches every listed
 // repository, writes the catalog, installs the skills of your profile and
 // the ones you picked (taking over those already on disk from a listed
@@ -193,6 +210,7 @@ export const runSkillsUpdate = async ({
   silentWithout = false,
 }: { silentWithout?: boolean } = {}): Promise<SkillsUpdateResult> => {
   const repositories = listedRepositories()
+  dropStalePicks()
   const wanted = wantedSkillsWithPicks()
   if (repositories.length === 0 && Object.keys(readInstalled()).length === 0) {
     // The page drops the skills of a repository no source lists now

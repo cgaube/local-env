@@ -7,7 +7,7 @@ import {
   waitingTools,
 } from '#ui/features/tools/tools.ts'
 
-type SkillChanges = { install: number; remove: number }
+type SkillChanges = { install: number; adopt: number; remove: number }
 
 // What the skills step of the install installs (picked, or of your profile)
 // and removes (installed by local-env, and neither): unknown, and not
@@ -18,6 +18,9 @@ const skillChanges = (skills: SkillsState | null): SkillChanges => {
     row.picked || row.wantedBy.length > 0
   return {
     install: rows.filter((row) => row.state === 'available' && wanted(row))
+      .length,
+    // On the Mac already: the update takes the copy over
+    adopt: rows.filter((row) => row.state === 'unmanaged' && wanted(row))
       .length,
     remove: rows.filter((row) => row.state === 'installed' && !wanted(row))
       .length,
@@ -43,6 +46,7 @@ const summarize = (
     pending.length === 0 && waiting.length > 0 ? 'Your profile changed' : null,
     unpicked.length > 0 ? `${count(unpicked.length, 'tool')} to forget` : null,
     skills.install > 0 ? `${count(skills.install, 'skill')} to install` : null,
+    skills.adopt > 0 ? `${count(skills.adopt, 'skill')} to adopt` : null,
     skills.remove > 0 ? `${count(skills.remove, 'skill')} to remove` : null,
   ]
     .filter((part) => part !== null)
@@ -79,7 +83,8 @@ export const useToolChanges = () => {
   const toolCount =
     (pending.length > 0 ? pending.length : Math.min(waiting.length, 1)) +
     unpicked.length
-  const skillCount = skillsWaiting.install + skillsWaiting.remove
+  const skillCount =
+    skillsWaiting.install + skillsWaiting.adopt + skillsWaiting.remove
   return {
     pending,
     count: toolCount + skillCount,

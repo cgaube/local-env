@@ -37,8 +37,11 @@ local-env skills update
 This command fetches the skill repositories of your sources. It installs the
 skills that you picked and the skills of your profile, removes the ones that
 nothing wants now, and updates all the skills that changed. `local-env install`,
-`local-env update` and `local-env sources sync` do the same as their last step.
-On the Skills page, **Update skills** runs this command in the terminal of the
+`local-env update`, `local-env sources sync`, `local-env sources add` and
+`local-env sources remove` do the same as their last step. A pick is saved with
+the name of its source: when you remove a source, its picks go, and the output
+names them. Pick the skills again from the source that offers them now. On the
+Skills page, **Update skills** runs this command in the terminal of the
 dashboard: it updates all your skills in one step.
 
 > [!WARNING]
@@ -52,6 +55,15 @@ dashboard: it updates all your skills in one step.
 local-env never changes a skill that it did not install. The Skills page shows
 these skills in its **Other** tab. When one of them has the name of a skill that
 a source offers, local-env does not install the skill of the source.
+
+When a source lists the repository that one of your skills came from, the
+Catalog tab shows the skill as **On your Mac**. Turn its switch on to adopt it.
+local-env asks first, then picks the skill. The next update, with the other
+skills you picked, manages your copy from then on. It replaces the copy if it
+differs from the repository: your edits are lost. The **Other** tab has an
+**Adopt** button for the same skill. It asks the same question, then runs the
+update at once. **Keep** and **Adopt** go in opposite ways, so you can change
+your mind later.
 
 When a source stops offering a skill, local-env keeps it. The Skills page and
 the Overview show it, with **Remove** and **Keep**. **Keep** makes it one of

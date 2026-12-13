@@ -128,10 +128,14 @@ export type SkillAgents = {
 
 // available: can be installed. installed: from this repository, by
 // local-env. installed-elsewhere: from another repository of the
-// catalog. name-taken: a skill of that name is installed outside local-env.
+// catalog. unmanaged: a copy of this repository is on the Mac and nothing
+// manages it (kept, or installed with npx skills): the next update takes it
+// over once it is wanted. name-taken: a skill of that name is installed
+// outside local-env.
 export type SkillState =
   | 'available'
   | 'installed'
+  | 'unmanaged'
   | 'installed-elsewhere'
   | 'name-taken'
 
@@ -192,13 +196,15 @@ export type SkillsReport = {
     source: string
     repository: string
   }[]
-  // Installed outside local-env: read only
+  // Installed outside local-env. A source lists the repository of its lock:
+  // `offer` says which, and the page can adopt it. Else read only.
   others: ({
     name: string
     description: string
     source: string | null
     folder: string
     agents: string[]
+    offer: { source: string; repository: string } | null
   } & SkillOrigin)[]
   // Wanted by your tools, and not installed: a skill outside local-env has
   // the name

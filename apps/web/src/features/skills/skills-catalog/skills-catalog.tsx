@@ -41,6 +41,7 @@ import type {
   CatalogSkillRow,
   SkillRepositoryRow,
 } from '#services/dashboard/agent-protocol.ts'
+import { AdoptDialog } from '#ui/features/skills/adopt-dialog'
 import { RepositoryDot, RepositoryName } from '#ui/features/repository-name'
 import {
   blockedReason,
@@ -73,23 +74,28 @@ const column = createColumnHelper<CatalogFeatures, CatalogSkillRow>()
 
 // The pick switch, like the tools': the next install installs a picked
 // skill and removes an unpicked one. It shows the click at once, until the
-// `skills` topic gives the new state.
+// `skills` topic gives the new state. A copy on your Mac that nothing manages
+// asks first: the update that follows replaces it when it differs.
 export function SkillPick({ skill }: { skill: CatalogSkillRow }) {
   const pick = usePickSkill(skill)
   const [pending, setPending] = useState<boolean | null>(null)
+  const [adopting, setAdopting] = useState(false)
+  const choose = (on: boolean) => {
+    setPending(on)
+    pick.mutate(on, { onError: () => setPending(null) })
+  }
   if (pending !== null && skill.picked === pending) setPending(null)
   const locked = pickLocked(skill)
   const profile = skill.wantedBy.length > 0
   const toggle = (
     <Switch
-      aria-label={`Install ${skill.name}`}
+      aria-label={`${skill.state === 'unmanaged' ? 'Adopt' : 'Install'} ${skill.name}`}
       // Your profile installs it: on, and it can't be unpicked
       checked={profile || (pending ?? skill.picked)}
       disabled={locked !== null}
-      onCheckedChange={(on) => {
-        setPending(on)
-        pick.mutate(on, { onError: () => setPending(null) })
-      }}
+      onCheckedChange={(on) =>
+        on && skill.state === 'unmanaged' ? setAdopting(true) : choose(on)
+      }
     />
   )
   return (
@@ -106,6 +112,19 @@ export function SkillPick({ skill }: { skill: CatalogSkillRow }) {
       ) : (
         toggle
       )}
+      <AdoptDialog
+        name={skill.name}
+        source={skill.source}
+        repository={skill.repository}
+        runsNow={false}
+        open={adopting}
+        onOpenChange={setAdopting}
+        onConfirm={() => {
+          setAdopting(false)
+          choose(true)
+        }}
+        pending={pick.isPending}
+      />
     </div>
   )
 }

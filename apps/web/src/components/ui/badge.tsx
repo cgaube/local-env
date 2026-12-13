@@ -16,6 +16,8 @@ const badgeVariants = cva(
         // Container states: running or healthy, starting
         success: 'bg-success/10 text-success dark:bg-success/15',
         warning: 'bg-warning/10 text-warning dark:bg-warning/15',
+        // Good to know, nothing wrong: a skill on your Mac that nothing manages
+        info: 'bg-primary/10 text-primary dark:bg-primary/15',
         outline:
           'border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground',
         ghost:

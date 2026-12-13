@@ -147,6 +147,8 @@ const removeCommand = new LocalEnvCommand('remove', {
       pruneUnusedLogins()
       logger.success(`Removed ${name}`)
       await provisionProviders()
+      // The catalog without its repositories, and the skills it offered
+      await runSkillsStep()
     }),
   )
 

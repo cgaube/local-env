@@ -8,7 +8,7 @@ import type {
 } from '#services/dashboard/agent-protocol.js'
 import { skillAgents } from '#cli/skills/agents.js'
 import { metadataText, wantedSkillsOfTools } from '#cli/skills/catalog.js'
-import { labels, wantersFrom } from '#cli/skills/plan.js'
+import { labels, sameRepository, wantersFrom } from '#cli/skills/plan.js'
 import {
   listInstalledSkills,
   sharedSkillPath,
@@ -83,6 +83,26 @@ export const buildSkillsReport = async (): Promise<SkillsReport> => {
   const taken = (name: string) =>
     disk.has(name) || existsSync(sharedSkillPath(name))
 
+  // A copy that nothing manages (kept, or from before local-env) whose lock
+  // names this repository: the next update takes it over once it is wanted,
+  // so it is no clash
+  const fromRepository = (name: string, repository: string) => {
+    const lock = disk.get(name)?.source
+    return lock ? sameRepository(repository, lock) : false
+  }
+
+  const offerOf = (skill: { name: string; source?: string | null }) => {
+    const lock = skill.source
+    const found = lock
+      ? catalog.find(
+          ({ repository, skills }) =>
+            sameRepository(repository, lock) &&
+            skills.some(({ name }) => name === skill.name),
+        )
+      : undefined
+    return found ? { source: found.source, repository: found.repository } : null
+  }
+
   const skills: CatalogSkillRow[] = catalog.flatMap(
     ({ source, repository, ref, skills }) =>
       skills.map(({ name, description, path, ...front }): CatalogSkillRow => {
@@ -95,7 +115,9 @@ export const buildSkillsReport = async (): Promise<SkillsReport> => {
             ? 'installed'
             : 'installed-elsewhere'
           : taken(name)
-            ? 'name-taken'
+            ? fromRepository(name, repository)
+              ? 'unmanaged'
+              : 'name-taken'
             : 'available'
         // The copy on the disk, when it is this repository's
         const copy = state === 'installed' ? disk.get(name) : undefined
@@ -173,6 +195,9 @@ export const buildSkillsReport = async (): Promise<SkillsReport> => {
           description: skill.description,
           source: skill.source ?? null,
           ...placement(skill),
+          // The first source that lists the repository of its lock and the
+          // skill: the update takes it over once it is picked
+          offer: offerOf(skill),
           folder: skill.path.replace(homedir(), '~'),
           commit,
           author: front.author ?? null,
