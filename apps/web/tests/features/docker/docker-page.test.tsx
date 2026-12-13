@@ -1,4 +1,4 @@
-import { act, screen, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import {
   buildCatalogTemplate,
@@ -47,10 +47,21 @@ const wikiRoute = buildRoute({
 })
 const running = (name: string) => ({ name, status: 'running' })
 
-const card = (title: string) => screen.getByRole('listitem', { name: title })
+const row = (title: string) =>
+  screen.getByRole('button', { name: title }).closest('tr')!
+
+// Opens the details pane of a template, and returns it
+const open = async (
+  user: ReturnType<typeof userEvent.setup>,
+  title: string,
+) => {
+  await user.click(await screen.findByRole('button', { name: title }))
+  return screen.findByRole('dialog', { name: new RegExp(title) })
+}
 
 describe('Docker page, Templates', () => {
-  test('lists the templates with what a deploy needs, and the running ones', async () => {
+  test('lists the templates with their status, and opens their details', async () => {
+    const user = userEvent.setup()
     const { events } = await renderApp('/docker')
     act(() => {
       events.emit('stacks', { available: true, stacks: [running('wiki')] })
@@ -60,37 +71,43 @@ describe('Docker page, Templates', () => {
     })
 
     expect(await screen.findByText('2 templates')).toBeVisible()
-    const mailCard = card('Mailpit')
+    expect(within(row('Wiki')).getByText('team')).toBeInTheDocument()
+    expect(within(row('Wiki')).getByText('docs')).toBeInTheDocument()
+    expect(within(row('Wiki')).getByText('Running')).toBeInTheDocument()
+    expect(within(row('Mailpit')).getByText('Not deployed')).toBeVisible()
+
+    const mailPane = await open(user, 'Mailpit')
     expect(
-      within(mailCard).getByText('Asks for ADMIN_PASSWORD'),
+      within(mailPane).getByText('Asks for ADMIN_PASSWORD'),
     ).toBeInTheDocument()
     expect(
-      within(mailCard).getByText('From your vault: SMTP_PASSWORD'),
+      within(mailPane).getByText('From your vault: SMTP_PASSWORD'),
     ).toBeInTheDocument()
     expect(
-      within(mailCard).getByText('Private images: your ghcr.io login'),
+      within(mailPane).getByText('Private images: your ghcr.io login'),
     ).toBeInTheDocument()
     // The template's fix: the list form, or the secret's own name
     expect(
-      within(mailCard).getByText('Shown in clear in Dockhand: SMTP_PASSWORD'),
+      within(mailPane).getByText('Shown in clear in Dockhand: SMTP_PASSWORD'),
     ).toBeInTheDocument()
     expect(
-      within(mailCard).getByRole('button', { name: 'Deploy' }),
+      within(mailPane).getByRole('button', { name: 'Deploy' }),
     ).toBeEnabled()
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
-    const wikiCard = card('Wiki')
-    expect(within(wikiCard).getByText('Running')).toBeInTheDocument()
-    // Under the title: where the template comes from
-    expect(within(wikiCard).getByText('team/wiki')).toBeInTheDocument()
+    const wikiPane = await open(user, 'Wiki')
+    // The template's id, in the details
+    expect(within(wikiPane).getByText('team/wiki')).toBeInTheDocument()
     // Where the app is, from its route
     expect(
-      within(wikiCard).getByRole('link', { name: 'wiki.dev.test' }),
+      within(wikiPane).getByRole('link', { name: 'wiki.dev.test' }),
     ).toHaveAttribute('href', 'https://wiki.dev.test')
     expect(
-      within(wikiCard).getByRole('link', { name: 'Open in Dockhand' }),
+      within(wikiPane).getByRole('link', { name: 'Open in Dockhand' }),
     ).toHaveAttribute('href', 'https://docker.dev.test/stacks')
     expect(
-      within(wikiCard).queryByRole('button', { name: 'Deploy' }),
+      within(wikiPane).queryByRole('button', { name: 'Deploy' }),
     ).not.toBeInTheDocument()
   })
 
@@ -107,9 +124,9 @@ describe('Docker page, Templates', () => {
       await screen.findByRole('searchbox', { name: 'Filter templates' }),
       'docs',
     )
-    expect(await screen.findByRole('listitem', { name: 'Wiki' })).toBeVisible()
+    expect(await screen.findByRole('button', { name: 'Wiki' })).toBeVisible()
     expect(
-      screen.queryByRole('listitem', { name: 'Mailpit' }),
+      screen.queryByRole('button', { name: 'Mailpit' }),
     ).not.toBeInTheDocument()
     expect(screen.getByText('1 of 2 templates')).toBeVisible()
     await user.click(
@@ -123,24 +140,37 @@ describe('Docker page, Templates', () => {
     ).toBeInTheDocument()
     await user.click(screen.getByRole('option', { name: /^acme/ }))
     await user.keyboard('{Escape}')
+    expect(await screen.findByRole('button', { name: 'Mailpit' })).toBeVisible()
     expect(
-      await screen.findByRole('listitem', { name: 'Mailpit' }),
-    ).toBeVisible()
-    expect(
-      screen.queryByRole('listitem', { name: 'Wiki' }),
+      screen.queryByRole('button', { name: 'Wiki' }),
     ).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Clear all' }))
     await user.click(screen.getByRole('button', { name: 'Status' }))
     await user.click(screen.getByRole('option', { name: /^Running/ }))
     await user.keyboard('{Escape}')
-    expect(await screen.findByRole('listitem', { name: 'Wiki' })).toBeVisible()
+    expect(await screen.findByRole('button', { name: 'Wiki' })).toBeVisible()
     expect(
-      screen.queryByRole('listitem', { name: 'Mailpit' }),
+      screen.queryByRole('button', { name: 'Mailpit' }),
     ).not.toBeInTheDocument()
     expect(
       screen.getByRole('button', { name: 'Remove Status: Running' }),
     ).toBeInTheDocument()
+  })
+
+  test('sorts the templates by name, ascending first, and flips on the header', async () => {
+    const user = userEvent.setup()
+    const { events } = await renderApp('/docker')
+    act(() => events.emit('templates', [wiki, mail]))
+
+    const titles = () =>
+      screen
+        .getAllByRole('button', { name: /^(Mailpit|Wiki)$/ })
+        .map((button) => button.textContent)
+    await screen.findByRole('button', { name: 'Wiki' })
+    expect(titles()).toEqual(['Mailpit', 'Wiki'])
+    await user.click(screen.getByRole('button', { name: 'Template' }))
+    expect(titles()).toEqual(['Wiki', 'Mailpit'])
   })
 
   test('pages the cards', async () => {
@@ -161,14 +191,15 @@ describe('Docker page, Templates', () => {
     )
 
     const cards = () =>
-      within(screen.getByRole('list', { name: 'Templates' })).getAllByRole(
-        'listitem',
+      within(screen.getByRole('table', { name: 'Templates' })).getAllByRole(
+        'button',
+        { name: /^App \d+$/ },
       )
     expect(await screen.findByText('Page 1 of 2')).toBeVisible()
     expect(cards()).toHaveLength(50)
     await user.click(screen.getByRole('button', { name: 'Next page' }))
     expect(cards()).toHaveLength(1)
-    expect(screen.getByRole('listitem', { name: 'App 51' })).toBeVisible()
+    expect(screen.getByRole('button', { name: 'App 51' })).toBeVisible()
   })
 
   test('deploys a template in the terminal, through the agent', async () => {
@@ -180,9 +211,9 @@ describe('Docker page, Templates', () => {
     })
 
     await user.click(
-      within(
-        await screen.findByRole('listitem', { name: 'Mailpit' }),
-      ).getByRole('button', { name: 'Deploy' }),
+      within(await open(user, 'Mailpit')).getByRole('button', {
+        name: 'Deploy',
+      }),
     )
 
     const sheet = await screen.findByRole('dialog', { name: /Terminal/ })
@@ -218,6 +249,7 @@ describe('Docker page, Templates', () => {
   })
 
   test('says how to deploy when the agent is not running', async () => {
+    const user = userEvent.setup()
     const { events } = await renderApp('/docker')
     act(() => {
       events.emit('templates', [mail])
@@ -225,9 +257,9 @@ describe('Docker page, Templates', () => {
     })
 
     expect(
-      within(
-        await screen.findByRole('listitem', { name: 'Mailpit' }),
-      ).getByRole('button', { name: 'Deploy' }),
+      within(await open(user, 'Mailpit')).getByRole('button', {
+        name: 'Deploy',
+      }),
     ).toBeDisabled()
   })
 
@@ -239,6 +271,7 @@ describe('Docker page, Templates', () => {
   })
 
   test('says a deployed template is stopped while the proxy has no route to it', async () => {
+    const user = userEvent.setup()
     const { events } = await renderApp('/docker')
     act(() => {
       events.emit('stacks', { available: true, stacks: [running('wiki')] })
@@ -246,8 +279,9 @@ describe('Docker page, Templates', () => {
       events.emit('routes', [])
     })
 
-    const wikiCard = await screen.findByRole('listitem', { name: 'Wiki' })
-    expect(within(wikiCard).getByText('Stopped')).toBeInTheDocument()
+    await screen.findByRole('button', { name: 'Wiki' })
+    expect(within(row('Wiki')).getByText('Stopped')).toBeInTheDocument()
+    const wikiCard = await open(user, 'Wiki')
     expect(
       within(wikiCard).queryByRole('link', { name: 'wiki.dev.test' }),
     ).not.toBeInTheDocument()
@@ -275,14 +309,15 @@ describe('Docker page, Templates', () => {
     })
 
     expect(
-      within(await screen.findByRole('listitem', { name: 'Worker' })).getByText(
-        'Running',
-      ),
+      within(
+        (await screen.findByRole('button', { name: 'Worker' })).closest('tr')!,
+      ).getByText('Running'),
     ).toBeInTheDocument()
-    expect(within(card('Wiki')).getByText('Stopped')).toBeInTheDocument()
+    expect(within(row('Wiki')).getByText('Stopped')).toBeInTheDocument()
   })
 
   test('links every host of a running stack: each service, each host of a VIRTUAL_HOST', async () => {
+    const user = userEvent.setup()
     const { events } = await renderApp('/docker')
     act(() => {
       events.emit('stacks', { available: true, stacks: [running('wiki')] })
@@ -304,7 +339,7 @@ describe('Docker page, Templates', () => {
       events.emit('agent', available)
     })
 
-    const wikiCard = await screen.findByRole('listitem', { name: 'Wiki' })
+    const wikiCard = await open(user, 'Wiki')
     for (const host of [
       'wiki.dev.test',
       'docs.dev.test',
@@ -317,6 +352,7 @@ describe('Docker page, Templates', () => {
   })
 
   test('follows Dockhand: a stack removed there makes its template deployable again', async () => {
+    const user = userEvent.setup()
     const { events } = await renderApp('/docker')
     act(() => {
       events.emit('stacks', { available: true, stacks: [running('wiki')] })
@@ -324,21 +360,18 @@ describe('Docker page, Templates', () => {
       events.emit('routes', [wikiRoute])
       events.emit('agent', available)
     })
-    expect(
-      within(await screen.findByRole('listitem', { name: 'Wiki' })).getByText(
-        'Running',
-      ),
-    ).toBeInTheDocument()
+    await screen.findByRole('button', { name: 'Wiki' })
+    expect(within(row('Wiki')).getByText('Running')).toBeInTheDocument()
 
     act(() => {
       events.emit('stacks', { available: true, stacks: [] })
       events.emit('routes', [])
     })
 
+    expect(within(row('Wiki')).queryByText('Running')).not.toBeInTheDocument()
     expect(
-      within(card('Wiki')).getByRole('button', { name: 'Deploy' }),
+      within(await open(user, 'Wiki')).getByRole('button', { name: 'Deploy' }),
     ).toBeEnabled()
-    expect(within(card('Wiki')).queryByText('Running')).not.toBeInTheDocument()
   })
 })
 

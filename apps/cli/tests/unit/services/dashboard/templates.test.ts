@@ -170,7 +170,6 @@ describe('listTemplates', () => {
       'acme/docker/templates.json': list([
         stack('docker/mail/compose.yaml', {
           description: 'Catches emails',
-          logo: 'https://example.com/mail.png',
           categories: ['mail', 'dev'],
         }),
         // Not templates here: a container, outside docker/, no compose file
@@ -213,7 +212,6 @@ describe('listTemplates', () => {
         folder: 'mail',
         title: 'Mail',
         description: 'Catches emails',
-        logo: 'https://example.com/mail.png',
         categories: ['mail', 'dev'],
         name: 'mailpit',
         variables: [
@@ -231,7 +229,6 @@ describe('listTemplates', () => {
         folder: 'wiki',
         title: 'Wiki',
         description: '',
-        logo: null,
         categories: [],
         name: 'wiki',
         variables: [],

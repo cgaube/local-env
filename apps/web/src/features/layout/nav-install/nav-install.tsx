@@ -6,7 +6,9 @@ import {
   SidebarMenuItem,
 } from '#ui/components/ui/sidebar'
 import { cn } from 'cn'
+import { Spinner } from '#ui/components/ui/spinner'
 import { useLiveData } from '#ui/features/live-data/live-data-provider'
+import { useSettling } from '#ui/features/live-data/settling.ts'
 import { useTerminal } from '#ui/features/terminal/terminal-provider'
 import { useToolChanges } from '#ui/features/tools/use-tool-changes.ts'
 
@@ -20,6 +22,8 @@ export function NavInstall() {
   const { agent } = useLiveData()
   const terminal = useTerminal()
   const changes = useToolChanges()
+  // A pick was saved, and the stream hasn't sent its effect yet
+  const settling = useSettling()
   const command = changes.skillsOnly ? 'skills' : 'install'
   const running =
     agent?.run?.status === 'running' &&
@@ -50,6 +54,7 @@ export function NavInstall() {
           size="lg"
           aria-label={label}
           aria-disabled={reason !== null}
+          aria-busy={settling}
           // Collapsed, only the icon shows: the tooltip says the rest
           tooltip={`${label}: ${line}`}
           className={cn(
@@ -64,7 +69,12 @@ export function NavInstall() {
           }}
         >
           <div className="flex aspect-square size-8 shrink-0 items-center justify-center rounded-lg">
-            <DownloadIcon />
+            {/* The count below is out of date until the stream answers */}
+            {settling && !running ? (
+              <Spinner aria-label="Updating the count" />
+            ) : (
+              <DownloadIcon />
+            )}
           </div>
           <div className="grid flex-1 text-left text-sm leading-tight">
             <span className="truncate font-medium">Install</span>

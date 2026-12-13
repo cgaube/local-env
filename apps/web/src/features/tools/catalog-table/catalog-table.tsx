@@ -1,3 +1,5 @@
+import { FIT } from '#ui/features/table-cells'
+import { RepositoryDot } from '#ui/features/repository-name'
 import {
   type ColumnFiltersState,
   type ColumnVisibilityState,
@@ -22,7 +24,6 @@ import {
   TableRow,
 } from '#ui/components/ui/table'
 import { plural } from '#ui/lib/plural.ts'
-import { ColumnsMenu } from '#ui/features/tools/columns-menu'
 import { FacetedFilter } from '#ui/features/tools/faceted-filter'
 import { type FilterChip, FilterChips } from '#ui/features/tools/filter-chips'
 import { TablePagination } from '#ui/features/tools/table-pagination'
@@ -33,7 +34,6 @@ import { PickContext } from '#ui/features/tools/catalog-table/pick-context.ts'
 
 // The switch's column as narrow as it gets. The status one as wide as its
 // longest badge: the columns don't move when a switch changes the status.
-const HEADER_WIDTHS: Record<string, string> = { pick: 'w-0', status: 'w-52' }
 
 export function CatalogTable({
   rows,
@@ -51,7 +51,7 @@ export function CatalogTable({
     { id: 'profile', value: true },
   ])
   const [columnVisibility, setColumnVisibility] =
-    useState<ColumnVisibilityState>({ tags: false, profile: false })
+    useState<ColumnVisibilityState>({ tags: false })
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: 0,
     pageSize: 25,
@@ -161,7 +161,10 @@ export function CatalogTable({
             </InputGroup>
             <FacetedFilter
               title="Source"
-              options={sources.options}
+              options={sources.options.map((option) => ({
+                ...option,
+                icon: <RepositoryDot name={option.value} />,
+              }))}
               picked={sources.picked}
               onChange={sources.setPicked}
             />
@@ -184,16 +187,6 @@ export function CatalogTable({
                 ? plural(rows.length, 'tool')
                 : `${matching} of ${plural(rows.length, 'tool')}`}
             </span>
-            <ColumnsMenu
-              columns={table
-                .getAllLeafColumns()
-                .filter((column) => column.getCanHide())
-                .map((column) => ({
-                  id: column.id,
-                  visible: column.getIsVisible(),
-                  toggle: (on: boolean) => column.toggleVisibility(on),
-                }))}
-            />
           </div>
           <FilterChips
             chips={chips}
@@ -216,7 +209,7 @@ export function CatalogTable({
                   {group.headers.map((header) => (
                     <TableHead
                       key={header.id}
-                      className={HEADER_WIDTHS[header.id]}
+                      className={header.id === 'tool' ? undefined : FIT}
                     >
                       {header.isPlaceholder ? null : (
                         <table.FlexRender header={header} />
@@ -231,7 +224,10 @@ export function CatalogTable({
                 visible.map((row) => (
                   <TableRow key={row.id}>
                     {row.getVisibleCells().map((cell) => (
-                      <TableCell key={cell.id}>
+                      <TableCell
+                        key={cell.id}
+                        className={cell.column.id === 'tool' ? undefined : FIT}
+                      >
                         <table.FlexRender cell={cell} />
                       </TableCell>
                     ))}

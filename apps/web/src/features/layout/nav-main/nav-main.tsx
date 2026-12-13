@@ -21,7 +21,11 @@ export function NavMain() {
 
   return (
     <SidebarGroup>
-      <SidebarGroupLabel>Dashboard</SidebarGroupLabel>
+      {/* Collapsed, the label is hidden and pulled up over the link above:
+          it must not catch its clicks */}
+      <SidebarGroupLabel className="group-data-[collapsible=icon]:pointer-events-none">
+        Dashboard
+      </SidebarGroupLabel>
       <SidebarMenu>
         {NAVIGATION.filter(({ inSidebar }) => inSidebar !== false).map(
           (section) => (

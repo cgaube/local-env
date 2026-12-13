@@ -39,14 +39,9 @@ import {
 } from '#ui/components/ui/tooltip'
 import type {
   CatalogSkillRow,
-  SkillAgents,
   SkillRepositoryRow,
 } from '#services/dashboard/agent-protocol.ts'
-import { AgentsButton } from '#ui/features/skills/agents-button'
-import {
-  RepositoryDot,
-  RepositoryName,
-} from '#ui/features/skills/repository-name'
+import { RepositoryDot, RepositoryName } from '#ui/features/repository-name'
 import {
   blockedReason,
   filterChips,
@@ -71,12 +66,10 @@ import { SkillDetail, SkillSheet } from '#ui/features/skills/skill-sheet'
 import { FacetedFilter } from '#ui/features/tools/faceted-filter'
 import { FilterChips } from '#ui/features/tools/filter-chips'
 import { TablePagination } from '#ui/features/tools/table-pagination'
+import { FIT } from '#ui/features/table-cells'
 import { plural } from '#ui/lib/plural.ts'
 
 const column = createColumnHelper<CatalogFeatures, CatalogSkillRow>()
-
-// Fixed, so that a new status never resizes the columns
-const HEADER_WIDTHS: Record<string, string> = { status: 'w-40' }
 
 // The pick switch, like the tools': the next install installs a picked
 // skill and removes an unpicked one. It shows the click at once, until the
@@ -160,16 +153,12 @@ const columns = column.columns([
   // The local-env source that lists the repository, like the profiles
   column.accessor('source', {
     filterFn: 'oneOf',
-    sortFn: 'text',
     header: 'Source',
-    cell: ({ getValue }) => (
-      <span className="text-muted-foreground">{getValue()}</span>
-    ),
+    cell: ({ getValue }) => <RepositoryName name={getValue()} />,
   }),
   column.accessor((skill) => repositoryLabel(skill.repository), {
     id: 'from',
     filterFn: 'oneOf',
-    sortFn: 'text',
     header: 'From',
     cell: ({ getValue }) => <RepositoryName name={getValue()} />,
   }),
@@ -213,14 +202,9 @@ function FetchErrors({ repositories }: { repositories: SkillRepositoryRow[] }) {
 export function SkillsCatalog({
   skills,
   repositories,
-  agents,
-  onOpenAgents,
 }: {
   skills: CatalogSkillRow[]
   repositories: SkillRepositoryRow[]
-  // The agents that get the skills: a button that opens their sheet
-  agents: SkillAgents
-  onOpenAgents: () => void
 }) {
   const [sorting, setSorting] = useState<SortingState>([
     { id: 'skill', desc: false },
@@ -333,7 +317,6 @@ export function SkillsCatalog({
                   ? plural(skills.length, 'skill')
                   : `${matching} of ${plural(skills.length, 'skill')}`}
               </span>
-              <AgentsButton agents={agents} onClick={onOpenAgents} />
             </div>
           </div>
           <FilterChips
@@ -351,7 +334,7 @@ export function SkillsCatalog({
                   {group.headers.map((header) => (
                     <TableHead
                       key={header.id}
-                      className={HEADER_WIDTHS[header.id]}
+                      className={header.id === 'skill' ? undefined : FIT}
                     >
                       {header.isPlaceholder ? null : (
                         <table.FlexRender header={header} />
@@ -366,7 +349,10 @@ export function SkillsCatalog({
                 visible.map((row) => (
                   <TableRow key={row.id}>
                     {row.getVisibleCells().map((cell) => (
-                      <TableCell key={cell.id}>
+                      <TableCell
+                        key={cell.id}
+                        className={cell.column.id === 'skill' ? undefined : FIT}
+                      >
                         <table.FlexRender cell={cell} />
                       </TableCell>
                     ))}

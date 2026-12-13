@@ -36,10 +36,7 @@ import {
   TableRow,
 } from '#ui/components/ui/table'
 import type { SkillsReport } from '#services/dashboard/agent-protocol.ts'
-import {
-  RepositoryDot,
-  RepositoryName,
-} from '#ui/features/skills/repository-name'
+import { RepositoryDot, RepositoryName } from '#ui/features/repository-name'
 import { filterChips, repositoryLabel } from '#ui/features/skills/skills.ts'
 import {
   type CatalogFeatures,
@@ -94,7 +91,6 @@ const columns = column.columns([
   column.accessor(from, {
     id: 'from',
     filterFn: 'oneOf',
-    sortFn: 'text',
     header: 'From',
     cell: ({ getValue }) => (
       <RepositoryName name={getValue()} known={getValue() !== UNKNOWN} />

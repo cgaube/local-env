@@ -6,16 +6,19 @@ their secrets from the vault.
 
 ## What it does
 
-- The dashboard's **Docker** page lists the stack templates of every source as
-  cards: the title, description, logo and categories of `templates.json`, and
-  what a deploy needs (the variables it asks for, the secrets it reads from the
-  vault, the registries of its private images). Like the Tools table, a filter
-  bar (a search, then Source, Category and Status, with a chip for each active
-  filter) narrows the cards, and pages of 10 to 100 cards follow (50 by
-  default).
-- A card shows **Deploy**, or once a stack of the template's name exists,
-  **Running** with a link to the app, or **Stopped**, and a link to Dockhand.
-- Under the cards, **Other apps** lists the routes that no template deployed (a
+- The dashboard's **Docker** page lists the stack templates of every source as a
+  table: the title, description and categories of `templates.json`, and what a
+  deploy needs (the variables it asks for, the secrets it reads from the vault,
+  the registries of its private images). Like the Tools table, a filter bar (a
+  search, then Source, Category and Status, with a chip for each active filter)
+  narrows the rows, and pages of 10 to 100 rows follow (50 by default).
+- A row shows the template with its description and categories, its source, its
+  status and its addresses, then **Deploy** (until a stack of the template's
+  name exists) and **Details**. The title and **Details** open a details pane
+  with what a deploy needs, and, once deployed, **Running** or **Stopped** and a
+  link to Dockhand. The Tools, Profiles and Skills tables share the same cells
+  (`features/table-cells`).
+- Under the table, **Other apps** lists the routes that no template deployed (a
   stack made in Dockhand, a container started with a `VIRTUAL_HOST`), with how
   to add one. It is not there when every route comes from a template. **Deploy**
   opens the terminal sheet and runs `local-env deploy <source>/<folder>` on the

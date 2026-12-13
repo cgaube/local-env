@@ -7,8 +7,9 @@ its folder in `docker/`. [Create a source](1-source-repo.md) first.
 ## templates.json
 
 A standard Portainer template list, version 3. The dashboard shows each stack
-entry: its `title`, `description`, `logo` and `categories`. Portainer and
-Dockhand can read the list without local-env too, from a public GitHub repo.
+entry: its `title`, `description` and `categories`. It ignores `logo`, so that
+no image address of a source gets loaded. Portainer and Dockhand can read the
+list without local-env too, from a public GitHub repo.
 
 ```json
 {

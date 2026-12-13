@@ -1,3 +1,4 @@
+import { startSettling, stopSettling } from '#ui/features/live-data/settling.ts'
 import { useMutation } from '@tanstack/react-query'
 import type { ColumnFiltersState } from '@tanstack/react-table'
 import { toast } from 'sonner'
@@ -143,10 +144,17 @@ export const usePickSkill = ({
   useMutation({
     mutationFn: (on: boolean) =>
       postSkillsAction({ action: 'pick', name, source, on }),
+    onMutate: startSettling,
     onSuccess: (result) => {
-      if (!result.ok) toast.error(result.error.message)
+      if (!result.ok) {
+        stopSettling()
+        toast.error(result.error.message)
+      }
     },
-    onError: (error) => toast.error(error.message),
+    onError: (error) => {
+      stopSettling()
+      toast.error(error.message)
+    },
   })
 
 // A chip for each active filter of a skills grid: the search, then each

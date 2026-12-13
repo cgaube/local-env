@@ -109,7 +109,6 @@ export const buildCatalogTemplate = (
   folder: 'mail',
   title: 'Mailpit',
   description: 'Catches the emails your apps send.',
-  logo: null,
   categories: ['mail'],
   name: 'mailpit',
   variables: [],

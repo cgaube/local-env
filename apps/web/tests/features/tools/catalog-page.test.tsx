@@ -266,28 +266,6 @@ describe('Catalog page', () => {
     )
   })
 
-  test('hides and shows columns', async () => {
-    const user = userEvent.setup()
-    const { events } = await renderApp('/tools')
-    act(() => events.emit('tools', buildTools({ roles: [git] })))
-    expect(
-      screen.getByRole('columnheader', { name: 'Source' }),
-    ).toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: 'Columns' }))
-    await user.click(
-      await screen.findByRole('menuitemcheckbox', { name: 'source' }),
-    )
-    await user.keyboard('{Escape}')
-
-    expect(
-      screen.queryByRole('columnheader', { name: 'Source' }),
-    ).not.toBeInTheDocument()
-    expect(
-      screen.getByRole('switch', { name: 'Install git' }),
-    ).toBeInTheDocument()
-  })
-
   test('sorts the tools by name', async () => {
     const user = userEvent.setup()
     const { events } = await renderApp('/tools')
@@ -464,7 +442,7 @@ describe('Catalog page', () => {
     ).toBeInTheDocument()
   })
 
-  test("shows each tool's Ansible role, which the Columns menu hides", async () => {
+  test('finds a tool by its Ansible role, which no column shows', async () => {
     const user = userEvent.setup()
     const { events } = await renderApp('/tools')
     const extras = buildRole({
@@ -472,24 +450,19 @@ describe('Catalog page', () => {
       collection: 'cgaube.dev_tools',
       label: 'Git Extras',
     })
-    act(() => events.emit('tools', buildTools({ roles: [extras] })))
+    act(() => events.emit('tools', buildTools({ roles: [extras, node] })))
 
-    const row = screen.getByRole('row', { name: /^Git Extras/ })
+    expect(screen.queryByRole('columnheader', { name: 'Role' })).toBeNull()
+    expect(screen.queryByText('cgaube.dev_tools.git_extras')).toBeNull()
+    await user.type(
+      screen.getByRole('searchbox', { name: 'Filter tools' }),
+      'dev_tools.git',
+    )
     expect(
-      within(row).getByText('cgaube.dev_tools.git_extras'),
+      await screen.findByRole('switch', { name: 'Install Git Extras' }),
     ).toBeInTheDocument()
     expect(
-      screen.queryByRole('columnheader', { name: 'Installed' }),
-    ).not.toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: 'Columns' }))
-    await user.click(
-      await screen.findByRole('menuitemcheckbox', { name: 'role' }),
-    )
-    await user.keyboard('{Escape}')
-
-    expect(
-      screen.queryByRole('columnheader', { name: 'Role' }),
+      screen.queryByRole('switch', { name: 'Install node' }),
     ).not.toBeInTheDocument()
   })
 
