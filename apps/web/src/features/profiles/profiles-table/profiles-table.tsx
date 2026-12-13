@@ -63,7 +63,7 @@ function ProfileIncludes({ profile }: { profile: ProfileRow }) {
     return <span className="text-muted-foreground">Nothing yet</span>
   }
   return (
-    <ul className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1">
+    <ul className="text-muted-foreground flex items-center gap-x-3 whitespace-nowrap">
       {shown.map(({ icon: Icon, count, word }) => (
         <li key={word} className="flex items-center gap-1">
           <Icon className="size-3.5" aria-hidden="true" />
