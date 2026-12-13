@@ -1,5 +1,21 @@
 # local-env
 
+## 0.14.0
+
+### Minor Changes
+
+- d97bb28: New Skills page in the dashboard: pick the AI agent skills of your
+  sources, like the tools. **Install** and **Update** are now buttons at the
+  bottom of the sidebar, on every page, and your profile is at its top.
+- 38dad69: Sources can now offer AI agent skills, and profiles can install them.
+  Run `local-env skills update` to install and update them. `install`, `update`
+  and `sources sync` also do it.
+
+### Patch Changes
+
+- ea57805: The Docker page lists the templates in a table. Click a row to see
+  its details and deploy it.
+
 ## 0.13.1
 
 ### Patch Changes
