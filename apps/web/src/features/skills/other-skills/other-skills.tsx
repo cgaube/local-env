@@ -37,6 +37,7 @@ import {
 } from '#ui/components/ui/table'
 import type { SkillsReport } from '#services/dashboard/agent-protocol.ts'
 import { RepositoryDot, RepositoryName } from '#ui/features/repository-name'
+import { AdoptButton } from '#ui/features/skills/adopt-button'
 import { filterChips, repositoryLabel } from '#ui/features/skills/skills.ts'
 import {
   type CatalogFeatures,
@@ -100,7 +101,10 @@ const columns = column.columns([
     id: 'actions',
     header: () => <span className="sr-only">Actions</span>,
     cell: ({ row: { original: skill } }) => (
-      <div className="flex justify-end">
+      <div className="flex items-center justify-end gap-2">
+        {skill.offer ? (
+          <AdoptButton name={skill.name} offer={skill.offer} />
+        ) : null}
         <SkillDetailsButton id={skill.name} name={skill.name} />
       </div>
     ),
@@ -179,7 +183,8 @@ export function OtherSkills({ skills }: { skills: SkillsReport['others'] }) {
         <AlertTitle>Installed outside local-env</AlertTitle>
         <AlertDescription>
           You installed these skills yourself, with npx skills for example.
-          local-env shows them and never changes them.
+          local-env shows them and never changes them. When a source lists the
+          repository of one, you can adopt it: local-env then manages it.
         </AlertDescription>
       </Alert>
       <Card className="py-0">

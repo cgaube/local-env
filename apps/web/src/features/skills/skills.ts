@@ -1,6 +1,7 @@
 import { startSettling, stopSettling } from '#ui/features/live-data/settling.ts'
 import { useMutation } from '@tanstack/react-query'
 import type { ColumnFiltersState } from '@tanstack/react-table'
+import type { VariantProps } from 'class-variance-authority'
 import { toast } from 'sonner'
 import type {
   CatalogSkillRow,
@@ -8,6 +9,7 @@ import type {
   SkillsActionResult,
   SkillState,
 } from '#services/dashboard/agent-protocol.ts'
+import type { badgeVariants } from '#ui/components/ui/badge'
 import type { FilterChip } from '#ui/features/tools/filter-chips'
 
 // The Skills page (architecture/skills.md): the skills of the
@@ -17,6 +19,7 @@ import type { FilterChip } from '#ui/features/tools/filter-chips'
 export const STATE_LABELS: Record<SkillState, string> = {
   available: 'Available',
   installed: 'Installed',
+  unmanaged: 'On your Mac',
   'installed-elsewhere': 'Installed from another repository',
   'name-taken': 'Name taken',
 }
@@ -30,28 +33,35 @@ export const profileLine = (wantedBy: string[]) =>
       ? `In the ${wantedBy[0]} profile`
       : `In the ${wantedBy.slice(0, -1).join(', ')} and ${wantedBy.at(-1)} profiles`
 
+// The badge of a skill: its text and one of the badge's variants
+type SkillStatus = {
+  label: string
+  variant: NonNullable<VariantProps<typeof badgeVariants>['variant']>
+}
+
 // What the badge shows: whether the next install installs it, keeps it or
 // removes it. Picked, or installed by your profile: wanted. The profile is
 // under the name (profileLine), as on the Tools page.
-export const skillStatus = (skill: CatalogSkillRow) => {
+export const skillStatus = (skill: CatalogSkillRow): SkillStatus => {
   const wanted = skill.wantedBy.length > 0 || skill.picked
   switch (skill.state) {
     case 'installed':
       return wanted
-        ? { label: 'Installed', variant: 'success' as const }
-        : { label: 'To remove', variant: 'warning' as const }
+        ? { label: 'Installed', variant: 'success' }
+        : { label: 'To remove', variant: 'warning' }
     case 'available':
       return wanted
-        ? { label: 'To install', variant: 'warning' as const }
-        : { label: 'Available', variant: 'secondary' as const }
+        ? { label: 'To install', variant: 'warning' }
+        : { label: 'Available', variant: 'secondary' }
+    case 'unmanaged':
+      return wanted
+        ? { label: 'To adopt', variant: 'warning' }
+        : { label: 'On your Mac', variant: 'info' }
     case 'installed-elsewhere':
     case 'name-taken':
       return {
         label: STATE_LABELS[skill.state],
-        variant:
-          skill.state === 'name-taken'
-            ? ('warning' as const)
-            : ('secondary' as const),
+        variant: skill.state === 'name-taken' ? 'warning' : 'secondary',
       }
   }
 }

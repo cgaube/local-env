@@ -203,6 +203,26 @@ describe.concurrent('local-env skills update', () => {
     expect(readSharedSkill(cli, 'hello')).toBe('mine\n')
   })
 
+  test('drops the picks of a source that is gone', async () => {
+    const { cli } = await createSkillsCli([])
+    await using _ = cli
+    cli.home.writeJson('volumes/skills/picked.json', {
+      skills: ['skills-trial/hello', 'acme/world'],
+    })
+
+    const result = await update(cli)
+
+    expect(result.exitCode).toBe(0)
+    expect(result.output).toContain(
+      'Dropped 1 pick of a source that is gone: skills-trial/hello',
+    )
+    expect(
+      cli.home.readJson<{ skills: string[] }>('volumes/skills/picked.json')
+        .skills,
+    ).toEqual(['acme/world'])
+    expect(sharedSkills(cli)).toEqual(['world'])
+  })
+
   test('installs no skill that the manifest of the profile does not list', async () => {
     const { cli } = await createSkillsCli([])
     await using _ = cli
@@ -308,6 +328,39 @@ describe.concurrent('local-env sources add, skills', () => {
     expect(result.output).toContain('has no skill named pdf')
     expect(cli.home.exists('volumes/sources/acme')).toBe(false)
     expect(sharedSkills(cli)).toEqual([])
+  })
+})
+
+describe.concurrent('local-env sources remove, skills', () => {
+  test('refreshes the catalog: its repositories go, its skills are kept', async () => {
+    await using cli = await createCli({ dockhand: provisionedDockhand() })
+    cli.home.seedConfig()
+    machineReady(cli)
+    const skills = createSkillsRepo(cli, 'acme-skills', { hello: 'Hi.' })
+    const acme = cli.createSource('acme')
+    acme.commit({
+      'local-env.yml': `name: acme\nskills: [${skills.dir}]\n`,
+      'ansible/ai_tools/meta/main.yml':
+        'galaxy_info:\n  galaxy_tags: [profile]\ndependencies: []\n',
+      'ansible/ai_tools/local-env.yml': 'label: AI tools\nskills: [hello]\n',
+    })
+    cli.home.writeJson('volumes/tools/profile.json', {
+      profile: 'acme/ai_tools',
+    })
+    await cli.run(['sources', 'add', acme.dir], { env: NO_TTY })
+
+    const result = await cli.run(['sources', 'remove', 'acme'], {
+      env: NO_TTY,
+    })
+
+    expect(result.exitCode).toBe(0)
+    expect(result.output).toContain('hello is no longer offered by a source')
+    expect(
+      cli.home.readJson<{ repositories: unknown[] }>(
+        'volumes/skills/catalog.json',
+      ).repositories,
+    ).toEqual([])
+    expect(sharedSkills(cli)).toEqual(['hello'])
   })
 })
 
@@ -492,6 +545,26 @@ describe.concurrent('local-env agent, skills', () => {
       others: [],
       clashes: [],
     })
+  })
+
+  test('offers a skill you kept again: its copy comes from the listed repository', async () => {
+    const { cli, skills, report } = await startedSkillsCli()
+    await using _ = cli
+    // What Keep does: nothing manages the copy now
+    cli.home.writeJson('volumes/skills/installed.json', { skills: {} })
+
+    const { skills: catalog, others } = await report()
+
+    expect(catalog.find(({ name }) => name === 'hello')?.state).toBe(
+      'unmanaged',
+    )
+    // And the Other tab can adopt it: the source that lists its repository
+    expect(others).toEqual([
+      expect.objectContaining({
+        name: 'hello',
+        offer: { source: 'acme', repository: skills.dir },
+      }),
+    ])
   })
 
   test('reports a managed skill edited on the disk', async () => {

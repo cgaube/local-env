@@ -11,8 +11,9 @@ current with `local-env skills update`. The guides give the details:
 
 - All skills are global. Each has one copy in `~/.agents/skills/<name>`. An
   agent with its own folder (Claude Code) gets a link to it.
-- `install`, `update`, `sources sync`, `sources add` and `onboard` end with the
-  same step. When a repository fails, the step warns and the command goes on.
+- `install`, `update`, `sources sync`, `sources add`, `sources remove` and
+  `onboard` end with the same step. When a repository fails, the step warns and
+  the command goes on.
 - local-env never changes a skill that it did not install.
 
 ## How it works
@@ -118,6 +119,15 @@ and the disk, with no network (`report.ts`).
   of local-env, not to the telemetry of a third party. For a repository that is
   not on GitHub, the library sends its name and the names of its skills. The
   company counts skills with the telemetry of local-env.
+- **A pick names its source, and a gone source drops it.** Two sources can offer
+  one skill name, so a pick of a removed source is never moved to another one:
+  the update drops it and says so. A copy that nothing manages (kept by the
+  employee) and whose lock names the listed repository is not a name clash: the
+  page offers it, and the next update takes it over once it is wanted. The page
+  calls it `unmanaged` (**On your Mac**). Its switch asks first, then picks: the
+  next update, with the other picks, adopts it. The Other tab has **Adopt** for
+  the same skill: the same confirm, a pick, and the update at once. A pick is
+  the employee's consent, so nothing adopts a copy by itself.
 - **A pick is a JSON call to the agent, the install is a terminal run.** A pick
   only writes `picked.json`, so it never waits for the terminal. The install
   fetches, can fail on one repository and names what it changed: the terminal
