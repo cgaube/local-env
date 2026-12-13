@@ -34,6 +34,7 @@ import {
 } from './role-graph.js'
 import {
   isLoginRef,
+  isMcpName,
   isSkillName,
   tryReadSourceManifest,
 } from './source-manifest.js'
@@ -143,6 +144,7 @@ const readSettings = (dir: string, source: string) => {
     logins?: unknown
     secrets?: unknown
     skills?: unknown
+    mcpServers?: unknown
   } | null
   const label =
     typeof settings?.label === 'string' && settings.label.trim()
@@ -152,6 +154,9 @@ const readSettings = (dir: string, source: string) => {
   const logins = Array.isArray(settings?.logins) ? settings.logins : []
   const secrets = Array.isArray(settings?.secrets) ? settings.secrets : []
   const skills = Array.isArray(settings?.skills) ? settings.skills : []
+  const mcpServers = Array.isArray(settings?.mcpServers)
+    ? settings.mcpServers
+    : []
   return {
     label,
     skills: [
@@ -159,6 +164,16 @@ const readSettings = (dir: string, source: string) => {
         skills.flatMap((entry) => {
           const match = typeof entry === 'string' ? SKILL.exec(entry) : null
           return match && isSkillName(match[2]!)
+            ? [`${match[1] ?? source}/${match[2]}`]
+            : []
+        }),
+      ),
+    ],
+    mcpServers: [
+      ...new Set(
+        mcpServers.flatMap((entry) => {
+          const match = typeof entry === 'string' ? SKILL.exec(entry) : null
+          return match && isMcpName(match[2]!)
             ? [`${match[1] ?? source}/${match[2]}`]
             : []
         }),
@@ -490,6 +505,7 @@ const readRole = (
     stacks: settings.stacks,
     // Only a profile installs skills: what a Mac gets follows the profile
     skills: tags.includes(PROFILE_TAG) ? settings.skills : [],
+    mcpServers: tags.includes(PROFILE_TAG) ? settings.mcpServers : [],
     logins: settings.logins,
     secrets: [
       ...new Set([

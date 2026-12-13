@@ -47,6 +47,7 @@ import {
 import { exit, fail } from '#cli/utils/exit.js'
 import { noteFindings } from '#cli/utils/last-error.js'
 import { describeTelemetry } from '#cli/telemetry/telemetry.js'
+import { checkMcp } from '#cli/mcp/checks.js'
 import { checkSkills } from '#cli/skills/checks.js'
 
 type CheckLevel = 'pass' | 'warn' | 'fail'
@@ -638,6 +639,13 @@ export const doctorCommand = new LocalEnvCommand('doctor', {
       if (skills.length > 0) {
         startGroup('Skills')
         for (const result of skills) addResult(result)
+      }
+
+      // Only when a source offers MCP servers, or local-env manages some
+      const mcp = await checkMcp()
+      if (mcp.length > 0) {
+        startGroup('MCP servers')
+        for (const result of mcp) addResult(result)
       }
 
       logger.group('Summary')

@@ -10,18 +10,19 @@ reason these pages exist: they hold the decisions that the code cannot show.
 > [User guide](../docs/1-user-guide/1-install.md). To write a source, read
 > [Write a source](../docs/2-write-a-source/1-source-repo.md).
 
-| Feature                                     | What it does                                                         |
-| ------------------------------------------- | -------------------------------------------------------------------- |
-| [Tools and profiles](tools-and-profiles.md) | Installs the Ansible roles of the sources on the Mac, by profile     |
-| [Docker catalog](docker-catalog.md)         | Deploys the sources' Docker templates from the dashboard             |
-| [Dashboard terminal](dashboard-terminal.md) | Runs `local-env install`, `update` and `deploy` from the dashboard   |
-| [Source manifest](source-manifest.md)       | `local-env.yml` at a source's root: its name, label and logins       |
-| [Logins](logins.md)                         | Registries and secret managers that the sources need                 |
-| [Source bootstrap](source-bootstrap.md)     | Runs a source's setup roles before its logins                        |
-| [Skills](skills.md)                         | Installs the AI agent skills of the sources, and keeps them current  |
-| [Wildcard DNS](wildcard-dns.md)             | Points every name of the domain to the Mac, with dnsmasq             |
-| [Telemetry](telemetry.md)                   | Logs what local-env does; sends the anonymous part to its maintainer |
-| [Command lock](command-lock.md)             | Runs one command that changes local-env at a time                    |
+| Feature                                     | What it does                                                                     |
+| ------------------------------------------- | -------------------------------------------------------------------------------- |
+| [Tools and profiles](tools-and-profiles.md) | Installs the Ansible roles of the sources on the Mac, by profile                 |
+| [Docker catalog](docker-catalog.md)         | Deploys the sources' Docker templates from the dashboard                         |
+| [Dashboard terminal](dashboard-terminal.md) | Runs `local-env install`, `update` and `deploy` from the dashboard               |
+| [Source manifest](source-manifest.md)       | `local-env.yml` at a source's root: its name, label and logins                   |
+| [Logins](logins.md)                         | Registries and secret managers that the sources need                             |
+| [Source bootstrap](source-bootstrap.md)     | Runs a source's setup roles before its logins                                    |
+| [Skills](skills.md)                         | Installs the AI agent skills of the sources, and keeps them current              |
+| [MCP servers](mcp.md)                       | Writes the MCP servers of the sources into the AI agents, and keeps them current |
+| [Wildcard DNS](wildcard-dns.md)             | Points every name of the domain to the Mac, with dnsmasq                         |
+| [Telemetry](telemetry.md)                   | Logs what local-env does; sends the anonymous part to its maintainer             |
+| [Command lock](command-lock.md)             | Runs one command that changes local-env at a time                                |
 
 ## Write a feature page
 

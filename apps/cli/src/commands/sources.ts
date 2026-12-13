@@ -33,6 +33,7 @@ import { offerBootstraps, runBootstraps } from '#cli/core/bootstrap.js'
 import { listCatalog } from '#cli/core/tools.js'
 import { fail } from '#cli/utils/exit.js'
 import { checkSourceSkills } from '#cli/skills/catalog.js'
+import { runMcpStep } from '#cli/mcp/update.js'
 import { runSkillsStep } from '#cli/skills/update.js'
 
 // For `sources add` and `onboard`: refuses a source whose bootstrap can't
@@ -73,6 +74,7 @@ const addCommand = new LocalEnvCommand('add', {
       // Its skill repositories, and the skills its roles install for your
       // tools
       await runSkillsStep()
+      await runMcpStep()
     }),
   )
 
@@ -149,6 +151,7 @@ const removeCommand = new LocalEnvCommand('remove', {
       await provisionProviders()
       // The catalog without its repositories, and the skills it offered
       await runSkillsStep()
+      await runMcpStep()
     }),
   )
 
@@ -197,7 +200,9 @@ const syncCommand = new LocalEnvCommand('sync', {
         })
         // The pulled sources may list new skill repositories, or change
         // their skills
-        const skills = options.dryRun ? [] : await runSkillsStep()
+        const skills = options.dryRun
+          ? []
+          : [...(await runSkillsStep()), ...(await runMcpStep())]
         // Last, in place of "Done", like update: green, its lines dimmed;
         // yellow when a rebuild failed, blue for a dry run
         closeFrameWithCallout(

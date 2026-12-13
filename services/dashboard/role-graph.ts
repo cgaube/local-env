@@ -32,6 +32,8 @@ export type GraphRole = {
   // repository that the manifest of that source lists. Only a profile has
   // some.
   skills?: string[]
+  // The MCP servers it installs, as <source>/<name>. Only a profile has some.
+  mcpServers?: string[]
   // The Galaxy collections its collection needs (galaxy.yml), by name: a
   // dependency in one of them is a Galaxy role, installed by local-env
   galaxy?: Record<string, string>
@@ -188,6 +190,26 @@ export const wantedStacks = (
 // A profile that wants a skill, by id and label, and the source whose
 // manifest must offer it
 export type SkillWanter = { id: string; label: string; source: string }
+
+// The MCP servers the wanted roles install, by name, with the profiles that
+// want each one: the same shape as the skills
+export const wantedMcpServers = (
+  roles: GraphRole[],
+  roots: string[],
+): Map<string, SkillWanter[]> => {
+  const wanted = wantedRoles(roles, roots)
+  const servers = new Map<string, SkillWanter[]>()
+  for (const role of roles.filter(({ id }) => wanted.has(id))) {
+    for (const server of role.mcpServers ?? []) {
+      const [source, name] = server.split('/') as [string, string]
+      servers.set(name, [
+        ...(servers.get(name) ?? []),
+        { id: role.id, label: role.label, source },
+      ])
+    }
+  }
+  return servers
+}
 
 // The skills the wanted roles install (the profiles among them), by name,
 // with the roles that want each one, in the order of the roles

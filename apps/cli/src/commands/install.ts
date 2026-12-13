@@ -17,6 +17,7 @@ import {
   unpickTools,
 } from '#cli/core/tools.js'
 import { planRequiredStacks } from '#cli/providers/docker/required-stacks.js'
+import { runMcpStep } from '#cli/mcp/update.js'
 import { runSkillsStep } from '#cli/skills/update.js'
 import { registryTokensStep } from '#cli/logins/registry-tokens.js'
 import { ensureBootstraps, pendingBootstraps } from '#cli/core/bootstrap.js'
@@ -211,7 +212,7 @@ export type InstallOptions = {
 export type Installed = {
   ran: string
   summary: PlaybookSummary | null
-  // What the skills step did: "1 skill installed"
+  // What the skills and MCP steps did: "1 skill installed"
   skills: string[]
 }
 
@@ -328,7 +329,8 @@ export const runInstall = async (
     }
     // The skills that your profile installs (`skills:` of the local-env.yml
     // of a profile), and the update of the managed ones
-    const skills = await runSkillsStep()
+    // Then the MCP servers of the profile, in the agents that are installed now
+    const skills = [...(await runSkillsStep()), ...(await runMcpStep())]
     showForgotten(forgotten, catalog, left)
     return { ran, summary, skills }
   } catch (error) {

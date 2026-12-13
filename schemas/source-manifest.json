@@ -52,9 +52,47 @@
       "type": "array",
       "description": "The repositories of AI agent skills that the source shows in the catalog of the Skills page: owner/repo, a git URL, or the URL of one skill folder. A mapping narrows a repository to some of its skills, or pins it to a tag or a commit. The roles say which skills a Mac gets: `skills` of their local-env.yml (https://cgaube.github.io/local-env/write-a-source/skills).",
       "items": { "$ref": "#/definitions/skillRepository" }
+    },
+    "mcpServers": {
+      "type": "array",
+      "description": "The MCP servers that the source shows in the catalog of the MCP page. The profiles say which servers a Mac gets: `mcpServers` of their local-env.yml (https://cgaube.github.io/local-env/write-a-source/mcp-servers).",
+      "items": { "$ref": "#/definitions/mcpServer" }
     }
   },
   "definitions": {
+    "mcpServer": {
+      "type": "object",
+      "required": ["name"],
+      "additionalProperties": false,
+      "description": "A remote server (url) or a local one (command). A value may hold ${secret:NAME}, a secret of the source's `secrets`: its value is written into the agent's config file.",
+      "properties": {
+        "name": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9_-]*$",
+          "description": "The name of the server in the agents: lowercase letters, digits, dashes and underscores."
+        },
+        "description": { "type": "string" },
+        "login": {
+          "const": "oauth",
+          "description": "The agent asks the employee to sign in to the server: the page says so."
+        },
+        "type": {
+          "enum": ["http", "sse"],
+          "description": "The transport of a remote server. http by default."
+        },
+        "url": { "type": "string", "pattern": "^\\S+$" },
+        "headers": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "command": { "type": "string", "pattern": "^\\S+$" },
+        "args": { "type": "array", "items": { "type": "string" } },
+        "env": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        }
+      }
+    },
     "skillName": {
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9._-]*$",
