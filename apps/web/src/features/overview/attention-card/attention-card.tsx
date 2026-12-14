@@ -78,9 +78,9 @@ const countTitle = (count: number) =>
 // each with what to do, or that all is well. One layout for each state: a
 // tinted icon in the middle, then the list when there is one. From what the
 // page knows: the core services, the agent, the logins it checked, the
-// tools of the next install and the skills.
+// tools of the next install, the skills and the MCP servers.
 export function AttentionCard() {
-  const { services, agent, tools: live, skills } = useLiveData()
+  const { services, agent, tools: live, skills, mcp } = useLiveData()
   const logins = useLogins()
   const tools = useToolChanges()
   const items = attentionItems({
@@ -90,6 +90,7 @@ export function AttentionCard() {
     tools,
     bootstraps: [...bootstrapRows(live).values()],
     skills,
+    mcp,
   })
   const checking = !services || !agent
 

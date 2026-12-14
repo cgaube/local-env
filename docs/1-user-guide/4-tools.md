@@ -8,7 +8,7 @@ Docker: Git, Node.js, a database client, a CLI. Your sources hold the tools. A
 
 - On the **Profiles** page of the dashboard, pick the profile of your job. To
   open it, click your profile at the top of the sidebar. The card of your
-  profile shows its tools, its Docker stacks and its skills.
+  profile shows its tools, its Docker stacks, its skills and its MCP servers.
 - On the **Tools** page, pick other tools with their switch. The tools of your
   profile show too: their switch is on and locked, as the profile installs them.
   To see only them, pick **For your profile** in the **Status** filter.

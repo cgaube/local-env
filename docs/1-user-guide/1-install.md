@@ -34,7 +34,7 @@ local-env setup
   with uv, in `~/.local-env`. It does not use or change an Ansible that you
   installed yourself.
 - It asks whether local-env may send anonymous usage and errors to its
-  maintainer (yes by default; see [Telemetry](2-everyday.md#telemetry)).
+  maintainer (yes by default; see [Telemetry](8-telemetry.md)).
 - It offers to start local-env: the proxy, Dockhand, the dashboard and the
   server of the templates.
 

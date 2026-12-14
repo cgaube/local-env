@@ -5,7 +5,7 @@ import { useLiveData } from '#ui/features/live-data/live-data-provider'
 // pick a moment after it was saved. From the click until that answer, the
 // count is out of date: it is settling.
 //
-// The server's answer is a new `tools` or `skills` topic. A lost answer must
+// The server's answer is a new `tools`, `skills` or `mcp` topic. A lost answer must
 // not leave the count loading for good: it stops by itself after this long.
 const GIVE_UP = 10_000
 
@@ -31,9 +31,9 @@ export const startSettling = () => {
 }
 
 // Whether the counts wait for the stream. Mount it once: it stops the
-// settling when the tools or the skills change.
+// settling when the tools, the skills or the MCP servers change.
 export const useSettling = () => {
-  const { tools, skills } = useLiveData()
+  const { tools, skills, mcp } = useLiveData()
   const value = useSyncExternalStore(
     (listener) => {
       listeners.add(listener)
@@ -42,11 +42,15 @@ export const useSettling = () => {
     () => settling,
   )
   // The topics as they were before the pick, until it settles
-  const before = useRef({ tools, skills })
+  const before = useRef({ tools, skills, mcp })
   useEffect(() => {
-    if (!value) before.current = { tools, skills }
-    else if (before.current.tools !== tools || before.current.skills !== skills)
+    if (!value) before.current = { tools, skills, mcp }
+    else if (
+      before.current.tools !== tools ||
+      before.current.skills !== skills ||
+      before.current.mcp !== mcp
+    )
       stopSettling()
-  }, [value, tools, skills])
+  }, [value, tools, skills, mcp])
   return value
 }

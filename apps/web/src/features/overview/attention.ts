@@ -1,6 +1,7 @@
 import type {
   LoginRow,
   LoginsResponse,
+  McpState,
   SkillsState,
 } from '#services/dashboard/agent-protocol.ts'
 import type { AgentState, Service } from '#ui/features/live-data/live-data.ts'
@@ -19,7 +20,7 @@ import {
 
 export type AttentionAction =
   | { kind: 'command'; command: string }
-  | { kind: 'link'; to: '/tools' | '/skills'; label: string }
+  | { kind: 'link'; to: '/tools' | '/skills' | '/mcp'; label: string }
 
 export type AttentionItem = {
   id: string
@@ -76,6 +77,7 @@ export const attentionItems = ({
   tools,
   bootstraps = [],
   skills = null,
+  mcp = null,
 }: {
   // null until the server sent them
   services: Service[] | null
@@ -94,6 +96,8 @@ export const attentionItems = ({
   bootstraps?: BootstrapRow[]
   // The skills, from the dashboard agent
   skills?: SkillsState | null
+  // The MCP servers, from the dashboard agent
+  mcp?: McpState | null
 }): AttentionItem[] => {
   const items: AttentionItem[] = []
 
@@ -145,12 +149,50 @@ export const attentionItems = ({
         action: { kind: 'link', to: '/skills', label: 'Open Skills' },
       })
     }
+    for (const { name, wantedBy } of skills.unknown) {
+      items.push({
+        id: `skills:unknown:${name}`,
+        title: `The skill ${name} of your profile is not offered`,
+        detail: `${wantedBy.join(', ')} installs it, but the manifest of its source lists no repository that offers it. Check the skill's source name in the profile's local-env.yml.`,
+        action: { kind: 'link', to: '/skills', label: 'Open Skills' },
+      })
+    }
     for (const { name, wantedBy } of skills.clashes) {
       items.push({
         id: `skills:clash:${name}`,
         title: `The skill ${name} of your profile is not installed`,
         detail: `${wantedBy.join(', ')} installs it, and a skill with this name is already installed outside local-env. Remove or rename yours, then run local-env skills update.`,
         action: { kind: 'command', command: 'local-env skills update' },
+      })
+    }
+  }
+
+  if (mcp?.available) {
+    for (const server of mcp.servers.filter(
+      ({ state }) => state === 'clash' || state === 'skipped',
+    )) {
+      items.push({
+        id: `mcp:${server.state}:${server.source}/${server.name}`,
+        title: `The MCP server ${server.name} is not installed`,
+        detail: server.reason,
+        action: { kind: 'link', to: '/mcp', label: 'Open MCP' },
+      })
+    }
+    for (const { name, wantedBy } of mcp.unknown) {
+      items.push({
+        id: `mcp:unknown:${name}`,
+        title: `The MCP server ${name} of your profile is not offered`,
+        detail: `${wantedBy.join(', ')} installs it, and the manifest of its source lists no MCP server with that name.`,
+        action: { kind: 'link', to: '/mcp', label: 'Open MCP' },
+      })
+    }
+    if (mcp.agents.length === 0 && mcp.waiting > 0) {
+      items.push({
+        id: 'mcp:waiting',
+        title: `${plural(mcp.waiting, 'MCP server')} wait for an agent`,
+        detail:
+          'No AI agent is installed on this computer yet. Install one, open it once if it does not show up, then click Install.',
+        action: { kind: 'link', to: '/mcp', label: 'Open MCP' },
       })
     }
   }

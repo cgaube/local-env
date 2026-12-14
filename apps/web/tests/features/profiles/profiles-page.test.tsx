@@ -19,6 +19,7 @@ const backend = buildRole({
   dependencies: ['base', 'node'],
   stacks: ['acme/postgres'],
   skills: ['acme/code-review'],
+  mcpServers: ['acme/linear', 'shared/posthog'],
 })
 const frontend = buildRole({
   source: 'team',
@@ -125,6 +126,7 @@ describe('Profiles page', () => {
         noLongerOffered: [],
         others: [],
         clashes: [],
+        unknown: [],
       })
     })
 
@@ -148,6 +150,52 @@ describe('Profiles page', () => {
       within(skills).getByText(name).closest('li') as HTMLElement
     expect(within(item('code-review')).getByText('Installed')).toBeVisible()
     expect(within(item('shared/commit')).getByText('To install')).toBeVisible()
+  })
+
+  test('shows the MCP servers of your profile that are not written yet', async () => {
+    const { events } = await renderApp('/profiles')
+    const server = (name: string, source: string, state: string) => ({
+      name,
+      description: null,
+      source,
+      kind: 'remote',
+      target: `https://${name}.example.com/mcp`,
+      login: null,
+      state,
+      reason: null,
+      picked: false,
+      wantedBy: ['backend'],
+      agents: [],
+      installedAt: null,
+    })
+
+    act(() => {
+      events.emit('tools', buildTools({ roles, profile: 'acme/backend' }))
+      events.emit('mcp', {
+        available: true,
+        agents: [],
+        servers: [
+          server('linear', 'acme', 'installed'),
+          server('posthog', 'shared', 'available'),
+        ],
+        waiting: 0,
+        unknown: [],
+      })
+    })
+
+    const card = screen.getByRole('region', { name: 'Your profile' })
+    expect(within(card).getByText('2 MCP servers')).toBeVisible()
+
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Details of backend' }),
+    )
+    const servers = await screen.findByRole('region', {
+      name: 'MCP servers (2)',
+    })
+    const item = (name: string) =>
+      within(servers).getByText(name).closest('li') as HTMLElement
+    expect(within(item('linear')).getByText('Installed')).toBeVisible()
+    expect(within(item('shared/posthog')).getByText('To install')).toBeVisible()
   })
 
   test('points to Install, in the sidebar, when your profile waits', async () => {

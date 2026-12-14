@@ -1,7 +1,11 @@
-import type { SkillsState } from '#services/dashboard/agent-protocol.ts'
+import type {
+  McpState,
+  SkillsState,
+} from '#services/dashboard/agent-protocol.ts'
 import {
   type ExternalRole,
   externalRoles,
+  wantedMcpServers,
   wantedRoles,
   wantedSkills,
   wantedStacks,
@@ -30,6 +34,8 @@ export type ProfileRow = Role & {
   // The AI agent skills of its profiles, by name: <source>/<skill> for a
   // skill of another source
   skills: string[]
+  // The MCP servers of its profiles, named the same way
+  mcpServers: string[]
 }
 
 export const profileRows = (tools: Tools): ProfileRow[] =>
@@ -72,6 +78,16 @@ export const profileRows = (tools: Tools): ProfileRow[] =>
             ),
           ),
         ].sort(),
+        mcpServers: [
+          ...new Set(
+            [...wantedMcpServers(tools.roles, [profile.id])].flatMap(
+              ([name, wanters]) =>
+                wanters.map(({ source }) =>
+                  source === profile.source ? name : `${source}/${name}`,
+                ),
+            ),
+          ),
+        ].sort(),
       }
     })
 
@@ -86,6 +102,23 @@ export const saveProfile = async (profile: string | null) => {
   if (!response.ok) {
     throw new Error(`Saving the profile failed (${response.status})`)
   }
+}
+
+// Whether an MCP server of a profile is written in the agents, from the MCP
+// report: null while the dashboard agent doesn't give it. Named like a skill.
+export const mcpServerInstalled = (
+  server: string,
+  profileSource: string,
+  mcp: McpState | null,
+) => {
+  if (!mcp?.available) return null
+  const [source, name] = server.includes('/')
+    ? server.split('/')
+    : [profileSource, server]
+  return mcp.servers.some(
+    (row) =>
+      row.name === name && row.source === source && row.state === 'installed',
+  )
 }
 
 // Whether a skill of a profile is installed, from the skills report: null

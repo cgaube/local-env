@@ -37,6 +37,7 @@ export const buildSource = (overrides: Partial<Source> = {}): Source => ({
   docker: 3,
   ansible: 0,
   skills: 0,
+  mcp: 0,
   ...overrides,
 })
 

@@ -7,7 +7,10 @@ import {
   wantMcp,
   writeAgentFile,
 } from '#cli-tests/support/mcp.js'
+import { provisionedDockhand } from '#cli-tests/support/factories/dockhand.js'
+import { machineReady } from '#cli-tests/support/machine.js'
 import { createCli } from '#cli-tests/support/run-cli.js'
+import type { McpReport } from '#services/dashboard/agent-protocol.js'
 import { readFileSync, writeFileSync } from 'fs'
 
 const NO_TTY = { FAKE_PROMPTS_NO_TTY: '1' }
@@ -263,5 +266,157 @@ describe.concurrent('local-env mcp update', () => {
       }),
       expect.objectContaining({ 'local_env.mcp.agent': 'cursor' }),
     ])
+  })
+})
+
+// The MCP page's calls, to a real `local-env agent` started by `start`, with
+// the test's own HOME
+describe.concurrent('local-env agent, mcp', () => {
+  const startedMcpCli = async () => {
+    const cli = await createCli({ dockhand: provisionedDockhand() })
+    cli.home.seedConfig()
+    cli.home.seedCertificate()
+    machineReady(cli)
+    installAgent(cli, '.claude')
+    installAgent(cli, '.cursor')
+    const source = seedSkillsSource(cli, MANIFEST())
+    wantMcp(cli, ['docs'])
+    await update(cli)
+    const started = await cli.run(['start'])
+    expect(started.output).toContain('Dashboard agent started')
+    const { port } = cli.home.readJson<{ port: number }>(
+      'volumes/agent/agent.json',
+    )
+    const headers = {
+      Authorization: `Bearer ${readFileSync(cli.home.path('volumes/agent/token'), 'utf8')}`,
+    }
+    const report = async () =>
+      (await (
+        await fetch(`http://127.0.0.1:${port}/mcp`, { headers })
+      ).json()) as McpReport
+    const act = async (action: string, body: unknown) => {
+      const response = await fetch(`http://127.0.0.1:${port}/mcp/${action}`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(body),
+      })
+      return { status: response.status, ...(await response.json()) }
+    }
+    return { cli, source, report, act }
+  }
+
+  test('reports the catalog, the agents and what is written', async () => {
+    const { cli, report } = await startedMcpCli()
+    await using _ = cli
+
+    const state = await report()
+
+    expect(state.agents).toEqual([
+      expect.objectContaining({
+        id: 'claude-code',
+        on: true,
+        written: 1,
+        missing: 0,
+      }),
+      expect.objectContaining({
+        id: 'cursor',
+        on: true,
+        written: 1,
+        missing: 0,
+      }),
+    ])
+    expect(state.servers).toEqual([
+      expect.objectContaining({
+        name: 'docs',
+        source: 'acme',
+        kind: 'remote',
+        target: 'https://docs.example.com/mcp',
+        state: 'installed',
+        picked: false,
+        wantedBy: ['AI tools'],
+        agents: ['Claude Code', 'Cursor'],
+      }),
+      expect.objectContaining({
+        name: 'files',
+        kind: 'local',
+        target: 'npx -y @acme/files-mcp@1.0.0',
+        state: 'available',
+        wantedBy: [],
+      }),
+    ])
+    expect(state.waiting).toBe(0)
+  })
+
+  test('picks a server, which the next update writes, and unpicks it', async () => {
+    const { cli, act, report } = await startedMcpCli()
+    await using _ = cli
+
+    const picked = await act('pick', {
+      name: 'files',
+      source: 'acme',
+      on: true,
+    })
+
+    expect(picked).toMatchObject({ ok: true })
+    expect(cli.home.readJson('volumes/mcp/picked.json')).toEqual({
+      servers: ['acme/files'],
+    })
+    expect(agentServers(cli, 'claude-code')).not.toHaveProperty('files')
+    expect((await report()).agents[0]).toMatchObject({ missing: 1 })
+
+    await update(cli)
+    expect(agentServers(cli, 'claude-code')).toHaveProperty('files')
+
+    await act('pick', { name: 'files', source: 'acme', on: false })
+    await update(cli)
+    expect(agentServers(cli, 'claude-code')).not.toHaveProperty('files')
+  })
+
+  test('refuses what the page cannot send', async () => {
+    const { cli, act } = await startedMcpCli()
+    await using _ = cli
+
+    const unknownAction = await act('install', {})
+    const unknownServer = await act('pick', {
+      name: 'nope',
+      source: 'acme',
+      on: true,
+    })
+    const unknownAgent = await act('agent', { agent: 'zed', on: false })
+
+    expect(unknownAction.status).toBe(400)
+    expect(unknownServer.status).toBe(400)
+    expect(unknownAgent.status).toBe(400)
+  })
+
+  test('turns an agent off, which removes our servers, and on, which the next update writes', async () => {
+    const { cli, act, report } = await startedMcpCli()
+    await using _ = cli
+    writeAgentFile(cli, 'cursor', {
+      mcpServers: {
+        ...agentServers(cli, 'cursor'),
+        mine: { command: 'mine' },
+      },
+    })
+
+    const off = await act('agent', { agent: 'cursor', on: false })
+
+    expect(off).toMatchObject({
+      ok: true,
+      message: 'Cursor turned off: 1 server removed',
+    })
+    expect(Object.keys(agentServers(cli, 'cursor'))).toEqual(['mine'])
+    expect(cli.home.readJson('volumes/mcp/agents.json')).toEqual({
+      off: ['cursor'],
+    })
+    expect((await report()).agents[1]).toMatchObject({ on: false, written: 0 })
+
+    const on = await act('agent', { agent: 'cursor', on: true })
+
+    expect(on).toMatchObject({ ok: true })
+    expect(agentServers(cli, 'cursor')).not.toHaveProperty('docs')
+    expect((await report()).agents[1]).toMatchObject({ on: true, missing: 1 })
+    await update(cli)
+    expect(agentServers(cli, 'cursor')).toHaveProperty('docs')
   })
 })

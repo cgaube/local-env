@@ -6,7 +6,7 @@ A source lists MCP servers in its manifest: the catalog. A profile names the
 servers it installs, and the employee picks others. local-env writes each one
 into the config file of every AI agent on the Mac, and keeps them current with
 `local-env mcp update`. The guides give the details:
-[MCP servers](../docs/1-user-guide/8-mcp-servers.md) for the user and
+[MCP servers](../docs/1-user-guide/7-mcp-servers.md) for the user and
 [Offer MCP servers](../docs/2-write-a-source/10-mcp-servers.md) for the author.
 
 - The servers are global (user scope): the agent's own file, such as
@@ -48,6 +48,11 @@ file of each agent and its format (JSON, TOML, YAML).
 - `plan.ts` is pure: it does no I/O. Put the decisions there.
 - A server with the same name as one of the employee, with another definition,
   is never replaced.
+- The MCP page (`apps/web/src/features/mcp/`) only reads the `mcp` topic and
+  calls two actions of the dashboard agent (`mcp/actions.ts`): `pick` writes
+  `picked.json`, and `agent` writes `agents.json`. Neither writes a server in an
+  agent's file, but an agent turned off: its entries go at once. The page never
+  reads a secret, and the report never holds a value.
 - The state of the agents (`agents.json`) is not the one of skills: an agent can
   be on for skills and off for MCP.
 - The MCP lock, not the command lock, guards the files: a long `install` must
@@ -87,6 +92,14 @@ file of each agent and its format (JSON, TOML, YAML).
   agent's file. A prefix would change what the employee sees.
 - **Edits by hand are lost.** A managed entry belongs to its manifest, like a
   managed skill belongs to its repository. The output names each reset.
+- **A page of its own, with its own agent switches.** The two switches mean
+  different things: skills link a shared folder, MCP edits a file that the
+  employee owns. A shared Agents page stays possible: both sheets use one form
+  (`features/agents/agents-form`).
+- **A pick and a switch on write nothing; a switch off removes at once.**
+  Writing needs the secrets, which may need a login that the dashboard agent
+  cannot ask for, so **Install** does it (`mcp update` when only MCP servers
+  wait). Removing needs nothing, so it is not made to wait.
 - **An agent that is installed later gets the servers at the next run.** An
   empty folder of the agent is enough for add-mcp to find it. Before any agent
   exists the step says how many servers wait.
@@ -102,6 +115,7 @@ file of each agent and its format (JSON, TOML, YAML).
 - Some agents (Pi, Hermes, fx) need a reload to see a change.
 - local-env does not record a server that the employee adds with `add-mcp`
   itself, and does not change it.
-- The dashboard page (a switch for each agent, the catalog, the picks) is not
-  built yet: the CLI reads `picked.json` and `agents.json`, and nothing writes
-  them yet.
+- The Install button runs the whole install when skills and MCP servers wait
+  together: there is no command for both steps alone.
+- An agent that is on, with servers waiting, is counted by the Install button as
+  one change, whatever the number of servers.

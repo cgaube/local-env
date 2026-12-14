@@ -13,10 +13,11 @@ Skills work like the tools: you pick them, then you install them.
 2. Search by name, or filter by source, repository or status.
 3. Turn on the switch of each skill that you want. To see the full description
    of a skill, where it is and which agents see it, click its name.
-4. Click **Install**, at the bottom of the sidebar.
+4. Click the **Install** button, at the bottom of the sidebar.
 
-When only skills wait, **Install** runs `local-env skills update`: no playbook
-and no password. To remove a skill, turn off its switch, then click **Install**.
+When only skills wait, the **Install** button runs `local-env skills update` in
+the terminal of the dashboard: no playbook and no password. To remove a skill,
+turn off its switch, then click the **Install** button.
 
 Your profile can install skills too. The details of a profile on the Profiles
 page name them. Their switch is on, and you cannot turn it off. When you change

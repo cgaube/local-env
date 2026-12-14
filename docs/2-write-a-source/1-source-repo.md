@@ -50,7 +50,7 @@ What it holds:
 
 ```
 <repo>/
-├── local-env.yml             # optional: the manifest (name, label, logins, bootstrap)
+├── local-env.yml             # optional: the manifest (name, label, logins, bootstrap, skills, MCP servers)
 ├── docker/
 │   ├── templates.json        # the list of templates (Portainer format)
 │   ├── mailpit/
@@ -110,6 +110,10 @@ $schema: https://raw.githubusercontent.com/cgaube/local-env/main/schemas/source-
   by the name of the variable each one fills (see [Secrets](5-secrets.md)).
 - `bootstrap` lists the roles that make the Mac ready for your logins: local-env
   runs them before the logins (see [Bootstrap the logins](7-bootstrap.md)).
+- `skills` lists the git repositories of AI agent skills (see
+  [Offer AI skills](9-skills.md)).
+- `mcpServers` lists the MCP servers that your team offers (see
+  [Offer MCP servers](10-mcp-servers.md)).
 - Without a manifest, the source is named after the repo, and has no label, no
   logins and no secrets.
 - Other sources name yours by its `name`: `acme-platform/postgres` in `stacks:`.

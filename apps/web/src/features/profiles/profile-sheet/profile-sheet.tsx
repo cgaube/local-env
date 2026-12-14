@@ -9,8 +9,12 @@ import {
   SheetTitle,
 } from '#ui/components/ui/sheet'
 import type { Tools } from '#ui/features/live-data/live-data.ts'
-import type { SkillsState } from '#services/dashboard/agent-protocol.ts'
+import type {
+  McpState,
+  SkillsState,
+} from '#services/dashboard/agent-protocol.ts'
 import {
+  mcpServerInstalled,
   type ProfileRow,
   skillInstalled,
 } from '#ui/features/profiles/profiles.ts'
@@ -33,11 +37,12 @@ function Section({
 }
 
 // Everything a profile brings, before it is picked: its tools at every
-// depth, the stacks they need and the skills they install
+// depth, the stacks they need, the skills and the MCP servers they install
 export function ProfileSheet({
   profile,
   installed,
   skills,
+  mcp,
   onOpenChange,
   onUse,
 }: {
@@ -45,6 +50,8 @@ export function ProfileSheet({
   installed: Tools['installed']
   // The skills report: null while the dashboard agent doesn't give it
   skills: SkillsState | null
+  // The MCP report: null while the dashboard agent doesn't give it
+  mcp: McpState | null
   onOpenChange: (open: boolean) => void
   onUse: (id: string | null) => void
 }) {
@@ -180,6 +187,39 @@ export function ProfileSheet({
                 ) : (
                   <p className="text-muted-foreground text-sm">
                     Installs no AI agent skill.
+                  </p>
+                )}
+              </Section>
+              <Section title={`MCP servers (${profile.mcpServers.length})`}>
+                {profile.mcpServers.length > 0 ? (
+                  <ul className="flex flex-col gap-2">
+                    {profile.mcpServers.map((server) => {
+                      const done = mcpServerInstalled(
+                        server,
+                        profile.source,
+                        mcp,
+                      )
+                      return (
+                        <li
+                          key={server}
+                          className="flex items-center gap-2 text-sm"
+                        >
+                          <span className="font-medium">{server}</span>
+                          {/* Unknown while the dashboard agent is down */}
+                          {done === null ? null : (
+                            <span className="ml-auto shrink-0">
+                              <Badge variant={done ? 'success' : 'warning'}>
+                                {done ? 'Installed' : 'To install'}
+                              </Badge>
+                            </span>
+                          )}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                ) : (
+                  <p className="text-muted-foreground text-sm">
+                    Installs no MCP server.
                   </p>
                 )}
               </Section>

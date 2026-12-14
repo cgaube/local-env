@@ -5,6 +5,9 @@ import { execa } from 'execa'
 import packageJson from '#package.json' with { type: 'json' }
 import { startAgentServer } from '#cli/agent/server.js'
 import { buildLoginsReport } from '#cli/logins/report.js'
+import { parseMcpAction, runMcpAction } from '#cli/mcp/actions.js'
+import { buildMcpReport, steadyMcpReport } from '#cli/mcp/report.js'
+import { isMcpLocked, MCP_DIR } from '#cli/mcp/state.js'
 import { buildSkillsReport, steadySkillsReport } from '#cli/skills/report.js'
 import { parseSkillsAction, runSkillsAction } from '#cli/skills/actions.js'
 import { isSkillsLocked, SKILLS_DIR } from '#cli/skills/state.js'
@@ -70,6 +73,10 @@ export const agentCommand = new LocalEnvCommand('agent', {
           act: (action, body) =>
             runSkillsAction(parseSkillsAction(action, body)),
         },
+        mcp: {
+          report: steadyMcpReport(buildMcpReport, isMcpLocked),
+          act: (action, body) => runMcpAction(parseMcpAction(action, body)),
+        },
         // The dashboard shows the end of an install or a sync from a
         // terminal. ~/.agents/skills too, for a manual `npx skills` run: only
         // when it is there, as the agent creates no folder in the home. The
@@ -78,6 +85,8 @@ export const agentCommand = new LocalEnvCommand('agent', {
         watched: {
           tools: TOOLS_DIR,
           sources: SOURCES_DIR,
+          // Its picks, its agents, and what the profiles and manifests offer
+          mcp: [MCP_DIR, TOOLS_DIR, SOURCES_DIR],
           skills: [
             SKILLS_DIR,
             TOOLS_DIR,

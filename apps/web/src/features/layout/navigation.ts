@@ -2,6 +2,7 @@ import {
   ContainerIcon,
   LayersIcon,
   LayoutDashboardIcon,
+  PlugIcon,
   SparklesIcon,
   WrenchIcon,
 } from 'lucide-react'
@@ -25,6 +26,7 @@ export const NAVIGATION: NavSection[] = [
   { title: 'Tools', icon: WrenchIcon, to: '/tools' },
   { title: 'Docker', icon: ContainerIcon, to: '/docker' },
   { title: 'Skills', icon: SparklesIcon, to: '/skills' },
+  { title: 'MCP', icon: PlugIcon, to: '/mcp' },
 ]
 
 // The section and page of a path, for the breadcrumb

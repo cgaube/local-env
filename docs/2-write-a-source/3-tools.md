@@ -173,3 +173,6 @@ skills:
   - code-review # a skill that the manifest of this source lists
   - shared/pdf # a skill that the manifest of the source shared lists
 ```
+
+In the same file, `mcpServers` names the MCP servers that the profile installs,
+in the same way: see [Offer MCP servers](10-mcp-servers.md).

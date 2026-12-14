@@ -53,10 +53,22 @@ describe('Sources on the overview', () => {
         noLongerOffered: [],
         others: [],
         clashes: [],
+        unknown: [],
       }),
     )
 
     expect(within(source).getByText('2 skills')).toBeInTheDocument()
+  })
+
+  test('counts the MCP servers of a source, with a link to their page', async () => {
+    const { events } = await renderApp('/')
+
+    act(() => events.emit('sources', [buildSource({ docker: 0, mcp: 2 })]))
+
+    const source = screen.getByRole('listitem', { name: 'acme' })
+    expect(
+      within(source).getByRole('link', { name: '2 MCP servers' }),
+    ).toHaveAttribute('href', '/mcp')
   })
 
   test('shows the label of the manifest, with the name under it', async () => {

@@ -1,10 +1,7 @@
-import {
-  ContainerIcon,
-  type LucideIcon,
-  SparklesIcon,
-  WrenchIcon,
-} from 'lucide-react'
-import type { SkillsState } from '#services/dashboard/agent-protocol.ts'
+import type {
+  McpState,
+  SkillsState,
+} from '#services/dashboard/agent-protocol.ts'
 import { Badge } from '#ui/components/ui/badge'
 import { Button } from '#ui/components/ui/button'
 import {
@@ -17,29 +14,32 @@ import {
   CardTitle,
 } from '#ui/components/ui/card'
 import {
+  mcpServerInstalled,
   type ProfileRow,
   skillInstalled,
 } from '#ui/features/profiles/profiles.ts'
+import { CONTENT_KINDS, type ContentKind } from '#ui/features/content-counts'
 import { plural } from '#ui/lib/plural.ts'
 
 type State = { label: string; waiting: boolean } | null
 
 // One line of the card: what the profile brings, and where it stands
 function StatusRow({
-  icon: Icon,
+  kind,
   title,
   count,
   state,
 }: {
-  icon: LucideIcon
+  kind: ContentKind
   title: string
   count: string | null
   state: State
 }) {
+  const { icon: Icon } = CONTENT_KINDS[kind]
   return (
     <div className="flex items-center gap-3 text-sm">
       <Icon className="text-muted-foreground size-4" aria-hidden="true" />
-      <span className="text-muted-foreground w-14">{title}</span>
+      <span className="text-muted-foreground w-24 shrink-0">{title}</span>
       <span className={count ? undefined : 'text-muted-foreground'}>
         {count ?? 'None'}
       </span>
@@ -61,15 +61,26 @@ const skillsToInstall = (profile: ProfileRow, skills: SkillsState | null) =>
       ).length
     : null
 
+// The MCP servers of the profile that are not written yet: null while the
+// dashboard agent doesn't give the report
+const mcpToInstall = (profile: ProfileRow, mcp: McpState | null) =>
+  mcp?.available
+    ? profile.mcpServers.filter(
+        (server) => !mcpServerInstalled(server, profile.source, mcp),
+      ).length
+    : null
+
 // The profile `local-env install` installs: where its tools, stacks and
-// skills stand
+// skills and MCP servers stand
 export function CurrentProfileCard({
   profile,
   skills,
+  mcp,
   onDetails,
 }: {
   profile: ProfileRow | null
   skills: SkillsState | null
+  mcp: McpState | null
   onDetails: (id: string) => void
 }) {
   if (!profile) {
@@ -79,7 +90,8 @@ export function CurrentProfileCard({
           <CardTitle>No profile</CardTitle>
           <CardDescription>
             Pick one below. local-env install then installs its tools, deploys
-            the Docker stacks they need and installs its AI agent skills.
+            the Docker stacks they need and installs its AI agent skills and MCP
+            servers.
           </CardDescription>
         </CardHeader>
       </Card>
@@ -88,6 +100,7 @@ export function CurrentProfileCard({
 
   const toDeploy = profile.stackStates.filter(({ deployed }) => !deployed)
   const missingSkills = skillsToInstall(profile, skills)
+  const missingMcp = mcpToInstall(profile, mcp)
   const tools: State =
     profile.pending.length > 0
       ? { label: `${profile.pending.length} to install`, waiting: true }
@@ -108,7 +121,15 @@ export function CurrentProfileCard({
       : missingSkills > 0
         ? { label: `${missingSkills} to install`, waiting: true }
         : { label: 'All installed', waiting: false }
-  const waiting = [tools, stacks, skillState].some((state) => state?.waiting)
+  const mcpState: State =
+    profile.mcpServers.length === 0 || missingMcp === null
+      ? null
+      : missingMcp > 0
+        ? { label: `${missingMcp} to install`, waiting: true }
+        : { label: 'All installed', waiting: false }
+  const waiting = [tools, stacks, skillState, mcpState].some(
+    (state) => state?.waiting,
+  )
 
   return (
     <Card role="region" aria-label="Your profile">
@@ -128,7 +149,7 @@ export function CurrentProfileCard({
       </CardHeader>
       <CardContent className="flex flex-col gap-2">
         <StatusRow
-          icon={WrenchIcon}
+          kind="tool"
           title="Tools"
           count={
             profile.tools.length > 0
@@ -138,7 +159,7 @@ export function CurrentProfileCard({
           state={tools}
         />
         <StatusRow
-          icon={ContainerIcon}
+          kind="stack"
           title="Stacks"
           count={
             profile.stackStates.length > 0
@@ -148,7 +169,7 @@ export function CurrentProfileCard({
           state={stacks}
         />
         <StatusRow
-          icon={SparklesIcon}
+          kind="skill"
           title="Skills"
           count={
             profile.skills.length > 0
@@ -156,6 +177,16 @@ export function CurrentProfileCard({
               : null
           }
           state={skillState}
+        />
+        <StatusRow
+          kind="mcp"
+          title="MCP servers"
+          count={
+            profile.mcpServers.length > 0
+              ? plural(profile.mcpServers.length, 'MCP server')
+              : null
+          }
+          state={mcpState}
         />
       </CardContent>
       <CardFooter>
