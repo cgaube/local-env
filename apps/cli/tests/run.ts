@@ -13,6 +13,13 @@ const SLOWEST = 5
 // starves them, and the slowest tests near their timeout.
 const WORKERS = Math.max(1, Math.floor(availableParallelism() / 2))
 
+// Bun runs up to 20 tests at once in a file. With a worker per file, that is
+// about 160 CLI runs at once on 16 cores: a test that takes 3 seconds alone
+// takes 15, near its timeout (setup.ts). 6 at a time is faster in total and
+// the slowest tests take about half the time. An argument of the command
+// line (`--max-concurrency=...`) comes last and wins.
+const MAX_CONCURRENCY = 6
+
 const dir = mkdtempSync(join(tmpdir(), 'local-env-junit-'))
 const report = join(dir, 'junit.xml')
 
@@ -22,6 +29,7 @@ const child = Bun.spawn(
     'test',
     // One process per file: e2e tests wait on child processes
     `--parallel=${WORKERS}`,
+    `--max-concurrency=${MAX_CONCURRENCY}`,
     '--reporter=junit',
     `--reporter-outfile=${report}`,
     ...process.argv.slice(2),

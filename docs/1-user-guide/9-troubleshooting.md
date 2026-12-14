@@ -7,7 +7,8 @@ local-env doctor
 ```
 
 It checks the DNS, the certificate, the proxy, Dockhand, your sources, their
-templates and your logins. Each problem comes with what to do.
+templates, your logins, your AI skills and your MCP servers. Each problem comes
+with what to do.
 
 ## A site does not open
 

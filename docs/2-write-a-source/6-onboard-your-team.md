@@ -67,7 +67,10 @@ To try it with the template source:
    - The logins of your source, as `local-env login`: a login that fails is
      said, and the install goes on.
    - `local-env install`: the profile you set, or the one the employee picks. On
-     the next runs, it installs the saved profile again.
+     the next runs, it installs the saved profile again. It ends with the AI
+     skills and the MCP servers of the profile. An employee who has no AI agent
+     yet gets the servers at the next `install` or `update`, once an agent is
+     installed (see [MCP servers](../1-user-guide/7-mcp-servers.md)).
 
    It ends with what it installed and the address of the dashboard.
    `local-env onboard` is not in `local-env --help`: it is for this script, and

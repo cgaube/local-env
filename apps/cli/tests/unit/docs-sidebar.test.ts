@@ -62,4 +62,18 @@ describe('the docs site', () => {
       },
     ])
   })
+
+  test('puts page 10 after page 9', () => {
+    const sidebar = buildSidebar({
+      '2-write-a-source/10-mcp.md': '# MCP\n',
+      '2-write-a-source/2-docker.md': '# Docker\n',
+      '2-write-a-source/9-skills.md': '# Skills\n',
+    })
+
+    expect(sidebar[0]!.items?.map(({ text }) => text)).toEqual([
+      'Docker',
+      'Skills',
+      'MCP',
+    ])
+  })
 })

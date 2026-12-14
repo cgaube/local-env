@@ -2,7 +2,9 @@ import { mkdtempSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import {
+  fillMcpSecrets,
   isValidSourceName,
+  mcpSecretNames,
   readSourceManifest,
   SourceManifestError,
   tryReadSourceManifest,
@@ -51,6 +53,7 @@ describe('readSourceManifest', () => {
       secrets: {},
       bootstrap: [],
       skills: [],
+      mcpServers: [],
     })
   })
 
@@ -62,6 +65,7 @@ describe('readSourceManifest', () => {
       secrets: {},
       bootstrap: [],
       skills: [],
+      mcpServers: [],
     })
   })
 
@@ -149,5 +153,53 @@ describe('readSourceManifest', () => {
 describe('tryReadSourceManifest', () => {
   test('is null for a manifest that is not valid', () => {
     expect(tryReadSourceManifest(sourceWith('name: Acme'))).toBeNull()
+  })
+})
+
+describe('mcpServers', () => {
+  const read = (yaml: string) =>
+    readSourceManifest(sourceWith(yaml))!.mcpServers
+
+  test('reads a remote and a local server', () => {
+    expect(
+      read(
+        'name: acme\nmcpServers:\n  - { name: docs, url: "https://d.test/mcp", login: oauth }\n  - { name: files, command: npx, args: [-y, x], env: { A: b } }\n',
+      ),
+    ).toEqual([
+      expect.objectContaining({
+        name: 'docs',
+        transport: 'http',
+        url: 'https://d.test/mcp',
+        login: 'oauth',
+      }),
+      expect.objectContaining({
+        name: 'files',
+        command: 'npx',
+        args: ['-y', 'x'],
+        env: { A: 'b' },
+      }),
+    ])
+  })
+
+  test.each([
+    ['both a url and a command', '{ name: a, url: "https://x", command: y }'],
+    ['neither', '{ name: a }'],
+    ['a bad name', '{ name: A_b, url: "https://x" }'],
+    ['an unknown field', '{ name: a, url: "https://x", token: t }'],
+    ['headers on a local server', '{ name: a, command: y, headers: {} }'],
+  ])('refuses %s', (_, entry) => {
+    expect(() => read(`name: acme\nmcpServers:\n  - ${entry}\n`)).toThrow(
+      SourceManifestError,
+    )
+  })
+
+  test('finds and fills the secrets of a server', () => {
+    const [server] = read(
+      'name: acme\nmcpServers:\n  - name: a\n    url: "https://x"\n    headers: { Authorization: "Bearer ${secret:TOKEN}" }\n',
+    )
+    expect(mcpSecretNames(server!)).toEqual(['TOKEN'])
+    expect(fillMcpSecrets(server!, { TOKEN: 's3' }).headers).toEqual({
+      Authorization: 'Bearer s3',
+    })
   })
 })

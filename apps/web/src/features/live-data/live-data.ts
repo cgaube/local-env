@@ -2,9 +2,11 @@
 // routes and core services, the sources' content counts, their Docker
 // templates (services/dashboard/templates.ts), the tools
 // (services/dashboard/tools.ts), the dashboard agent, Dockhand's stacks and
-// the skills (architecture/skills.md)
+// the skills (architecture/skills.md) and the MCP servers
+// (architecture/mcp.md)
 import type {
   AgentState,
+  McpState,
   SkillsState,
 } from '#services/dashboard/agent-protocol.ts'
 import type { GalaxyRole, RoleInput } from '#services/dashboard/role-graph.ts'
@@ -13,7 +15,14 @@ import type {
   StacksResponse,
 } from '#services/dashboard/catalog.ts'
 
-export type { AgentState, CatalogTemplate, GalaxyRole, RoleInput, SkillsState }
+export type {
+  AgentState,
+  CatalogTemplate,
+  GalaxyRole,
+  McpState,
+  RoleInput,
+  SkillsState,
+}
 
 export type Route = {
   hosts: string[]
@@ -44,6 +53,8 @@ export type Source = {
   ansible: number
   // Its skill repositories (local-env.yml)
   skills: number
+  // The MCP servers its manifest lists
+  mcp: number
 }
 
 // An Ansible role of a source
@@ -73,6 +84,8 @@ export type Role = {
   // The AI agent skills it installs, as <source>/<skill> (`skills` of its
   // local-env.yml): a profile only
   skills?: string[]
+  // The MCP servers it installs, as <source>/<name>: a profile only
+  mcpServers?: string[]
   // Hash of its files, recorded by each install
   revision: string
   needsSudo: boolean
@@ -140,6 +153,8 @@ export type LiveData = {
   stacks: StacksResponse | null
   // The skills of the sources and of the Mac, from the dashboard agent
   skills: SkillsState | null
+  // The MCP servers of the sources and the agents of the Mac
+  mcp: McpState | null
   connected: boolean
   updatedAt: Date | null
 }
@@ -153,6 +168,7 @@ const TOPICS = [
   'agent',
   'stacks',
   'skills',
+  'mcp',
 ] as const
 
 type Listener = () => void
@@ -172,6 +188,7 @@ export const createLiveDataStore = (
     agent: null,
     stacks: null,
     skills: null,
+    mcp: null,
     connected: false,
     updatedAt: null,
   }

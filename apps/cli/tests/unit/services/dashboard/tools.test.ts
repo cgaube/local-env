@@ -65,6 +65,7 @@ describe('listRoles', () => {
         galaxy: {},
         inputs: [],
         logins: [],
+        mcpServers: [],
         secrets: [],
       },
     ])

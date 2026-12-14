@@ -9,6 +9,7 @@ import { onboardCommand } from '#cli/commands/onboard.js'
 import { proxyCommand } from '#cli/commands/proxy.js'
 import { resetCommand } from '#cli/commands/reset.js'
 import { setupCommand } from '#cli/commands/setup.js'
+import { mcpCommand } from '#cli/commands/mcp.js'
 import { skillsCommand } from '#cli/commands/skills.js'
 import { startCommand } from '#cli/commands/start.js'
 import { statusCommand } from '#cli/commands/status.js'
@@ -32,6 +33,7 @@ export const commands: Command[] = [
   installCommand,
   deployCommand,
   skillsCommand,
+  mcpCommand,
   varsCommand,
   proxyCommand,
   doctorCommand,

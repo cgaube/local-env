@@ -36,6 +36,7 @@ and its **Why** gives the decisions.
 | `apps/cli/src/telemetry/`                                                                                    | `architecture/telemetry.md`          |
 | The dashboard agent, `/api/terminal`                                                                         | `architecture/dashboard-terminal.md` |
 | The Docker page, `local-env deploy`, templates                                                               | `architecture/docker-catalog.md`     |
+| `apps/cli/src/mcp/`                                                                                          | `architecture/mcp.md`                |
 | The manifest, `src/sources/`                                                                                 | `architecture/source-manifest.md`    |
 | Bootstrap roles                                                                                              | `architecture/source-bootstrap.md`   |
 | The command lock                                                                                             | `architecture/command-lock.md`       |

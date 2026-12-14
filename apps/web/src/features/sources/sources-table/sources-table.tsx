@@ -1,90 +1,40 @@
-import { Link } from '@tanstack/react-router'
-import {
-  ContainerIcon,
-  type LucideIcon,
-  SparklesIcon,
-  WrenchIcon,
-} from 'lucide-react'
+import { type ContentCount, ContentCounts } from '#ui/features/content-counts'
 import type { LoginRow } from '#services/dashboard/agent-protocol.ts'
 import type { Source } from '#ui/features/live-data/live-data.ts'
 import { LoginState } from '#ui/features/logins/login-state'
 import { BootstrapState } from '#ui/features/bootstrap/bootstrap-state'
 import type { BootstrapRow } from '#ui/features/bootstrap/bootstrap.ts'
-import { plural } from '#ui/lib/plural.ts'
+import { RepositoryDot } from '#ui/features/repository-name'
 
-// What a source offers, each with the icon and the page of the sidebar:
-// templates, roles and skills. Its skills come from the dashboard agent:
-// until it answers, its skill repositories.
-type ContentItem = {
-  icon: LucideIcon
-  label: string
-  to: '/docker' | '/tools' | '/skills'
-}
-
+// What a source offers: templates, roles, skills and MCP servers, each with
+// the icon and the page of the sidebar. Its skills come from the dashboard
+// agent: until it answers, its skill repositories.
 const contentOf = (
-  { docker, ansible, skills }: Source,
+  { docker, ansible, skills, mcp }: Source,
   count?: number,
-): ContentItem[] => [
-  ...(docker
-    ? [
-        {
-          icon: ContainerIcon,
-          label: plural(docker, 'template'),
-          to: '/docker',
-        } as const,
-      ]
-    : []),
-  ...(ansible
-    ? [
-        {
-          icon: WrenchIcon,
-          label: plural(ansible, 'role'),
-          to: '/tools',
-        } as const,
-      ]
-    : []),
-  ...(count !== undefined
-    ? [
-        {
-          icon: SparklesIcon,
-          label: plural(count, 'skill'),
-          to: '/skills',
-        } as const,
-      ]
-    : skills
-      ? [
-          {
-            icon: SparklesIcon,
-            label: `${skills} skill ${skills === 1 ? 'repository' : 'repositories'}`,
-            to: '/skills',
-          } as const,
-        ]
-      : []),
+): ContentCount[] => [
+  { kind: 'template', count: docker },
+  { kind: 'role', count: ansible },
+  count !== undefined
+    ? { kind: 'skill', count }
+    : {
+        kind: 'skill',
+        count: skills,
+        label: `${skills} skill ${skills === 1 ? 'repository' : 'repositories'}`,
+      },
+  { kind: 'mcp', count: mcp },
 ]
 
 function SourceContent({ source, count }: { source: Source; count?: number }) {
-  const items = contentOf(source, count)
-  if (items.length === 0) {
-    return (
-      <span className="text-muted-foreground shrink-0 text-sm">
-        Nothing to install yet
-      </span>
-    )
-  }
   return (
-    <ul className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-      {items.map(({ icon: Icon, label, to }) => (
-        <li key={to}>
-          <Link
-            to={to}
-            className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 transition-colors"
-          >
-            <Icon aria-hidden="true" className="size-4" />
-            {label}
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <div className="shrink-0">
+      <ContentCounts
+        items={contentOf(source, count)}
+        links
+        wrap
+        empty="Nothing to install yet"
+      />
+    </div>
   )
 }
 
@@ -124,13 +74,25 @@ export function SourcesTable({
           >
             <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
               <div className="flex min-w-0 flex-col gap-0.5">
-                <span className="font-medium">
-                  {source.label ?? source.name}
-                </span>
-                <span className="text-muted-foreground truncate text-xs">
-                  {[source.label ? source.name : null, originOf(source.origin)]
-                    .filter(Boolean)
-                    .join(' · ')}
+                {source.label ? (
+                  <span className="font-medium">{source.label}</span>
+                ) : (
+                  <span className="inline-flex items-center gap-2 font-medium">
+                    <RepositoryDot name={source.name} />
+                    {source.name}
+                  </span>
+                )}
+                {/* The dot is the source's color on the other pages */}
+                <span className="text-muted-foreground flex items-center gap-2 text-xs">
+                  {source.label ? <RepositoryDot name={source.name} /> : null}
+                  <span className="truncate">
+                    {[
+                      source.label ? source.name : null,
+                      originOf(source.origin),
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
                 </span>
               </div>
               <SourceContent

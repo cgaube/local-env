@@ -544,7 +544,18 @@ describe.concurrent('local-env agent, skills', () => {
       noLongerOffered: [],
       others: [],
       clashes: [],
+      unknown: [],
     })
+  })
+
+  test('reports a skill of a profile that no repository of its source offers', async () => {
+    const { cli, report } = await startedSkillsCli()
+    await using _ = cli
+    wantSkills(cli, ['nowhere/world'])
+
+    const { unknown } = await report()
+
+    expect(unknown).toEqual([{ name: 'world', wantedBy: ['AI tools'] }])
   })
 
   test('offers a skill you kept again: its copy comes from the listed repository', async () => {

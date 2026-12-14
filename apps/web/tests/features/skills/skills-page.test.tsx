@@ -129,6 +129,7 @@ const SKILLS: SkillsState = {
     },
   ],
   clashes: [{ name: 'review', wantedBy: ['Frontend'] }],
+  unknown: [{ name: 'ghost', wantedBy: ['Frontend'] }],
 }
 
 // The catalog's row of a skill, by the name in its first cell
@@ -553,6 +554,9 @@ describe('Overview, skills', () => {
     expect(await screen.findByText('1 skill no longer offered')).toBeVisible()
     expect(
       screen.getByText('The skill review of your profile is not installed'),
+    ).toBeVisible()
+    expect(
+      screen.getByText('The skill ghost of your profile is not offered'),
     ).toBeVisible()
   })
 })

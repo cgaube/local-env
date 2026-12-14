@@ -14,20 +14,23 @@ import { useToolChanges } from '#ui/features/tools/use-tool-changes.ts'
 
 // `local-env install`, at the bottom of the sidebar, above the version: it
 // applies your whole setup (the tools and the profile you picked, their
-// stacks, and the skills), so it is on every page, like Update. It runs in
+// stacks, the skills and the MCP servers), so it is on every page, like Update. It runs in
 // the terminal sheet at once. When something waits, it stands out with the
-// count, and its second line splits it by kind. When only skills wait, it
-// runs `local-env skills update`: no playbook, no password.
+// count, and its second line splits it by kind. When only skills, or only MCP
+// servers, wait, it runs `local-env skills update` or `mcp update`: no
+// playbook, no password.
 export function NavInstall() {
   const { agent } = useLiveData()
   const terminal = useTerminal()
   const changes = useToolChanges()
   // A pick was saved, and the stream hasn't sent its effect yet
   const settling = useSettling()
-  const command = changes.skillsOnly ? 'skills' : 'install'
+  const command = changes.only ?? 'install'
   const running =
     agent?.run?.status === 'running' &&
-    (agent.run.command === 'install' || agent.run.command === 'skills')
+    (agent.run.command === 'install' ||
+      agent.run.command === 'skills' ||
+      agent.run.command === 'mcp')
       ? agent.run.command
       : null
   // Why it can't run now: a skills update needs no values

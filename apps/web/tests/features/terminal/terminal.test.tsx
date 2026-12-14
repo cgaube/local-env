@@ -138,6 +138,7 @@ describe('Terminal', () => {
         noLongerOffered: [],
         others: [],
         clashes: [],
+        unknown: [],
       })
     })
 

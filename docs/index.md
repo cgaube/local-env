@@ -3,8 +3,8 @@ layout: home
 hero:
   name: local-env
   tagline:
-    A local development environment for macOS. Your team's apps, tools and AI
-    skills on every Mac.
+    A local development environment for macOS. Your team's apps, tools, AI
+    skills and MCP servers on every Mac.
   image:
     src: /logo.svg
     alt: local-env
@@ -36,11 +36,11 @@ features:
       <code>local-env install</code> installs on your Mac.
     link: /user-guide/tools
   - icon: 🤖
-    title: AI skills
+    title: AI skills and MCP servers
     details:
-      The skills of your team for Claude Code, Codex, Cursor and more. Pick them
-      on the dashboard. local-env installs them for every agent on your Mac and
-      keeps them current.
+      The skills and the MCP servers of your team for Claude Code, Codex, Cursor
+      and more. Pick them on the dashboard. local-env sets them up for every
+      agent on your Mac and keeps them current.
     link: /user-guide/skills
   - icon: 🔑
     title: Logins and secrets
@@ -53,15 +53,15 @@ features:
     title: A dashboard
     details:
       At <code>https://local-env.dev.test</code> — your apps and routes, your
-      sources, your tools, your profile and your AI skills.
+      sources, your tools, your profile, your AI skills and your MCP servers.
     link: /user-guide/everyday
 ---
 
 ::: tip Sources
 
-Your team's **sources** hold the templates, the tools and the lists of skills:
-git repos that you add with `local-env sources add`. local-env ships none. To
-write one, start from the
+Your team's **sources** hold the templates, the tools, the lists of skills and
+the MCP servers: git repos that you add with `local-env sources add`. local-env
+ships none. To write one, start from the
 [template](https://github.com/cgaube/local-env-templates-example): see
 [Create a source](2-write-a-source/1-source-repo.md#start-from-the-template).
 
@@ -76,12 +76,14 @@ For everyone who runs local-env on their Mac.
 - [Deploy apps](1-user-guide/3-apps.md)
 - [Install tools](1-user-guide/4-tools.md)
 - [Log in to your accounts](1-user-guide/5-logins.md)
-- [Troubleshooting](1-user-guide/6-troubleshooting.md)
-- [AI skills](1-user-guide/7-skills.md)
+- [AI skills](1-user-guide/6-skills.md)
+- [MCP servers](1-user-guide/7-mcp-servers.md)
+- [Telemetry](1-user-guide/8-telemetry.md)
+- [Troubleshooting](1-user-guide/9-troubleshooting.md)
 
 ## Write a source
 
-For the teams that give templates, tools and skills to the others.
+For the teams that give templates, tools, skills and MCP servers to the others.
 
 - [Create a source](2-write-a-source/1-source-repo.md): the repo and its
   manifest
@@ -92,3 +94,5 @@ For the teams that give templates, tools and skills to the others.
   HashiCorp Vault, for tools and Docker templates
 - [Offer AI skills](2-write-a-source/9-skills.md): the skill repositories of
   your team, and the skills that every Mac gets
+- [Offer MCP servers](2-write-a-source/10-mcp-servers.md): the servers of your
+  team, and the ones that every Mac gets

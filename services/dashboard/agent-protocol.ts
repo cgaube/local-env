@@ -2,7 +2,13 @@
 // each other over /api/terminal, which the dashboard server pipes through.
 // No imports: the web app loads it too.
 
-export const AGENT_COMMANDS = ['install', 'update', 'deploy', 'skills'] as const
+export const AGENT_COMMANDS = [
+  'install',
+  'update',
+  'deploy',
+  'skills',
+  'mcp',
+] as const
 export type AgentCommand = (typeof AGENT_COMMANDS)[number]
 
 // A template of the sources: <source>/<folder>
@@ -10,13 +16,15 @@ const TEMPLATE_ID = /^[a-z0-9][a-z0-9-]*\/[A-Za-z0-9][A-Za-z0-9._-]*$/
 
 // The arguments of a run, after the command: deploy takes a template, and
 // asks nothing first (the page's Deploy button was the question); skills
-// runs only `skills update`. null when the command can't take what was
+// runs only `skills update`, and mcp only `mcp update`. null when the command can't take what was
 // given: the page never runs anything else.
 export const runArguments = (
   command: AgentCommand,
   template: unknown,
 ): string[] | null => {
-  if (command === 'skills') return template === undefined ? ['update'] : null
+  if (command === 'skills' || command === 'mcp') {
+    return template === undefined ? ['update'] : null
+  }
   if (command !== 'deploy') return template === undefined ? [] : null
   return typeof template === 'string' && TEMPLATE_ID.test(template)
     ? [template, '--yes']
@@ -48,9 +56,9 @@ export type AgentState =
 // server, which sends its pages the topic again. tools and sources: a file
 // changed on the Mac (installed.json, a git pull), which the container can't
 // see on every Docker engine; skills: volumes/skills or ~/.agents/skills
-// changed; run: a run started or ended.
+// changed; mcp: volumes/mcp changed; run: a run started or ended.
 // An empty line comes first.
-export type AgentEventTopic = 'tools' | 'sources' | 'skills' | 'run'
+export type AgentEventTopic = 'tools' | 'sources' | 'skills' | 'mcp' | 'run'
 export type AgentEvent = { topic: AgentEventTopic }
 
 // From the page, as JSON text
@@ -209,6 +217,10 @@ export type SkillsReport = {
   // Wanted by your tools, and not installed: a skill outside local-env has
   // the name
   clashes: { name: string; wantedBy: string[] }[]
+  // Wanted by your tools, and no repository of the source that names it
+  // lists it: it can never be installed (a source name that doesn't exist, or
+  // a typo)
+  unknown: { name: string; wantedBy: string[] }[]
 }
 
 // The `skills` topic: not available when the agent isn't running
@@ -236,3 +248,86 @@ export const SKILLS_ACTIONS = [
 export type SkillsActionResult =
   | { ok: true; message: string }
   | { ok: false; error: SkillsError }
+
+// GET /mcp of the agent: the MCP servers of the sources' manifests and the
+// agents on the Mac (architecture/mcp.md). The dashboard streams it as the
+// `mcp` topic of /api/events.
+
+// An agent found on the Mac. Each has its own config file, so each has a
+// switch. Off: local-env removes its servers from the file.
+export type McpAgentRow = {
+  id: string
+  name: string
+  on: boolean
+  // Servers that local-env wrote in its file, and wanted servers that it
+  // did not write yet (the next install does)
+  written: number
+  missing: number
+  // The agent reads its file again only on a command (/reload, /mcp reload)
+  reload: boolean
+}
+
+// available: can be installed. installed: written in at least one agent.
+// clash: an entry of the employee has the name, with another definition.
+// skipped: the vault did not give a secret. duplicate: another source offers
+// the name and its server is the one that gets installed.
+export type McpServerState =
+  | 'available'
+  | 'installed'
+  | 'clash'
+  | 'skipped'
+  | 'duplicate'
+
+export type McpServerRow = {
+  name: string
+  description: string | null
+  // The local-env source whose manifest lists it
+  source: string
+  kind: 'remote' | 'local'
+  // The url or the command, as the manifest writes it: a ${secret:NAME} stays
+  // as written, no value is ever sent
+  target: string
+  // The agent asks the employee to sign in to the server
+  login: 'oauth' | null
+  state: McpServerState
+  // Why it is skipped or in a clash, else null
+  reason: string | null
+  // Picked on the MCP page (picked.json): the next install installs it
+  picked: boolean
+  // Your profile, and the profiles it includes, that install it, by label:
+  // installed with no question, it can't be unpicked
+  wantedBy: string[]
+  // The names of the agents whose file holds it, written by local-env
+  agents: string[]
+  installedAt: string | null
+}
+
+export type McpReport = {
+  agents: McpAgentRow[]
+  servers: McpServerRow[]
+  // Wanted servers that wait for an agent: none is on the Mac yet
+  waiting: number
+  // A profile installs it, and no manifest of its source offers it
+  unknown: { name: string; wantedBy: string[] }[]
+}
+
+// The `mcp` topic: not available when the agent isn't running
+export type McpState = ({ available: true } & McpReport) | { available: false }
+
+// POST /mcp/<action> of the agent, through /api/mcp/<action>
+export type McpAction =
+  // Picks or unpicks a server of a source: the next install writes or removes
+  // it
+  | { action: 'pick'; name: string; source: string; on: boolean }
+  // Off removes the servers of local-env from the agent's file at once; on
+  // lets the next install write them
+  | { action: 'agent'; agent: string; on: boolean }
+
+export const MCP_ACTIONS = [
+  'pick',
+  'agent',
+] as const satisfies McpAction['action'][]
+
+export type McpActionResult =
+  | { ok: true; message: string }
+  | { ok: false; error: { code: string; message: string } }

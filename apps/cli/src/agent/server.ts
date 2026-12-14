@@ -9,6 +9,9 @@
 //   POST /skills/<action> -> install, remove, keep, agent: JSON in,
 //                    { ok, message | error } out; 400 for input the page
 //                    can't send (skills/actions.ts)
+//   GET /mcp      -> the MCP servers of the sources and the agents of the Mac
+//                    (mcp/report.ts)
+//   POST /mcp/<action> -> pick, agent: the same, (mcp/actions.ts)
 //   GET /terminal -> a WebSocket on that run. The client sends JSON:
 //                    { type: 'start', command, template?, cols, rows }
 //                    { type: 'input', data }
@@ -27,6 +30,8 @@ import {
   type AgentStatus,
   type LoginsReport,
   type RunState,
+  type McpActionResult,
+  type McpReport,
   type SkillsActionResult,
   type SkillsReport,
   runArguments,
@@ -50,6 +55,62 @@ const sameToken = (given: string, expected: string) => {
   return a.length === b.length && timingSafeEqual(a, b)
 }
 
+// GET /<topic> gives its report; POST /<topic>/<action> runs an action. An
+// error named `inputError` is input that the page can't send: a 400. null
+// when the path is not this topic's.
+const topicResponse = (
+  request: Request,
+  pathname: string,
+  prefix: string,
+  topic:
+    | {
+        report: () => Promise<unknown>
+        act: (action: string, body: unknown) => Promise<unknown>
+      }
+    | undefined,
+  inputError: string,
+): Response | Promise<Response> | null => {
+  if (!topic) return null
+  const message = (error: unknown) =>
+    error instanceof Error ? error.message : String(error)
+  if (pathname === `/${prefix}`) {
+    return topic.report().then(
+      (report) => Response.json(report),
+      (error: unknown) =>
+        Response.json({ error: message(error) }, { status: 500 }),
+    )
+  }
+  if (pathname.startsWith(`/${prefix}/`)) {
+    if (request.method !== 'POST') {
+      return new Response('Method not allowed', { status: 405 })
+    }
+    return request
+      .json()
+      .catch(() => null)
+      .then((body) => topic.act(pathname.slice(prefix.length + 2), body))
+      .then(
+        (result) => Response.json(result),
+        (error: unknown) =>
+          error instanceof Error && error.name === inputError
+            ? Response.json(
+                {
+                  ok: false,
+                  error: { code: 'BAD_REQUEST', message: error.message },
+                },
+                { status: 400 },
+              )
+            : Response.json(
+                {
+                  ok: false,
+                  error: { code: 'ERROR', message: message(error) },
+                },
+                { status: 500 },
+              ),
+      )
+  }
+  return null
+}
+
 export const startAgentServer = ({
   port,
   hostname = '127.0.0.1',
@@ -60,6 +121,7 @@ export const startAgentServer = ({
   onRunExit,
   logins,
   skills,
+  mcp,
   watched = {},
 }: {
   port: number
@@ -80,8 +142,15 @@ export const startAgentServer = ({
     report: () => Promise<SkillsReport>
     act: (action: string, body: unknown) => Promise<SkillsActionResult>
   }
+  // GET /mcp and POST /mcp/<action>. act throws an error named McpInputError
+  // for input the page can't send.
+  mcp?: {
+    report: () => Promise<McpReport>
+    act: (action: string, body: unknown) => Promise<McpActionResult>
+  }
   // The folders whose changes GET /events reports, by topic:
-  // volumes/tools, volumes/sources, volumes/skills and ~/.agents/skills
+  // volumes/tools, volumes/sources, volumes/skills, volumes/mcp and
+  // ~/.agents/skills
   watched?: Partial<Record<Exclude<AgentEventTopic, 'run'>, string | string[]>>
 }) => {
   let run: RunState | null = null
@@ -269,49 +338,18 @@ export const startAgentServer = ({
             ),
         )
       }
-      if (pathname === '/skills' && skills) {
-        return skills.report().then(
-          (report) => Response.json(report),
-          (error: unknown) =>
-            Response.json(
-              { error: error instanceof Error ? error.message : String(error) },
-              { status: 500 },
-            ),
+      for (const [prefix, topic, inputError] of [
+        ['skills', skills, 'SkillsInputError'],
+        ['mcp', mcp, 'McpInputError'],
+      ] as const) {
+        const response = topicResponse(
+          request,
+          pathname,
+          prefix,
+          topic,
+          inputError,
         )
-      }
-      if (pathname.startsWith('/skills/') && skills) {
-        if (request.method !== 'POST') {
-          return new Response('Method not allowed', { status: 405 })
-        }
-        return request
-          .json()
-          .catch(() => null)
-          .then((body) => skills.act(pathname.slice('/skills/'.length), body))
-          .then(
-            (result) => Response.json(result),
-            (error: unknown) =>
-              error instanceof Error && error.name === 'SkillsInputError'
-                ? Response.json(
-                    {
-                      ok: false,
-                      error: { code: 'BAD_REQUEST', message: error.message },
-                    },
-                    { status: 400 },
-                  )
-                : Response.json(
-                    {
-                      ok: false,
-                      error: {
-                        code: 'ERROR',
-                        message:
-                          error instanceof Error
-                            ? error.message
-                            : String(error),
-                      },
-                    },
-                    { status: 500 },
-                  ),
-          )
+        if (response) return response
       }
       if (pathname === '/terminal') {
         if (server.upgrade(request, { data: null })) return undefined

@@ -1,6 +1,7 @@
 import { useNavigate } from '@tanstack/react-router'
 import {
   DownloadIcon,
+  PlugIcon,
   RefreshCwIcon,
   SparklesIcon,
   SquareTerminalIcon,
@@ -44,6 +45,11 @@ const RUNS = {
     icon: SparklesIcon,
     label: 'Update skills',
     running: 'Show the skills update',
+  },
+  mcp: {
+    icon: PlugIcon,
+    label: 'Update MCP servers',
+    running: 'Show the MCP update',
   },
 } as const
 

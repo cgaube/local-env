@@ -212,6 +212,19 @@ export const buildSkillsReport = async (): Promise<SkillsReport> => {
           wantedBy.length > 0 && !installed[name] && taken(name),
       )
       .map(({ name, wantedBy }) => ({ name, wantedBy })),
+    // As the update and doctor say it: only the repositories of the source
+    // that a profile names count
+    unknown: [...wanted]
+      .filter(
+        ([name, wanters]) =>
+          !installed[name] &&
+          !catalog.some(
+            ({ source, skills: listed }) =>
+              wantersFrom(wanters, source).length > 0 &&
+              listed.some((skill) => skill.name === name),
+          ),
+      )
+      .map(([name, wanters]) => ({ name, wantedBy: labels(wanters) })),
   }
 }
 

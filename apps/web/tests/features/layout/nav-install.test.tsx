@@ -2,6 +2,7 @@ import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type {
   CatalogSkillRow,
+  McpState,
   SkillsState,
 } from '#services/dashboard/agent-protocol.ts'
 import { buildRole, buildTools } from '#ui-tests/support/factories.ts'
@@ -54,6 +55,36 @@ const skillsReport = (skills: CatalogSkillRow[]): SkillsState => ({
   noLongerOffered: [],
   others: [],
   clashes: [],
+  unknown: [],
+})
+
+const mcpServer = (
+  name: string,
+  overrides: Partial<Extract<McpState, { available: true }>['servers'][0]> = {},
+) => ({
+  name,
+  description: null,
+  source: 'acme',
+  kind: 'remote' as const,
+  target: `https://${name}.example.com/mcp`,
+  login: null,
+  state: 'available' as const,
+  reason: null,
+  picked: false,
+  wantedBy: [],
+  agents: [],
+  installedAt: null,
+  ...overrides,
+})
+
+const mcpReport = (
+  servers: ReturnType<typeof mcpServer>[],
+): Extract<McpState, { available: true }> => ({
+  available: true,
+  agents: [],
+  servers,
+  waiting: 0,
+  unknown: [],
 })
 
 // The command the page asked the agent to run
@@ -179,6 +210,77 @@ describe('Install, in the sidebar', () => {
     expect(started()).toContainEqual(
       expect.objectContaining({ type: 'start', command: 'skills' }),
     )
+  })
+
+  test('updates only the MCP servers when only they wait: no playbook', async () => {
+    const user = userEvent.setup()
+    const { events } = await renderApp('/mcp')
+    act(() => {
+      events.emit('tools', buildTools({ roles: [git] }))
+      events.emit('mcp', mcpReport([mcpServer('docs', { picked: true })]))
+      events.emit('agent', available)
+    })
+
+    const install = await screen.findByRole('button', {
+      name: 'Install, 1 change',
+    })
+    expect(within(install).getByText('1 MCP server to install')).toBeVisible()
+    await user.click(install)
+
+    expect(started()).toContainEqual(
+      expect.objectContaining({ type: 'start', command: 'mcp' }),
+    )
+  })
+
+  test('runs the whole install when skills and MCP servers wait', async () => {
+    const user = userEvent.setup()
+    const { events } = await renderApp('/mcp')
+    act(() => {
+      events.emit('tools', buildTools({ roles: [git] }))
+      events.emit('skills', skillsReport([skill('pdf', { picked: true })]))
+      events.emit('mcp', mcpReport([mcpServer('old', { state: 'installed' })]))
+      events.emit('agent', available)
+    })
+
+    const install = await screen.findByRole('button', {
+      name: 'Install, 2 changes',
+    })
+    expect(
+      within(install).getByText('1 skill to install · 1 MCP server to remove'),
+    ).toBeVisible()
+    await user.click(install)
+
+    expect(started()).toContainEqual(
+      expect.objectContaining({ type: 'start', command: 'install' }),
+    )
+  })
+
+  test('counts an agent that waits for servers', async () => {
+    const { events } = await renderApp('/mcp')
+    act(() => {
+      events.emit('tools', buildTools({ roles: [git] }))
+      events.emit('mcp', {
+        ...mcpReport([
+          mcpServer('docs', { state: 'installed', wantedBy: ['Dev'] }),
+        ]),
+        agents: [
+          {
+            id: 'cursor',
+            name: 'Cursor',
+            on: true,
+            written: 0,
+            missing: 1,
+            reload: false,
+          },
+        ],
+      } as McpState)
+      events.emit('agent', available)
+    })
+
+    const install = await screen.findByRole('button', {
+      name: 'Install, 1 change',
+    })
+    expect(within(install).getByText('1 agent to fill')).toBeVisible()
   })
 
   test('shows it is waiting for the count from a pick until the stream answers', async () => {

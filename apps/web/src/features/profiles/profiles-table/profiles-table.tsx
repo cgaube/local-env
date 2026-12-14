@@ -7,15 +7,7 @@ import {
   type SortingState,
   useTable,
 } from '@tanstack/react-table'
-import {
-  ArrowUpDownIcon,
-  CheckIcon,
-  ContainerIcon,
-  type LucideIcon,
-  SearchIcon,
-  SparklesIcon,
-  WrenchIcon,
-} from 'lucide-react'
+import { ArrowUpDownIcon, CheckIcon, SearchIcon } from 'lucide-react'
 import { createContext, use, useState } from 'react'
 import { Button } from '#ui/components/ui/button'
 import { Card, CardContent } from '#ui/components/ui/card'
@@ -37,6 +29,7 @@ import {
   type CatalogFeatures,
   catalogFeatures,
 } from '#ui/features/tools/catalog-table/catalog-features.ts'
+import { ContentCounts } from '#ui/features/content-counts'
 import { FacetedFilter } from '#ui/features/tools/faceted-filter'
 import { TablePagination } from '#ui/features/tools/table-pagination'
 import { plural } from '#ui/lib/plural.ts'
@@ -50,27 +43,19 @@ const ActionsContext = createContext<{
 
 const column = createColumnHelper<CatalogFeatures, ProfileRow>()
 
-// What a profile brings, counted: Details lists them. A count of none is
-// left out.
+// What a profile brings, counted: Details lists them
 function ProfileIncludes({ profile }: { profile: ProfileRow }) {
-  const parts: { icon: LucideIcon; count: number; word: string }[] = [
-    { icon: WrenchIcon, count: profile.tools.length, word: 'tool' },
-    { icon: ContainerIcon, count: profile.stackStates.length, word: 'stack' },
-    { icon: SparklesIcon, count: profile.skills.length, word: 'skill' },
-  ]
-  const shown = parts.filter(({ count }) => count > 0)
-  if (shown.length === 0) {
-    return <span className="text-muted-foreground">Nothing yet</span>
-  }
   return (
-    <ul className="text-muted-foreground flex items-center gap-x-3 whitespace-nowrap">
-      {shown.map(({ icon: Icon, count, word }) => (
-        <li key={word} className="flex items-center gap-1">
-          <Icon className="size-3.5" aria-hidden="true" />
-          {plural(count, word)}
-        </li>
-      ))}
-    </ul>
+    <ContentCounts
+      compact
+      empty="Nothing yet"
+      items={[
+        { kind: 'tool', count: profile.tools.length },
+        { kind: 'stack', count: profile.stackStates.length },
+        { kind: 'skill', count: profile.skills.length },
+        { kind: 'mcp', count: profile.mcpServers.length },
+      ]}
+    />
   )
 }
 

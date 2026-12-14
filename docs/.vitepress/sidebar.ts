@@ -39,11 +39,15 @@ export const stripOrder = (href: string) => {
 export const pageTitle = (content: string) =>
   /^# (.+)$/m.exec(content)?.[1]?.trim()
 
+// The numbers of the file names count as numbers: 10 comes after 9, not after
+// 1
+const byName = new Intl.Collator('en', { numeric: true }).compare
+
 // A section for each folder, in their order, with its pages in theirs.
 // `files` maps a path in docs/ to its content.
 export const buildSidebar = (files: Record<string, string>): SidebarItem[] => {
   const sections = new Map<string, SidebarItem[]>()
-  for (const file of Object.keys(files).sort()) {
+  for (const file of Object.keys(files).sort(byName)) {
     const parts = file.split('/')
     if (parts.length !== 2 || !file.endsWith('.md')) continue
     const [folder = ''] = parts

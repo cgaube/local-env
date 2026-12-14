@@ -6,7 +6,7 @@ A source lists repositories of AI agent skills in its manifest: the catalog. A
 profile names the skills it installs, and the employee picks others on the
 Skills page. local-env installs them for the agents on the Mac, and keeps them
 current with `local-env skills update`. The guides give the details:
-[AI skills](../docs/1-user-guide/7-skills.md) for the user and
+[AI skills](../docs/1-user-guide/6-skills.md) for the user and
 [Offer AI skills](../docs/2-write-a-source/9-skills.md) for the author.
 
 - All skills are global. Each has one copy in `~/.agents/skills/<name>`. An
@@ -84,6 +84,8 @@ and the disk, with no network (`report.ts`).
   setup, so a pick shows in its count at once.
 - **Install runs only the skills step when only skills wait.** An install of a
   skill copies a folder. A playbook run and a password for that would be slow.
+  The same goes for [MCP servers](mcp.md): `mcp update` when only they wait, and
+  the full install when skills and MCP servers wait together.
 - **An unpicked skill is removed, an unpicked tool is not.** An Ansible role can
   not always undo what it did. A skill is a folder that local-env owns, and a
   skill that stays is still active in the agents.
@@ -98,7 +100,9 @@ and the disk, with no network (`report.ts`).
   As for stacks. The manifest of a source says what the profiles can use from
   it, and a skill of another source is never a silent fallback.
 - **A profile that names an unknown skill warns.** Like a stack that no source
-  has: the rest of the install goes on.
+  has: the rest of the install goes on. The update, `doctor` and the Overview of
+  the dashboard (`unknown` of the report) all say it, so a skill of a source
+  that does not exist is not a skill that waits for the next install.
 - **installed.json records only ownership, and a digest.** The lock of the
   library and the disk hold the state of the files. A manual
   `bunx skills update` or `remove` can change them, so local-env reads them

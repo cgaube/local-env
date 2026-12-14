@@ -20,9 +20,10 @@ local-env update
 
 `update` updates everything, in this order: local-env itself (with Homebrew),
 its services, your sources, the stacks deployed from their templates, the images
-of your containers, and your [skills](7-skills.md). When a template changed, it
-shows the change and asks before it applies it. Your own edits to the stack are
-kept. `local-env update --dry-run` only shows what would change.
+of your containers, your [skills](6-skills.md) and your
+[MCP servers](7-mcp-servers.md). When a template changed, it shows the change
+and asks before it applies it. Your own edits to the stack are kept.
+`local-env update --dry-run` only shows what would change.
 
 local-env tells you when a new version is out, at most once a day.
 
@@ -39,42 +40,14 @@ local-env tells you when a new version is out, at most once a day.
   [Deploy apps](3-apps.md)), and every route of the proxy, with a link to each
   app.
 - **Skills**: the AI agent skills of your sources, to install for every agent on
-  your Mac (see [AI skills](7-skills.md)).
-- **Settings**: turn telemetry on or off (see below).
+  your Mac (see [AI skills](6-skills.md)).
+- **MCP**: the MCP servers of your sources, to write into the config of every
+  agent on your Mac (see [MCP servers](7-mcp-servers.md)).
 
 Press `⌘K` (or click the terminal button beside the theme switcher) to run
 `local-env install` or `local-env update` from any page, or to go to a page.
 
 Dockhand, at `https://docker.dev.test`, manages your containers and stacks.
-
-## Telemetry
-
-local-env sends anonymous usage and errors to its maintainer: the commands you
-run, how long they take, and what fails, with a random id. It never sends a
-name, a path, a secret, or the arguments of a command.
-
-To turn it off, use the dashboard's **Settings** page, or:
-
-```sh
-local-env config set telemetry false
-```
-
-`LOCAL_ENV_DISABLE_TELEMETRY=1` or `DO_NOT_TRACK=1` in your shell turns it off
-too. Nothing is sent when `CI` is set.
-
-local-env also keeps a log of what it does on your Mac, in
-`~/.local-env/volumes/telemetry/otlp/`, for 14 days, whether telemetry is on or
-off. Your company can get it in its own tools: with OpenTelemetry variables on
-your Mac (`OTEL_EXPORTER_OTLP_ENDPOINT`), every command goes to its endpoint,
-whatever this setting says, and nothing goes to local-env's maintainer.
-`local-env doctor` says when it does.
-
-> [!TIP]
-> The
-> [public dashboard](https://us.posthog.com/shared/ZghVbqyy0krNxOnT7Lo7QBU90bkiYA)
-> shows everything the maintainer receives, live.
-> [Telemetry](https://github.com/cgaube/local-env/blob/main/architecture/telemetry.md)
-> lists every event.
 
 ## Sources
 
@@ -103,6 +76,7 @@ it too, with everything else.
 | `deploy [template]`                | Deploy a template of your sources in Docker             |
 | `install [profile]`                | Install your profile and the tools you picked           |
 | `skills update`                    | Install the skills of your tools and update your skills |
+| `mcp update`                       | Write the MCP servers of your tools into your agents    |
 | `vars` (`list`, `set`, `unset`)    | Show or set the variables of your tools                 |
 | `proxy routes`                     | Show the hosts that the proxy serves                    |
 | `config get` / `set <key> <value>` | Read or change a setting, and apply it                  |

@@ -21,7 +21,7 @@ import { ProfilesTable } from '#ui/features/profiles/profiles-table'
 import { useProfile } from '#ui/features/profiles/use-profile.ts'
 
 function Profiles({ tools }: { tools: Tools }) {
-  const { skills } = useLiveData()
+  const { skills, mcp } = useLiveData()
   const { profile, setProfile, error } = useProfile(tools.profile)
   const [opened, setOpened] = useState<string | null>(null)
   // The picked profile shows as soon as it is picked
@@ -43,6 +43,7 @@ function Profiles({ tools }: { tools: Tools }) {
       <CurrentProfileCard
         profile={current}
         skills={skills}
+        mcp={mcp}
         onDetails={setOpened}
       />
       <ProfilesTable rows={rows} onOpen={setOpened} onPick={pick} />
@@ -50,6 +51,7 @@ function Profiles({ tools }: { tools: Tools }) {
         profile={rows.find((row) => row.id === opened) ?? null}
         installed={tools.installed}
         skills={skills}
+        mcp={mcp}
         onOpenChange={(open) => {
           if (!open) setOpened(null)
         }}
@@ -67,7 +69,7 @@ export function ProfilesPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Profiles"
-        description="A profile is a whole setup: the tools your sources install on this computer, the Docker stacks they need and the AI agent skills. Pick yours here, then install it."
+        description="A profile is a whole setup: the tools your sources install on this computer, the Docker stacks they need, the AI agent skills and the MCP servers. Pick yours here, then install it."
       >
         <ToolActions />
       </PageHeader>

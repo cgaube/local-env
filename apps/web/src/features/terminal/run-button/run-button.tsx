@@ -33,6 +33,13 @@ const BUTTONS = {
     verb: 'update the skills',
     line: 'local-env skills update',
   },
+  mcp: {
+    icon: RefreshCwIcon,
+    label: 'Update MCP servers',
+    running: 'Updating…',
+    verb: 'update the MCP servers',
+    line: 'local-env mcp update',
+  },
 } as const
 
 // Runs `local-env install`, `update` or `skills update` in the terminal

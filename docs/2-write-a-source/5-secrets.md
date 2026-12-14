@@ -2,8 +2,9 @@
 
 local-env keeps no secret. Your source says where each secret is, in your
 company's secret manager; local-env reads it with the manager's CLI and the
-user's own session, and gives it to the tools and the Docker templates that need
-it. local-env supports AWS Secrets Manager and HashiCorp Vault.
+user's own session, and gives it to the tools, the Docker templates and the MCP
+servers that need it. local-env supports AWS Secrets Manager and HashiCorp
+Vault.
 
 ## Where the secrets are
 

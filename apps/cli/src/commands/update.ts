@@ -15,6 +15,7 @@ import {
 } from '#cli/core/ansible.js'
 import { offerBootstraps } from '#cli/core/bootstrap.js'
 import { runStep } from '#cli/utils/task.js'
+import { runMcpStep } from '#cli/mcp/update.js'
 import { runSkillsStep } from '#cli/skills/update.js'
 import {
   runCompose,
@@ -140,8 +141,11 @@ export const updateCommand = new LocalEnvCommand('update', {
       if (options.dryRun) {
         logger.group('Skills')
         logger.info('Skipped (dry run)')
+        logger.group('MCP servers')
+        logger.info('Skipped (dry run)')
       } else {
         summary.push(...(await runSkillsStep()))
+        summary.push(...(await runMcpStep()))
       }
 
       // Last, in place of "Done": green, its lines dimmed; blue for a dry run

@@ -64,9 +64,10 @@ function UpdateDialog({
 }
 
 // `local-env update`, in the sidebar between Install and the version: it
-// brings everything up to date (the sources, the core services and their
-// images, the skills, and local-env itself when a release is out), so it is
-// useful at any time. Highlighted when a new release is out: a click then
+// brings everything up to date, whatever local-env manages: the sources,
+// the core services, the content they install, and local-env itself when a
+// release is out. Its text names no kind, so a new section needs no edit
+// here. It is useful at any time. Highlighted when a new release is out: a click then
 // says what it does first. It runs in the terminal sheet.
 export function NavUpdate({ build = __LOCAL_ENV_BUILD__ }) {
   const latest = useLatestVersion()
@@ -96,7 +97,7 @@ export function NavUpdate({ build = __LOCAL_ENV_BUILD__ }) {
     ? 'Running…'
     : release
       ? `local-env ${release} is out`
-      : (reason ?? 'Sources, services and skills')
+      : (reason ?? 'Everything, to the latest')
 
   return (
     <SidebarMenu>

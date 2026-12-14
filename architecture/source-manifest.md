@@ -22,6 +22,8 @@ bootstrap: # see Source bootstrap: roles run before the logins
   - acme.platform.aws_access
 skills: # see Skills: the repositories of the catalog of AI agent skills
   - acme/skills
+mcpServers: # see MCP servers: the catalog of MCP servers
+  - { name: docs, url: 'https://docs.acme.com/mcp' }
 ```
 
 - `name` is required in a manifest. It is lowercase letters, digits and `-`,
@@ -37,6 +39,9 @@ skills: # see Skills: the repositories of the catalog of AI agent skills
   shows in the catalog. The roles name the skills that a Mac gets.
   [Skills](skills.md) explains it. `sources add` refuses a repository that can't
   be fetched.
+- `mcpServers` is optional: the MCP servers that the source shows in the
+  catalog. The profiles name the servers that a Mac gets. [MCP servers](mcp.md)
+  explains it. `sources add` refuses an entry that is not valid.
 - `local-env sources add <repo>` reads the manifest of the repo before it clones
   it into `volumes/sources/<name>`. With a manifest, the folder is the `name` of
   the manifest.
