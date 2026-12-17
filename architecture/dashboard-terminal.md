@@ -49,9 +49,11 @@ dashboard and shown in a terminal in the page.
 - The **dashboard agent** runs the commands. It is a process on the Mac.
   `local-env start` starts it, and `local-env stop` and `local-env reset` stop
   it. `local-env status` and `local-env doctor` say whether it runs.
-- Without the agent, the buttons are not there or are disabled. The install
-  dialog gives the command to run in a terminal, and says to run
-  `local-env start`.
+- Without the agent, every page shows "The dashboard agent is not running."
+  (`features/error-page/agent-not-running/`) in place of its content, inside the
+  shell: the sidebar and header stay. It gives `local-env start`, and the page
+  comes back when the agent does. The page waits for the server's first word on
+  the agent, so it never flashes while the dashboard loads.
 - After a restart of the Mac, nothing of local-env runs until `local-env start`.
   The core services do not restart by themselves (`restart: 'no'` in
   `compose.yaml`).
@@ -95,8 +97,17 @@ streams the changes of `volumes/` and the start and end of each run on
 - The dashboard accepts a POST to the agent only from its own pages (the
   `Origin` header).
 - The messages are in `services/dashboard/agent-protocol.ts`.
+- A page never works half without the agent: the gate is one place
+  (`features/layout/page-outlet/`), not a check in each page. It acts only on
+  `agent.available === false`, never on `null` (not loaded yet).
 
 ## Why
+
+- **The whole page, not disabled buttons.** The agent is not an extra:
+  `local-env start` always starts it, and the Skills, MCP and Routes pages read
+  their data from it, besides the commands it runs. With it down, local-env is
+  broken, so the dashboard says so once and loudly. The shell stays, so the
+  theme, the version and the way to the other pages are still there.
 
 - **A process on the Mac, not the dashboard.** The dashboard runs in a
   container. The commands need the Mac, the user, Homebrew, Ansible and

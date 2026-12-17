@@ -85,6 +85,22 @@ describe.concurrent('local-env start', () => {
     })
   })
 
+  test('starts the dashboard agent before provisioning Dockhand', async () => {
+    await using cli = await createCli()
+    cli.home.seedConfig()
+    cli.home.seedCertificate()
+    machineReady(cli)
+
+    const result = await cli.run(['start'])
+
+    // The dashboard is up once the services are: it shows "agent not running"
+    // until the agent answers, so the slow provisioning comes after it
+    const agent = result.output.indexOf('Dashboard agent')
+    const dockhand = result.output.indexOf('Dockhand set up for local-env')
+    expect(agent).toBeGreaterThan(-1)
+    expect(agent).toBeLessThan(dockhand)
+  })
+
   test("keeps the user's own Dockhand sidebar", async () => {
     const sidebar = { order: ['/stacks', '/?home'], hidden: ['/logs'] }
     await using cli = await createCli({
