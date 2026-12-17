@@ -12,6 +12,7 @@ import {
   type CalloutOptions,
   formatCallout,
 } from '#cli/utils/callout.js'
+import { brandTitle } from '#cli/utils/brand.js'
 import { noteError } from '#cli/utils/last-error.js'
 
 // What a spinner shows when Ctrl-C stops it, above the frame's own
@@ -112,6 +113,14 @@ export const logger = {
     )
   },
   log: (message: string) => line(message),
+  // For a `frameless` command, whose lines share the terminal with another
+  // program's: no frame, no guide line. `bare` is a plain line, `banner` the
+  // header above that program's output, `done` a step that went well.
+  bare: (message: string) => process.stdout.write(`${message}\n`),
+  banner: (message: string) =>
+    process.stdout.write(`${brandTitle('local-env')}  ${message}\n`),
+  done: (message: string) =>
+    process.stdout.write(`${styleText('green', '✓')} ${message}\n`),
   // Before another program takes the terminal (a vendor's login): what it
   // does and its command, then the guide line goes on dotted, so that its own
   // lines read as outside the frame. takeBack() dots it again after them.

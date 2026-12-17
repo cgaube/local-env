@@ -101,7 +101,7 @@ program.hook('preAction', async (_, command) => {
     })
   }
   const title = info.title ?? `${path.charAt(0).toUpperCase()}${path.slice(1)}`
-  if (process.stdout.isTTY) {
+  if (process.stdout.isTTY && !info.frameless) {
     intro(brandTitle(title))
     markIntro()
     framed = true

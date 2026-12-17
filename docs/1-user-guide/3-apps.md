@@ -27,6 +27,9 @@ started with a `VIRTUAL_HOST`.
 The dashboard needs `local-env start` to run things on your Mac. Without it, use
 the terminal.
 
+An app that you run on the Mac, not in Docker, gets its name too: see
+[Servers on your Mac](10-servers-on-your-mac.md).
+
 ## In a terminal
 
 ```sh

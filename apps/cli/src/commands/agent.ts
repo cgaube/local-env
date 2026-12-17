@@ -13,6 +13,8 @@ import { parseSkillsAction, runSkillsAction } from '#cli/skills/actions.js'
 import { isSkillsLocked, SKILLS_DIR } from '#cli/skills/state.js'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { sweepHostRoutes } from '#cli/core/host-routes.js'
+import { watchExits } from '#cli/core/process-exit.js'
 import { IS_COMPILED } from '#cli/core/paths.js'
 import { TOOLS_DIR } from '#cli/core/tools.js'
 import { SOURCES_DIR } from '#cli/sources/sources.js'
@@ -26,6 +28,9 @@ import {
   selfArgv,
   spawnAgent,
 } from '#cli/core/agent.js'
+
+// How often the agent looks for servers of the Mac that ended
+const SWEEP_MS = 5000
 
 const log = (message: string) =>
   console.log(`${new Date().toISOString()} ${message}`)
@@ -134,8 +139,33 @@ export const agentCommand = new LocalEnvCommand('agent', {
     )
     log(`local-env ${packageJson.version} agent on 127.0.0.1:${server.port}`)
 
+    // The servers of the Mac (`proxy add`) end with their process: only a
+    // process on the Mac can see the pids, not proxy-connector. The sweep finds
+    // the routes that are gone every 5 seconds; the kernel tells us the moment a
+    // watched process ends (macOS), and the sweep then runs at once.
+    let exits: ReturnType<typeof watchExits> = null
+    const sweep = (): Promise<void> =>
+      sweepHostRoutes().then(
+        ({ removed, alive }) => {
+          if (removed.length > 0) log(`routes ended: ${removed.join(', ')}`)
+          for (const route of alive) exits?.watch(route.pid)
+        },
+        (error: unknown) => log(`Couldn't sweep the routes: ${String(error)}`),
+      )
+    exits = watchExits(
+      () => void sweep(),
+      (message) => log(message),
+    )
+    if (!exits) {
+      log('exit watcher not available: routes end at the next sweep')
+    }
+    void sweep()
+    const sweeper = setInterval(sweep, SWEEP_MS)
+
     const shutdown = async (signal: string) => {
       log(`${signal}: stopping`)
+      clearInterval(sweeper)
+      exits?.close()
       await server.stop()
       ownFiles()
       process.exit(0)

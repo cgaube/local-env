@@ -21,6 +21,7 @@ reason these pages exist: they hold the decisions that the code cannot show.
 | [Skills](skills.md)                         | Installs the AI agent skills of the sources, and keeps them current              |
 | [MCP servers](mcp.md)                       | Writes the MCP servers of the sources into the AI agents, and keeps them current |
 | [Wildcard DNS](wildcard-dns.md)             | Points every name of the domain to the Mac, with dnsmasq                         |
+| [Host routes](host-routes.md)               | Routes a name to a server that runs on the Mac, not in Docker                    |
 | [Telemetry](telemetry.md)                   | Logs what local-env does; sends the anonymous part to its maintainer             |
 | [Command lock](command-lock.md)             | Runs one command that changes local-env at a time                                |
 

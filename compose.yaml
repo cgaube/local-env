@@ -140,6 +140,6 @@ services:
         'Connects containers with a VIRTUAL_HOST to the proxy'
       dockhand.tags: 'local-env'
     volumes:
-      - './services/proxy-connector/connector.ts:/app/connector.ts:ro'
+      - './services/proxy-connector:/app:ro'
       - '/var/run/docker.sock:/var/run/docker.sock'
       - './volumes/proxy:/routes'
