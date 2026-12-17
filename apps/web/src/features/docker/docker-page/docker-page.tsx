@@ -1,12 +1,11 @@
 import { ExternalLinkIcon } from 'lucide-react'
 import { useDomain } from '#ui/features/config/use-domain.ts'
 import { ButtonLink } from '#ui/features/links/button-link'
-import { OtherApps } from '#ui/features/docker/other-apps'
 import { TemplatesPanel } from '#ui/features/docker/templates-panel'
 import { PageHeader } from '#ui/features/page-header/page-header'
 
 // The Docker page: the templates of the sources, to deploy, each with whether
-// it runs and its address, then the other apps behind the proxy
+// it runs and its address. The other apps behind the proxy are on Routes.
 export function DockerPage() {
   const domain = useDomain()
   return (
@@ -26,7 +25,6 @@ export function DockerPage() {
         ) : null}
       </PageHeader>
       <TemplatesPanel />
-      <OtherApps />
     </div>
   )
 }

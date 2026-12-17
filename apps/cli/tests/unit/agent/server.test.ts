@@ -294,6 +294,27 @@ describe('agent server', () => {
     }
   })
 
+  test('gives the servers of the Mac behind the proxy', async () => {
+    const routes = [{ host: 'myapp.dev.test', port: 3000, folder: '/code/app' }]
+    const server = startAgentServer({
+      port: 0,
+      token: TOKEN,
+      version: '1.2.3',
+      argv: (command, args) => ['sh', '-c', SCRIPTS[command], command, ...args],
+      hostRoutes: () => ({ routes }),
+    })
+    const url = `http://127.0.0.1:${server.port}/host-routes`
+    try {
+      const report = await fetch(url, {
+        headers: { Authorization: `Bearer ${TOKEN}` },
+      })
+      expect(await report.json()).toEqual({ routes })
+      expect((await fetch(url)).status).toBe(401)
+    } finally {
+      await server.stop()
+    }
+  })
+
   test('reports the changes of the folders it watches, once per burst', async () => {
     const tools = mkdtempSync(join(tmpdir(), 'agent-tools-'))
     const sources = mkdtempSync(join(tmpdir(), 'agent-sources-'))

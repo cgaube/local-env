@@ -3,6 +3,7 @@ import {
   LayersIcon,
   LayoutDashboardIcon,
   PlugIcon,
+  RouteIcon,
   SparklesIcon,
   WrenchIcon,
 } from 'lucide-react'
@@ -25,6 +26,7 @@ export const NAVIGATION: NavSection[] = [
   { title: 'Profiles', icon: LayersIcon, to: '/profiles', inSidebar: false },
   { title: 'Tools', icon: WrenchIcon, to: '/tools' },
   { title: 'Docker', icon: ContainerIcon, to: '/docker' },
+  { title: 'Routes', icon: RouteIcon, to: '/routes' },
   { title: 'Skills', icon: SparklesIcon, to: '/skills' },
   { title: 'MCP', icon: PlugIcon, to: '/mcp' },
 ]

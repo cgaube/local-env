@@ -3,7 +3,6 @@ import type {
   CatalogTemplate,
   Route,
 } from '#ui/features/live-data/live-data.ts'
-import { userRoutes } from '#ui/features/routes/routes.ts'
 
 export type TemplateStatus = 'running' | 'stopped' | 'not-deployed'
 
@@ -53,15 +52,6 @@ export const templateStates = (
     )
   }
   return states
-}
-
-// The routes of what no template deployed: stacks made in Dockhand, or
-// containers started by hand with a VIRTUAL_HOST. Not local-env's own.
-export const otherRoutes = (routes: Route[], templates: CatalogTemplate[]) => {
-  const names = new Set(templates.map(({ name }) => name))
-  return userRoutes(routes).filter(
-    (route) => !route.stack || !names.has(route.stack),
-  )
 }
 
 // The filters of the catalog: none picked in a facet keeps every template

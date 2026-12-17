@@ -18,11 +18,9 @@ their secrets from the vault.
   with what a deploy needs, and, once deployed, **Running** or **Stopped** and a
   link to Dockhand. The Tools, Profiles and Skills tables share the same cells
   (`features/table-cells`).
-- Under the table, **Other apps** lists the routes that no template deployed (a
-  stack made in Dockhand, a container started with a `VIRTUAL_HOST`), with how
-  to add one. It is not there when every route comes from a template. **Deploy**
-  opens the terminal sheet and runs `local-env deploy <source>/<folder>` on the
-  Mac ([Dashboard terminal](dashboard-terminal.md)).
+- **Deploy** opens the terminal sheet and runs
+  `local-env deploy <source>/<folder>` on the Mac
+  ([Dashboard terminal](dashboard-terminal.md)).
 - `local-env deploy [template]` does the same in a terminal: a template id, a
   folder or stack name that only one source has, or a pick in a list. `--yes`
   skips the confirmation.
@@ -102,10 +100,11 @@ state of the compose containers (`volumes/proxy/projects.json`).
   dashboard asks Dockhand then. The dashboard gets no Docker socket: it is
   served to the browser. Both containers run in Docker's VM, so the file's
   events reach the dashboard on every engine.
-- **The status on the card, no Routes tab.** A list of routes beside the cards
-  showed the same apps twice. The card says whether the app runs and where, and
-  only what no template deployed gets a list of its own.
-  `local-env proxy routes` still lists every route.
+- **The status on the card, and a Routes page apart.** A list of routes beside
+  the cards showed the same apps twice, so the card says whether the app runs
+  and where, and the Docker page has no list of routes. Every route, the
+  containers' and the Mac's, is on the Routes page
+  ([Host routes](host-routes.md)); `local-env proxy routes` lists the same.
 - **Hidden, not removed.** Dockhand's Templates page stays one click away for
   other catalogs, which local-env leaves alone.
 

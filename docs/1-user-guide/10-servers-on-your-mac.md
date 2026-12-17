@@ -40,7 +40,9 @@ runs, and `local-env start` brings it back after a restart. With
 that ended, about a second after the process stops.
 
 `local-env proxy routes` lists these routes with the containers', and the folder
-each one was added from.
+each one was added from. So does the **Routes** page of the dashboard, which
+also has an **Add a route** button that shows how to add a container or a server
+of your Mac. It lists the servers of your Mac while `local-env start` runs.
 
 ## One name, one server
 

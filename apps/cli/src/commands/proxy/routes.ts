@@ -5,6 +5,7 @@ import {
   readHostRoutes,
   ROUTES_FILE,
 } from '#cli/core/host-routes.js'
+import { shortenHome } from '#cli/core/paths.js'
 import { execCompose, isDockerRunning, logger } from '#cli/utils/index.js'
 import { exit, fail } from '#cli/utils/exit.js'
 
@@ -82,7 +83,7 @@ export const routesCommand = new LocalEnvCommand('routes', {
         })),
         ...readHostRoutes().map((route) => ({
           host: route.host,
-          name: `mac ${route.folder}`,
+          name: `mac ${shortenHome(route.folder)}`,
           port: String(route.port),
           url: `https://${route.host}`,
         })),

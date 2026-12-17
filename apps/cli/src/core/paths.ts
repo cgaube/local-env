@@ -38,6 +38,14 @@ if (
 
 // Holds the compose file, services, templates and all runtime state. Point
 // LOCAL_ENV_HOME at a checkout to run its files in place while developing.
+// A path as people write it: /Users/me/code is ~/code
+export const shortenHome = (path: string) => {
+  const home = homedir()
+  return path === home || path.startsWith(`${home}${sep}`)
+    ? `~${path.slice(home.length)}`
+    : path
+}
+
 export const HOME_DIR = process.env.LOCAL_ENV_HOME
   ? resolve(process.env.LOCAL_ENV_HOME)
   : join(homedir(), '.local-env')

@@ -12,10 +12,14 @@ import { buildSkillsReport, steadySkillsReport } from '#cli/skills/report.js'
 import { parseSkillsAction, runSkillsAction } from '#cli/skills/actions.js'
 import { isSkillsLocked, SKILLS_DIR } from '#cli/skills/state.js'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
-import { sweepHostRoutes } from '#cli/core/host-routes.js'
+import { dirname, join } from 'node:path'
+import {
+  HOST_ROUTES_FILE,
+  readHostRoutes,
+  sweepHostRoutes,
+} from '#cli/core/host-routes.js'
 import { watchExits } from '#cli/core/process-exit.js'
-import { IS_COMPILED } from '#cli/core/paths.js'
+import { IS_COMPILED, shortenHome } from '#cli/core/paths.js'
 import { TOOLS_DIR } from '#cli/core/tools.js'
 import { SOURCES_DIR } from '#cli/sources/sources.js'
 import {
@@ -82,6 +86,13 @@ export const agentCommand = new LocalEnvCommand('agent', {
           report: steadyMcpReport(buildMcpReport, isMcpLocked),
           act: (action, body) => runMcpAction(parseMcpAction(action, body)),
         },
+        hostRoutes: () => ({
+          routes: readHostRoutes().map(({ host, port, folder }) => ({
+            host,
+            port,
+            folder: shortenHome(folder),
+          })),
+        }),
         // The dashboard shows the end of an install or a sync from a
         // terminal. ~/.agents/skills too, for a manual `npx skills` run: only
         // when it is there, as the agent creates no folder in the home. The
@@ -90,6 +101,8 @@ export const agentCommand = new LocalEnvCommand('agent', {
         watched: {
           tools: TOOLS_DIR,
           sources: SOURCES_DIR,
+          // `proxy add` and remove, and the sweep, write host-routes.json
+          hostRoutes: dirname(HOST_ROUTES_FILE),
           // Its picks, its agents, and what the profiles and manifests offer
           mcp: [MCP_DIR, TOOLS_DIR, SOURCES_DIR],
           skills: [

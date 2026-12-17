@@ -40,6 +40,12 @@ else. `apps/cli/src/core/host-routes.ts` holds the file, the lock, the liveness
 check and the clash rules; the agent's sweep is in
 `apps/cli/src/commands/agent.ts`.
 
+The dashboard's Routes page shows both kinds. Container routes come from
+`routes.json` as before. The servers of the Mac come from the dashboard agent
+(its `hostRoutes` topic, `GET /host-routes`): the agent runs on the Mac, where
+it watches `volumes/proxy` and says when `host-routes.json` changed, which the
+dashboard's container can't see on every Docker engine.
+
 ## Rules
 
 - A name has one owner. `proxy add` fails when another live process holds it,
