@@ -1,13 +1,12 @@
 import { execa } from 'execa'
 import { LocalEnvCommand } from '#cli/utils/command.js'
 import { existsSync, readFileSync } from 'fs'
-import { homedir } from 'os'
 import { styleText } from 'node:util'
 import { join } from 'path'
 import { describeAgent } from '#cli/core/agent.js'
 import { checkCertificate, describeCertificate } from '#cli/core/certificate.js'
 import { CONFIG_PATH, readConfig } from '#cli/core/config.js'
-import { COMPOSE_FILE, HOME_DIR } from '#cli/core/paths.js'
+import { COMPOSE_FILE, HOME_DIR, shortenHome } from '#cli/core/paths.js'
 import {
   getSourceUrl,
   listSources,
@@ -21,8 +20,6 @@ import { fail } from '#cli/utils/exit.js'
 const ROUTES_FILE = join(HOME_DIR, 'volumes/proxy/routes.json')
 // The compose project of the core services
 const CORE_STACK = 'local-env'
-
-const shortenHome = (path: string) => path.replace(homedir(), '~')
 
 type Route = {
   url: string

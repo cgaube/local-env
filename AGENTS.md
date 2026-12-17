@@ -41,6 +41,7 @@ and its **Why** gives the decisions.
 | Bootstrap roles                                                                                              | `architecture/source-bootstrap.md`   |
 | The command lock                                                                                             | `architecture/command-lock.md`       |
 | DNS, `src/core/dns.ts`                                                                                       | `architecture/wildcard-dns.md`       |
+| `proxy add`/`remove`, `src/core/host-routes.ts`, `services/proxy-connector/`, `services/proxy/`              | `architecture/host-routes.md`        |
 
 ## Rules for every change
 

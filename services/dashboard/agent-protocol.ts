@@ -56,9 +56,17 @@ export type AgentState =
 // server, which sends its pages the topic again. tools and sources: a file
 // changed on the Mac (installed.json, a git pull), which the container can't
 // see on every Docker engine; skills: volumes/skills or ~/.agents/skills
-// changed; mcp: volumes/mcp changed; run: a run started or ended.
+// changed; mcp: volumes/mcp changed; hostRoutes: `proxy add` or remove, or
+// the agent's sweep, wrote volumes/proxy/host-routes.json (the container can't
+// see that file's events on every Docker engine); run: a run started or ended.
 // An empty line comes first.
-export type AgentEventTopic = 'tools' | 'sources' | 'skills' | 'mcp' | 'run'
+export type AgentEventTopic =
+  | 'tools'
+  | 'sources'
+  | 'skills'
+  | 'mcp'
+  | 'hostRoutes'
+  | 'run'
 export type AgentEvent = { topic: AgentEventTopic }
 
 // From the page, as JSON text
@@ -313,6 +321,23 @@ export type McpReport = {
 
 // The `mcp` topic: not available when the agent isn't running
 export type McpState = ({ available: true } & McpReport) | { available: false }
+
+// GET /host-routes of the agent: the servers of the Mac that `local-env proxy
+// add` routed (architecture/host-routes.md). Their process lives on the Mac,
+// so the agent says which still run.
+export type HostRouteRow = {
+  // The full name: myapp.dev.test
+  host: string
+  port: number
+  // Where it was added from
+  folder: string
+}
+export type HostRoutesReport = { routes: HostRouteRow[] }
+
+// The `hostRoutes` topic: not available when the agent isn't running
+export type HostRoutesState =
+  | ({ available: true } & HostRoutesReport)
+  | { available: false }
 
 // POST /mcp/<action> of the agent, through /api/mcp/<action>
 export type McpAction =

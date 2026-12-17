@@ -91,6 +91,9 @@ export const uiCommand = new LocalEnvCommand('ui', {
     logger.hint('logger.hint: a dim footer, set apart')
 
     logger.step('logger.step: a step of its own that went well')
+    logger.bare('logger.bare: a plain line, outside any frame (frameless)')
+    logger.banner('logger.banner: the header above another program')
+    logger.done('logger.done: a step that went well, outside any frame')
 
     logger.group('Another program takes the terminal (session.ts: a login)')
     logger.handOver(

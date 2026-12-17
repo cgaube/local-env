@@ -236,6 +236,9 @@ const readSkills = () => readFromAgent('skills')
 // The MCP servers of the sources and the agents of the Mac
 const readMcp = () => readFromAgent('mcp')
 
+// The servers of the Mac behind the proxy (`proxy add`)
+const readHostRoutes = () => readFromAgent('host-routes')
+
 // The page's actions of a topic, done by the agent. A fetch of the skills
 // catalog clones every repository: it gets time.
 const runAgentAction = async (
@@ -357,6 +360,8 @@ const readers = {
   skills: readSkills,
   // The MCP page and the Overview's Needs attention
   mcp: readMcp,
+  // The Routes page
+  hostRoutes: readHostRoutes,
   // Last: Dockhand can be slow to answer, the other topics don't wait
   stacks: readStacks,
 }
@@ -423,6 +428,7 @@ const AGENT_TOPICS: Record<AgentEvent['topic'], Topic[]> = {
   sources: ['sources', 'templates', 'tools', 'skills', 'mcp'],
   skills: ['skills'],
   mcp: ['mcp'],
+  hostRoutes: ['hostRoutes'],
   run: ['agent'],
 }
 let following = false
@@ -450,6 +456,7 @@ const followAgent = async () => {
           'templates',
           'skills',
           'mcp',
+          'hostRoutes',
         ] as const)
           publish(topic)
         const decoder = new TextDecoder()

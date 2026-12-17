@@ -1,12 +1,13 @@
 import { LocalEnvCommand } from '#cli/utils/command.js'
-import { existsSync, readFileSync } from 'fs'
-import { join } from 'path'
-import { HOME_DIR } from '#cli/core/paths.js'
+import { existsSync } from 'fs'
+import {
+  readContainerRoutes,
+  readHostRoutes,
+  ROUTES_FILE,
+} from '#cli/core/host-routes.js'
+import { shortenHome } from '#cli/core/paths.js'
 import { execCompose, isDockerRunning, logger } from '#cli/utils/index.js'
 import { exit, fail } from '#cli/utils/exit.js'
-
-// Written by services/proxy-connector from the running containers
-const ROUTES_FILE = join(HOME_DIR, 'volumes/proxy/routes.json')
 
 type Route = {
   hosts: string[]
@@ -24,17 +25,12 @@ const isProxyRunning = async () => {
   return (stdout ?? '').split('\n').includes('nginx-proxy')
 }
 
-const renderRoutes = (routes: Route[]) => {
-  const rows = routes.map((route) => ({
-    host: route.hosts.join(','),
-    name: route.container,
-    port: route.port,
-    url: route.url,
-  }))
+type Row = { host: string; name: string; port: string; url: string }
 
+const renderRoutes = (rows: Row[]) => {
   const headers = {
     host: 'HOST',
-    name: 'CONTAINER',
+    name: 'SOURCE',
     port: 'PORT',
     url: 'URL',
   }
@@ -60,7 +56,9 @@ export const routesCommand = new LocalEnvCommand('routes', {
   title: 'Proxy routes',
   changesState: false,
 })
-  .description('List active proxy routes from running containers')
+  .description(
+    'List active proxy routes: running containers and servers on this Mac',
+  )
   .action(async () => {
     try {
       if (!(await isDockerRunning())) {
@@ -74,14 +72,29 @@ export const routesCommand = new LocalEnvCommand('routes', {
         return
       }
 
-      const routes = JSON.parse(readFileSync(ROUTES_FILE, 'utf8')) as Route[]
-      if (routes.length === 0) {
+      const containers = readContainerRoutes<Route>()
+      // Not in routes.json: nginx reads the file of `proxy add` itself
+      const rows: Row[] = [
+        ...containers.map((route) => ({
+          host: route.hosts.join(','),
+          name: route.container,
+          port: route.port,
+          url: route.url,
+        })),
+        ...readHostRoutes().map((route) => ({
+          host: route.host,
+          name: `mac ${shortenHome(route.folder)}`,
+          port: String(route.port),
+          url: `https://${route.host}`,
+        })),
+      ].sort((a, b) => a.host.localeCompare(b.host))
+      if (rows.length === 0) {
         logger.info(
-          'No active routes. Start a container with VIRTUAL_HOST to expose it.',
+          'No active routes. Start a container with VIRTUAL_HOST, or add a server of this Mac with `local-env proxy add`.',
         )
         return
       }
-      renderRoutes(routes)
+      renderRoutes(rows)
     } catch (error) {
       fail('Error listing proxy routes:', error)
     }

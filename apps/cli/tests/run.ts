@@ -5,6 +5,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'fs'
 import { availableParallelism, tmpdir } from 'os'
 import { join } from 'path'
 import { styleText } from 'node:util'
+import { sweepTestFolders } from '#cli-tests/support/sweep-test-folders.js'
 
 const SLOWEST = 5
 
@@ -19,6 +20,11 @@ const WORKERS = Math.max(1, Math.floor(availableParallelism() / 2))
 // the slowest tests take about half the time. An argument of the command
 // line (`--max-concurrency=...`) comes last and wins.
 const MAX_CONCURRENCY = 6
+
+// A run that was interrupted or killed leaves agents and folders (see
+// sweepTestFolders). The ones of an hour ago belong to no run in progress.
+const startedAt = Date.now()
+sweepTestFolders(tmpdir(), ({ mtimeMs }) => mtimeMs < startedAt - 3_600_000)
 
 const dir = mkdtempSync(join(tmpdir(), 'local-env-junit-'))
 const report = join(dir, 'junit.xml')
@@ -36,7 +42,27 @@ const child = Bun.spawn(
   ],
   { stdio: ['inherit', 'inherit', 'inherit'] },
 )
+// Wait for bun test to end, then clean up after it, even on a Ctrl-C
+for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+  process.on(signal, () => child.kill(signal))
+}
 const exitCode = await child.exited
+// Nothing is left after a run that ended well: each test cleans up
+const sweepThisRun = () =>
+  sweepTestFolders(
+    tmpdir(),
+    ({ birthtimeMs }) => birthtimeMs >= startedAt - 1000,
+  )
+sweepThisRun()
+// A run that was interrupted leaves CLI processes of its tests that still run,
+// and the agents they start: sweep until nothing new shows up
+if (exitCode > 128) {
+  for (let quiet = 0; quiet < 3;) {
+    await Bun.sleep(500)
+    const { killed, removed } = sweepThisRun()
+    quiet = killed + removed === 0 ? quiet + 1 : 0
+  }
+}
 
 const decode = (text: string) =>
   text

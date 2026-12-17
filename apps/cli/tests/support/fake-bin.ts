@@ -24,8 +24,11 @@ export const FAKED_COMMANDS = [
   'dscacheutil',
   // The new version `update` hands over to, once brew installed it
   'local-env',
+  'lsof',
   'mkcert',
   'open',
+  // The start time of a process (core/host-routes.ts), its parent (core/listener.ts)
+  'ps',
   'security',
   'sudo',
   // Installs local-env's ansible-core (core/ansible.ts)

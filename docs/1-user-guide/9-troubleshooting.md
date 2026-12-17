@@ -18,7 +18,9 @@ with what to do.
   a certificate that is expired, or that is for another domain. If the warning
   stays, run `local-env setup`.
 - **The page says "502" or does not load:** the container is stopped, or it does
-  not listen on its `VIRTUAL_PORT`. Look at it in Dockhand.
+  not listen on its `VIRTUAL_PORT`. Look at it in Dockhand. For a server that
+  runs on your Mac, see
+  [A 502 on a new route](10-servers-on-your-mac.md#a-502-on-a-new-route).
 
 ## An app does not start: "network … not found"
 

@@ -6,6 +6,7 @@
 // (architecture/mcp.md)
 import type {
   AgentState,
+  HostRoutesState,
   McpState,
   SkillsState,
 } from '#services/dashboard/agent-protocol.ts'
@@ -19,6 +20,7 @@ export type {
   AgentState,
   CatalogTemplate,
   GalaxyRole,
+  HostRoutesState,
   McpState,
   RoleInput,
   SkillsState,
@@ -155,6 +157,9 @@ export type LiveData = {
   skills: SkillsState | null
   // The MCP servers of the sources and the agents of the Mac
   mcp: McpState | null
+  // The servers of the Mac behind the proxy (`local-env proxy add`), from the
+  // dashboard agent
+  hostRoutes: HostRoutesState | null
   connected: boolean
   updatedAt: Date | null
 }
@@ -169,6 +174,7 @@ const TOPICS = [
   'stacks',
   'skills',
   'mcp',
+  'hostRoutes',
 ] as const
 
 type Listener = () => void
@@ -189,6 +195,7 @@ export const createLiveDataStore = (
     stacks: null,
     skills: null,
     mcp: null,
+    hostRoutes: null,
     connected: false,
     updatedAt: null,
   }

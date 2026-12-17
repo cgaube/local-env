@@ -32,6 +32,30 @@ describe('local-env proxy routes', () => {
     expect(result.output).toMatchSnapshot()
   })
 
+  test('lists the servers of the Mac with the folder they run from', async () => {
+    await using cli = await createCli()
+    cli.home.seedConfig()
+    proxyRunning(cli)
+    cli.home.seedRoutes([buildRoute({ host: 'mail', port: '8025' })])
+    // Written on the Mac by `proxy add`: nginx reads it, so routes.json has none
+    cli.home.writeJson('volumes/proxy/host-routes.json', [
+      {
+        host: 'myapp.local-env-e2e.test',
+        port: 3000,
+        pid: process.pid,
+        startedAt: null,
+        folder: '/Users/dev/myapp',
+      },
+    ])
+
+    const result = await cli.run(['proxy', 'routes'])
+
+    expect(result.exitCode).toBe(0)
+    expect(result.output).toContain('mac /Users/dev/myapp')
+    expect(result.output).toContain('https://myapp.local-env-e2e.test')
+    expect(result.output).toContain('https://mail.local-env-e2e.test')
+  })
+
   test('says how to add a route when there is none', async () => {
     await using cli = await createCli()
     proxyRunning(cli)

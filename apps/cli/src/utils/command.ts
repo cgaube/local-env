@@ -7,9 +7,13 @@ export type CommandInfo = {
   // Changes local-env: one such command at a time (core/command-lock.ts).
   // Required, so each new command says it.
   changesState: boolean
-  // Run by local-env itself, in the background: no frame of its own for the
-  // user, no callouts, no telemetry
+  // Run by local-env itself, in the background, or by a script on each start of
+  // a dev server (proxy add): no home sync, no callouts, no telemetry
   background?: boolean
+  // No frame (the ┌ title and └ Done box): its output shares the terminal with
+  // a server that a script starts next, so it prints a line or two, like
+  // `proxy add`
+  frameless?: boolean
   // Not in --help: for working on local-env, run once by a company's
   // onboarding script, or in the background
   hidden?: boolean

@@ -20,12 +20,15 @@ In the details, click **Deploy**. The terminal opens and runs `local-env deploy`
 on your Mac. It asks for the values, logs in to the registry when needed, reads
 the secrets, then deploys the app and prints its address. Once its stack is in
 Dockhand, its row says **Running**, with a link to the app, or **Stopped** while
-the app does not run. Under the table, **Other apps** lists the apps that no
-template deployed: a stack that you made in Dockhand, or a container that you
-started with a `VIRTUAL_HOST`.
+the app does not run. The **Routes** page lists every address behind the proxy,
+including the apps that no template deployed: a stack that you made in Dockhand,
+or a container that you started with a `VIRTUAL_HOST`.
 
 The dashboard needs `local-env start` to run things on your Mac. Without it, use
 the terminal.
+
+An app that you run on the Mac, not in Docker, gets its name too: see
+[Servers on your Mac](10-servers-on-your-mac.md).
 
 ## In a terminal
 

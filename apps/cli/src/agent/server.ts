@@ -31,6 +31,7 @@ import {
   type LoginsReport,
   type RunState,
   type McpActionResult,
+  type HostRoutesReport,
   type McpReport,
   type SkillsActionResult,
   type SkillsReport,
@@ -122,6 +123,7 @@ export const startAgentServer = ({
   logins,
   skills,
   mcp,
+  hostRoutes,
   watched = {},
 }: {
   port: number
@@ -148,9 +150,11 @@ export const startAgentServer = ({
     report: () => Promise<McpReport>
     act: (action: string, body: unknown) => Promise<McpActionResult>
   }
+  // GET /host-routes: the servers of the Mac behind the proxy
+  hostRoutes?: () => HostRoutesReport
   // The folders whose changes GET /events reports, by topic:
-  // volumes/tools, volumes/sources, volumes/skills, volumes/mcp and
-  // ~/.agents/skills
+  // volumes/tools, volumes/sources, volumes/skills, volumes/mcp, volumes/proxy
+  // and ~/.agents/skills
   watched?: Partial<Record<Exclude<AgentEventTopic, 'run'>, string | string[]>>
 }) => {
   let run: RunState | null = null
@@ -337,6 +341,9 @@ export const startAgentServer = ({
               { status: 500 },
             ),
         )
+      }
+      if (pathname === '/host-routes' && hostRoutes) {
+        return Response.json(hostRoutes())
       }
       for (const [prefix, topic, inputError] of [
         ['skills', skills, 'SkillsInputError'],

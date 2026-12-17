@@ -15,7 +15,10 @@ local-env install is running (pid 4242): wait for it to end, then try again
 ```
 
 The commands that only read (`status`, `doctor`, `config get`, `sources list`,
-`vars list`, `proxy routes`) take no lock. They run beside the others.
+`vars list`, `proxy routes`) take no lock. They run beside the others. So do
+`proxy add` and `proxy remove`: scripts call them each time a dev server starts,
+and a long `install` must not make a server wait. Their file has its own short
+lock ([Host routes](host-routes.md)).
 
 A run from the dashboard is a command like the others: the dashboard agent runs
 `local-env install`, `update` or `deploy`, and the command takes the lock.
