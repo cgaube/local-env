@@ -54,6 +54,8 @@ export default defineConfig(({ command, mode }) => ({
       target: 'react',
       routesDirectory: './src/routes',
       generatedRouteTree: './src/routeTree.gen.ts',
+      // Scratch folder of the generator, kept out of the repo root
+      tmpDir: resolve(import.meta.dirname, '../../node_modules/.tanstack'),
       quoteStyle: 'single',
       semicolons: false,
     }),
