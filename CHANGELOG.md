@@ -1,5 +1,24 @@
 # local-env
 
+## 0.16.0
+
+### Minor Changes
+
+- bcf53bf: The dashboard and the CLI now use one word for each kind of content:
+  apps (the Docker page is now **Apps**, at `/apps`), tools, skills and MCP
+  servers. The sidebar has two groups, **Your setup** and **Catalog**.
+- 7b2dfcd: A server that runs on your Mac, not in Docker, can now get a name
+  like `https://myapp.dev.test`. The script that starts it runs
+  `local-env proxy add myapp <port>`, and the route ends with the server.
+  `local-env proxy remove` removes one. The dashboard has a new Routes page that
+  lists these routes with your containers' (it replaces Other apps on the Docker
+  page), and `proxy routes` lists them too.
+
+### Patch Changes
+
+- 061f243: When the dashboard agent is not running, the dashboard now says so on
+  every page and shows `local-env start`, the command that starts it again.
+
 ## 0.15.0
 
 ### Minor Changes
