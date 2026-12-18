@@ -121,7 +121,7 @@ export function TemplateDetails({
               </SheetDescription>
             </SheetHeader>
             <dl className="flex flex-col gap-4 overflow-y-auto px-4">
-              <Detail label="Template">
+              <Detail label="App">
                 <code className="font-mono text-xs">{template.id}</code>
               </Detail>
               {template.categories.length > 0 ? (

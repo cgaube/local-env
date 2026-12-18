@@ -34,7 +34,7 @@ export function McpPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="MCP servers"
-        description="MCP servers from the manifests of your sources, written into the config file of every AI agent on this computer"
+        description="MCP servers from your sources, added to every AI agent on your computer."
       >
         {mcp?.available ? (
           <div className="flex items-center gap-2">

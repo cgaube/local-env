@@ -1,10 +1,10 @@
 # Write tools and profiles
 
-A tool is something installed on the Mac itself, not in Docker: Git, Node.js, a
-CLI. Each tool is a plain Ansible role, and a tool in the dashboard's catalog
-(`https://local-env.dev.test/tools`). People pick the ones they want there, then
-run `local-env install`, which runs the picked roles on their Mac with
-`ansible-playbook` (`connection: local`, as them).
+A tool is something installed on the computer itself, not in Docker: Git,
+Node.js, a CLI. Each tool is a plain Ansible role, and a tool in the dashboard's
+catalog (`https://local-env.dev.test/tools`). People pick the ones they want
+there, then run `local-env install`, which runs the picked roles on their
+computer with `ansible-playbook` (`connection: local`, as them).
 
 Group the roles in Ansible collections: one folder of `ansible/` per collection,
 with a `galaxy.yml` and its roles in `roles/`. The full name of a role is

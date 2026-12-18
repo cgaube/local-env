@@ -36,7 +36,7 @@ describe('Error page', () => {
     expect(within(main).getByText(/Something broke/)).toBeInTheDocument()
     expect(logo()).toBeInTheDocument()
     // The sidebar stays, so the other pages are a click away
-    expect(screen.getByRole('link', { name: 'Docker' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Apps' })).toBeInTheDocument()
   })
 
   test('shows the error on demand', async () => {

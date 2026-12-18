@@ -68,7 +68,7 @@ export const catalogColumns = column.columns([
                   {tool.stacks
                     .map((stack) => stackName(stack, tool.source))
                     .join(', ')}{' '}
-                  {tool.stacks.length === 1 ? 'stack' : 'stacks'}
+                  {tool.stacks.length === 1 ? 'app' : 'apps'}
                 </span>
               ) : null}
             </>

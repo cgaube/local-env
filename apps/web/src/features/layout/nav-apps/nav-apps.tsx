@@ -8,7 +8,7 @@ import {
 } from '#ui/components/ui/sidebar'
 import { useLiveData } from '#ui/features/live-data/live-data-provider'
 
-// The apps of the core stack (Dockhand), opened in a new tab: sidebar-07's
+// The services of the core stack (Dockhand), opened in a new tab: sidebar-07's
 // projects group, hidden while the sidebar shows only icons
 export function NavApps() {
   const { services } = useLiveData()
@@ -20,7 +20,7 @@ export function NavApps() {
       {/* Collapsed, the label is hidden and pulled up over the link above:
           it must not catch its clicks */}
       <SidebarGroupLabel className="group-data-[collapsible=icon]:pointer-events-none">
-        Apps
+        Services
       </SidebarGroupLabel>
       <SidebarMenu>
         {apps.map((service) => (

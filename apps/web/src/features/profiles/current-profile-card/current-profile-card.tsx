@@ -90,7 +90,7 @@ export function CurrentProfileCard({
           <CardTitle>No profile</CardTitle>
           <CardDescription>
             Pick one below. local-env install then installs its tools, deploys
-            the Docker stacks they need and installs its AI agent skills and MCP
+            the Docker apps they need and installs its AI agent skills and MCP
             servers.
           </CardDescription>
         </CardHeader>
@@ -160,10 +160,10 @@ export function CurrentProfileCard({
         />
         <StatusRow
           kind="stack"
-          title="Stacks"
+          title="Apps"
           count={
             profile.stackStates.length > 0
-              ? plural(profile.stackStates.length, 'stack')
+              ? plural(profile.stackStates.length, 'app')
               : null
           }
           state={stacks}

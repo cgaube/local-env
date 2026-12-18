@@ -59,10 +59,10 @@ const open = async (
   return screen.findByRole('dialog', { name: new RegExp(title) })
 }
 
-describe('Docker page, Templates', () => {
+describe('Apps page', () => {
   test('lists the templates with their status, and opens their details', async () => {
     const user = userEvent.setup()
-    const { events } = await renderApp('/docker')
+    const { events } = await renderApp('/apps')
     act(() => {
       events.emit('stacks', { available: true, stacks: [running('wiki')] })
       events.emit('templates', [mail, wiki])
@@ -70,7 +70,7 @@ describe('Docker page, Templates', () => {
       events.emit('agent', available)
     })
 
-    expect(await screen.findByText('2 templates')).toBeVisible()
+    expect(await screen.findByText('2 apps')).toBeVisible()
     expect(within(row('Wiki')).getByText('team')).toBeInTheDocument()
     expect(within(row('Wiki')).getByText('docs')).toBeInTheDocument()
     expect(within(row('Wiki')).getByText('Running')).toBeInTheDocument()
@@ -113,7 +113,7 @@ describe('Docker page, Templates', () => {
 
   test('filters the templates by text, source and status, with chips', async () => {
     const user = userEvent.setup()
-    const { events } = await renderApp('/docker')
+    const { events } = await renderApp('/apps')
     act(() => {
       events.emit('stacks', { available: true, stacks: [running('wiki')] })
       events.emit('templates', [mail, wiki])
@@ -121,14 +121,14 @@ describe('Docker page, Templates', () => {
     })
 
     await user.type(
-      await screen.findByRole('searchbox', { name: 'Filter templates' }),
+      await screen.findByRole('searchbox', { name: 'Filter apps' }),
       'docs',
     )
     expect(await screen.findByRole('button', { name: 'Wiki' })).toBeVisible()
     expect(
       screen.queryByRole('button', { name: 'Mailpit' }),
     ).not.toBeInTheDocument()
-    expect(screen.getByText('1 of 2 templates')).toBeVisible()
+    expect(screen.getByText('1 of 2 apps')).toBeVisible()
     await user.click(
       screen.getByRole('button', { name: 'Remove Search: docs' }),
     )
@@ -160,7 +160,7 @@ describe('Docker page, Templates', () => {
 
   test('sorts the templates by name, ascending first, and flips on the header', async () => {
     const user = userEvent.setup()
-    const { events } = await renderApp('/docker')
+    const { events } = await renderApp('/apps')
     act(() => events.emit('templates', [wiki, mail]))
 
     const titles = () =>
@@ -175,7 +175,7 @@ describe('Docker page, Templates', () => {
 
   test('pages the cards', async () => {
     const user = userEvent.setup()
-    const { events } = await renderApp('/docker')
+    const { events } = await renderApp('/apps')
     act(() =>
       events.emit(
         'templates',
@@ -191,7 +191,7 @@ describe('Docker page, Templates', () => {
     )
 
     const cards = () =>
-      within(screen.getByRole('table', { name: 'Templates' })).getAllByRole(
+      within(screen.getByRole('table', { name: 'Apps' })).getAllByRole(
         'button',
         { name: /^App \d+$/ },
       )
@@ -204,7 +204,7 @@ describe('Docker page, Templates', () => {
 
   test('deploys a template in the terminal, through the agent', async () => {
     const user = userEvent.setup()
-    const { events } = await renderApp('/docker')
+    const { events } = await renderApp('/apps')
     act(() => {
       events.emit('templates', [mail])
       events.emit('agent', available)
@@ -249,7 +249,7 @@ describe('Docker page, Templates', () => {
   })
 
   test('says to start the agent in place of the page when it is not running', async () => {
-    const { events } = await renderApp('/docker')
+    const { events } = await renderApp('/apps')
     act(() => {
       events.emit('templates', [mail])
       events.emit('agent', { available: false, version: null, run: null })
@@ -264,15 +264,15 @@ describe('Docker page, Templates', () => {
   })
 
   test('says when the sources have no templates', async () => {
-    const { events } = await renderApp('/docker')
+    const { events } = await renderApp('/apps')
     act(() => events.emit('templates', []))
 
-    expect(await screen.findByText('No templates yet')).toBeVisible()
+    expect(await screen.findByText('No apps yet')).toBeVisible()
   })
 
   test('says a deployed template is stopped while the proxy has no route to it', async () => {
     const user = userEvent.setup()
-    const { events } = await renderApp('/docker')
+    const { events } = await renderApp('/apps')
     act(() => {
       events.emit('stacks', { available: true, stacks: [running('wiki')] })
       events.emit('templates', [wiki])
@@ -298,7 +298,7 @@ describe('Docker page, Templates', () => {
       name: 'worker',
       hosts: [],
     })
-    const { events } = await renderApp('/docker')
+    const { events } = await renderApp('/apps')
     act(() => {
       events.emit('stacks', {
         available: true,
@@ -318,7 +318,7 @@ describe('Docker page, Templates', () => {
 
   test('links every host of a running stack: each service, each host of a VIRTUAL_HOST', async () => {
     const user = userEvent.setup()
-    const { events } = await renderApp('/docker')
+    const { events } = await renderApp('/apps')
     act(() => {
       events.emit('stacks', { available: true, stacks: [running('wiki')] })
       events.emit('templates', [wiki])
@@ -353,7 +353,7 @@ describe('Docker page, Templates', () => {
 
   test('follows Dockhand: a stack removed there makes its template deployable again', async () => {
     const user = userEvent.setup()
-    const { events } = await renderApp('/docker')
+    const { events } = await renderApp('/apps')
     act(() => {
       events.emit('stacks', { available: true, stacks: [running('wiki')] })
       events.emit('templates', [wiki])

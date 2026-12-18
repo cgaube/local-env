@@ -115,7 +115,7 @@ describe('Routes page', () => {
       within(dialog).getByRole('link', { name: 'Servers on your Mac' }),
     ).toHaveAttribute(
       'href',
-      'https://cgaube.github.io/local-env/user-guide/servers-on-your-mac',
+      'https://cgaube.github.io/local-env/user-guide/servers-on-your-computer',
     )
   })
 })

@@ -71,6 +71,11 @@ and its **Why** gives the decisions.
   `-f <home>/compose.yaml`. The core services have `restart: 'no'`. Their
   network, `local-env`, is `external`: `runCompose` creates it before each `up`,
   so `stop` leaves it, and `reset` removes it.
+- One word for each kind of content, in the dashboard, the CLI help and the user
+  guide: **apps** (Docker templates; "stack" only for Dockhand's side),
+  **tools** (Ansible roles), **skills**, **MCP servers**, **profiles**,
+  **routes**. "Template" and "role" stay in `docs/2-write-a-source/` and the
+  code.
 - `src/providers/<name>/` installs one kind of source content through its app
   (today `docker`). Each implements `Provider` (`src/providers/types.ts`) and is
   listed in `src/providers/index.ts`.

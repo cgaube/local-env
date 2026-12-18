@@ -10,7 +10,7 @@ Any Docker engine for macOS works when it gives:
 - the `docker` CLI, with Docker Compose v2 (`docker compose`, not the old
   `docker-compose`): local-env runs its services with it;
 - the socket `/var/run/docker.sock`, which containers can mount;
-- `host.docker.internal`, which reaches the Mac's own `127.0.0.1` from the
+- `host.docker.internal`, which reaches the computer's own `127.0.0.1` from the
   containers and from the image builder. The dashboard reaches the dashboard
   agent there, and templates that build an image get their files there.
 
@@ -28,8 +28,8 @@ local-env setup
 `setup` asks for the settings, then does the work:
 
 - It sets up a wildcard DNS for the domain (`dev.test` by default) with dnsmasq.
-  Every name of the domain then points to your Mac.
-- It creates a certificate with mkcert, which your Mac trusts.
+  Every name of the domain then points to your computer.
+- It creates a certificate with mkcert, which your computer trusts.
 - It installs Ansible for the tools of your sources: its own `ansible-core`,
   with uv, in `~/.local-env`. It does not use or change an Ansible that you
   installed yourself.
@@ -48,7 +48,7 @@ It asks for your password (sudo) for the DNS and the certificate. You can run
 local-env sources add https://github.com/acme/local-env-templates
 ```
 
-Your team gives you the URL. A source can also be a git repo on your Mac
+Your team gives you the URL. A source can also be a git repo on your computer
 (`~/Projects/my-templates`). To try local-env without one, add the example
 source:
 `local-env sources add https://github.com/cgaube/local-env-templates-example`.
@@ -56,14 +56,15 @@ If the source needs a login (a registry of private images), local-env asks for
 it now: see [Log in to your accounts](5-logins.md).
 
 > [!WARNING]
-> Add only the sources that you trust. A source's tools are Ansible roles that
-> run on your Mac as you, and with `sudo` when they ask for your password. They
-> can change any file, and install any program. Use the source that your team
-> gives you, and read the roles of any other source before you add it.
+> Add only the sources that you trust. A source's tools are Ansible roles (that
+> is how a source writes a tool) and run on your computer as you, and with
+> `sudo` when they ask for your password. They can change any file, and install
+> any program. Use the source that your team gives you, and read the tools of
+> any other source before you add it.
 
 Then:
 
-- Open `https://local-env.dev.test/docker`, and deploy an app: see
+- Open `https://local-env.dev.test/apps`, and deploy an app: see
   [Deploy apps](3-apps.md).
 - Open `https://local-env.dev.test/profiles`, and pick the profile of your job.
   Then run `local-env install`: see [Install tools](4-tools.md).

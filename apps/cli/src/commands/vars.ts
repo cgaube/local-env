@@ -230,7 +230,7 @@ const setCommand = new LocalEnvCommand('set', { changesState: true })
   })
 
 const unsetCommand = new LocalEnvCommand('unset', { changesState: true })
-  .description('Remove the value of a variable: its role uses its default')
+  .description('Remove the value of a variable: its tool uses its default')
   .argument('<name>', 'The variable')
   .action((name: string) => {
     const values = readVariables(TOOLS_DIR)

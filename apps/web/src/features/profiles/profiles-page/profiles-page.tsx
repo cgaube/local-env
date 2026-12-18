@@ -69,7 +69,7 @@ export function ProfilesPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Profiles"
-        description="A profile is a whole setup: the tools your sources install on this computer, the Docker stacks they need, the AI agent skills and the MCP servers. Pick yours here, then install it."
+        description="A profile is a ready-made setup: tools, apps, skills and MCP servers. Pick yours, then install it."
       >
         <ToolActions />
       </PageHeader>

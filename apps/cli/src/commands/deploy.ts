@@ -29,15 +29,14 @@ const label = ({ title, id }: CatalogTemplate) => `${title} (${id})`
 const findTemplate = (templates: CatalogTemplate[], name: string) => {
   if (name.includes('/')) {
     const found = templates.find(({ id }) => id === name)
-    if (!found) throw new Error(`No template ${name} in your sources`)
+    if (!found) throw new Error(`No app ${name} in your sources`)
     return found
   }
   const matches = templates.filter(
     (template) => template.folder === name || template.name === name,
   )
   if (matches.length === 1) return matches[0]!
-  if (matches.length === 0)
-    throw new Error(`No template ${name} in your sources`)
+  if (matches.length === 0) throw new Error(`No app ${name} in your sources`)
   throw new Error(
     `Several sources have ${name}: ${matches.map(({ id }) => id).join(', ')}. Name one of them.`,
   )
@@ -45,12 +44,12 @@ const findTemplate = (templates: CatalogTemplate[], name: string) => {
 
 const pickTemplate = async (templates: CatalogTemplate[]) => {
   if (!canAsk()) {
-    logger.group('Templates')
+    logger.group('Apps')
     for (const template of templates) logger.log(label(template))
-    throw new Error('Name a template: local-env deploy <source>/<template>')
+    throw new Error('Name an app: local-env deploy <source>/<app>')
   }
   const id = await askSelect(
-    'Which template?',
+    'Which app?',
     templates.map((template) => ({
       value: template.id,
       label: template.title,
@@ -61,13 +60,13 @@ const pickTemplate = async (templates: CatalogTemplate[]) => {
 }
 
 export const deployCommand = new LocalEnvCommand('deploy', {
-  title: 'Deploy a template',
+  title: 'Deploy an app',
   changesState: true,
 })
-  .description('Deploy a template of your sources in Docker (Dockhand)')
+  .description('Deploy an app of your sources in Docker (Dockhand)')
   .argument(
-    '[template]',
-    'The template: <source>/<template>, or its name when one source has it',
+    '[app]',
+    'The app: <source>/<app>, or its name when one source has it',
   )
   .option('-y, --yes', 'Deploy without asking first')
   .action(async (name: string | undefined, options: { yes?: boolean }) => {
@@ -75,7 +74,7 @@ export const deployCommand = new LocalEnvCommand('deploy', {
       const templates = listTemplates(SOURCES_DIR)
       if (templates.length === 0) {
         throw new Error(
-          'Your sources have no templates. Add one: local-env sources add <repo>',
+          'Your sources have no apps. Add one: local-env sources add <repo>',
         )
       }
       const template = name

@@ -58,7 +58,7 @@ const addCommand = new LocalEnvCommand('add', {
   title: 'Add a source',
   changesState: true,
 })
-  .description('Clone a git repo of docker templates and ansible roles')
+  .description('Add a git repo of apps, tools, skills and MCP servers')
   .argument('<repo>', 'Git URL or path of a local git repo')
   .action(
     withErrors(async (repo: string) => {
@@ -160,7 +160,7 @@ const syncCommand = new LocalEnvCommand('sync', {
   changesState: true,
 })
   .description(
-    'Pull the sources, compare deployed stacks with their template, apply changes and rebuild on approval',
+    'Pull the sources, compare deployed apps with their source, apply changes and rebuild on approval',
   )
   .option('-y, --yes', 'Apply every change without asking', false)
   .option('--dry-run', 'Only show the differences', false)
@@ -225,7 +225,7 @@ const syncCommand = new LocalEnvCommand('sync', {
   )
 
 const linksCommand = new LocalEnvCommand('links', { changesState: true })
-  .description('List the stacks deployed from a template, and their template')
+  .description('List the apps deployed from your sources, and their source')
   .option(
     '--forget <stack>',
     'Forget what was decided for a stack (its link, a skipped version, unlinked): the next sync asks again',
@@ -280,7 +280,9 @@ const bootstrapCommand = new LocalEnvCommand('bootstrap', {
   )
 
 export const sourcesCommand = new Command('sources')
-  .description('Manage the repos of docker templates and ansible roles')
+  .description(
+    'Manage the git repos that offer apps, tools, skills and MCP servers',
+  )
   .addCommand(addCommand)
   .addCommand(listCommand)
   .addCommand(removeCommand)

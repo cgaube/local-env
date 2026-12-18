@@ -1,8 +1,8 @@
 # AI skills
 
 Your sources can offer skills for your AI agents: Claude Code, Codex, Cursor,
-GitHub Copilot and more. local-env installs them for every agent on your Mac,
-and keeps them current.
+GitHub Copilot and more. local-env installs them for every agent on your
+computer, and keeps them current.
 
 ## Install skills
 
@@ -58,8 +58,8 @@ these skills in its **Other** tab. When one of them has the name of a skill that
 a source offers, local-env does not install the skill of the source.
 
 When a source lists the repository that one of your skills came from, the
-Catalog tab shows the skill as **On your Mac**. Turn its switch on to adopt it.
-local-env asks first, then picks the skill. The next update, with the other
+Catalog tab shows the skill as **On your computer**. Turn its switch on to adopt
+it. local-env asks first, then picks the skill. The next update, with the other
 skills you picked, manages your copy from then on. It replaces the copy if it
 differs from the repository: your edits are lost. The **Other** tab has an
 **Adopt** button for the same skill. It asks the same question, then runs the

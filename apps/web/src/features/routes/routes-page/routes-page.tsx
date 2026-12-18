@@ -18,7 +18,7 @@ export function RoutesPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Routes"
-        description="Containers and servers on your Mac, served at their own https address"
+        description="Containers and servers on your computer, each at its own https address."
       >
         <AddRouteHelp domain={domain} />
       </PageHeader>

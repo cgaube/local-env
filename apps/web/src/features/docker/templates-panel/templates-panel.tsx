@@ -64,7 +64,7 @@ export function TemplatesPanel() {
             <EmptyMedia variant="icon">
               <ContainerIcon />
             </EmptyMedia>
-            <EmptyTitle>No templates yet</EmptyTitle>
+            <EmptyTitle>No apps yet</EmptyTitle>
             <EmptyDescription>
               Your sources have no Docker templates. Add a source: local-env
               sources add &lt;repo&gt;
@@ -143,7 +143,7 @@ export function TemplatesPanel() {
               <InputGroupInput
                 type="search"
                 placeholder="Filter by name, description, category…"
-                aria-label="Filter templates"
+                aria-label="Filter apps"
                 value={filters.query}
                 onChange={(event) => change({ query: event.target.value })}
               />
@@ -177,8 +177,8 @@ export function TemplatesPanel() {
             ) : null}
             <span className="text-muted-foreground ml-auto text-sm">
               {matching.length === templates.length
-                ? plural(templates.length, 'template')
-                : `${matching.length} of ${plural(templates.length, 'template')}`}
+                ? plural(templates.length, 'app')
+                : `${matching.length} of ${plural(templates.length, 'app')}`}
             </span>
           </div>
           <FilterChips chips={chips} onClear={() => change(NO_FILTERS)} />
@@ -212,7 +212,7 @@ export function TemplatesPanel() {
         <Card className="py-0">
           <Empty>
             <EmptyHeader>
-              <EmptyTitle>No templates match the filters</EmptyTitle>
+              <EmptyTitle>No apps match the filters</EmptyTitle>
               <EmptyDescription>
                 Try another name, or remove a filter.
               </EmptyDescription>

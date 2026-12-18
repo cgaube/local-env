@@ -1,12 +1,12 @@
 # Bootstrap the logins
 
-Your logins can need something on the Mac before they work: a CLI, an AWS
+Your logins can need something on the computer before they work: a CLI, an AWS
 profile, a VPN client. A role can set it up, but the install reads the secrets
-of the tools before it runs any role. On a new Mac, the login fails before the
-role that would fix it can run.
+of the tools before it runs any role. On a new computer, the login fails before
+the role that would fix it can run.
 
-The `bootstrap` of the manifest fixes this. It lists the roles that make the Mac
-ready for your logins, and local-env runs them first:
+The `bootstrap` of the manifest fixes this. It lists the roles that make the
+computer ready for your logins, and local-env runs them first:
 
 1. **Bootstrap**: the roles of `bootstrap`.
 2. **Logins**: the AWS and Vault sessions, the registry logins, the ECR tokens.
@@ -62,7 +62,7 @@ choice. The Overview shows the bootstrap in the panel of its source.
 ## Example: Granted and a stable AWS profile
 
 Your company signs in to AWS with [Granted](https://granted.dev). The aws login
-of the source names one profile, `acme-dev`, on every Mac. A bootstrap role
+of the source names one profile, `acme-dev`, on every computer. A bootstrap role
 installs Granted and writes that profile, with the AWS role of each user:
 
 ```
@@ -107,8 +107,8 @@ argument_specs:
       region = eu-west-1
 ```
 
-- The profile name is the alias: `acme-dev` on every Mac, whatever the role of
-  the user. The `aws` login names it with `profile:`, and the secrets and ECR
+- The profile name is the alias: `acme-dev` on every computer, whatever the role
+  of the user. The `aws` login names it with `profile:`, and the secrets and ECR
   tokens of the source go through it.
 - `blockinfile` keeps the rest of `~/.aws/config` as it is, and the block is
   written again when the role runs again.

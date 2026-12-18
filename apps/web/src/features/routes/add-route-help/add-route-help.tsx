@@ -19,7 +19,7 @@ import { ExternalLink } from '#ui/features/links/external-link'
 
 // The guide for the Mac, on the docs site
 const MAC_GUIDE =
-  'https://cgaube.github.io/local-env/user-guide/servers-on-your-mac'
+  'https://cgaube.github.io/local-env/user-guide/servers-on-your-computer'
 
 const Code = ({ children }: { children: string }) => (
   <code className="bg-muted rounded px-1 py-0.5 font-mono text-xs">

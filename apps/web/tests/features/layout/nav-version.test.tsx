@@ -85,7 +85,7 @@ describe('NavVersion', () => {
     // Update is plain: it still updates the sources, services and skills
     expect(
       within(screen.getByRole('button', { name: 'Update' })).getByText(
-        /Everything, to the latest|Run local-env start/,
+        /Everything you installed|Run local-env start/,
       ),
     ).toBeInTheDocument()
     // Running and Latest

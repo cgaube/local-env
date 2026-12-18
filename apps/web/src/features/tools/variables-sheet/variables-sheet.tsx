@@ -48,7 +48,7 @@ const groupInputs = (inputs: WantedInput[], profile: string | null) => {
 }
 
 // The group of saved values whose role left the sources
-const NO_ROLE = 'No role declares them'
+const NO_ROLE = 'No tool declares them'
 
 // A saved value as one line of text
 const valueText = (value: unknown) =>

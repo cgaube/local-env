@@ -547,7 +547,7 @@ describe('Catalog page', () => {
     )
 
     expect(
-      screen.getByText('Needs the postgres, shared/mailpit stacks'),
+      screen.getByText('Needs the postgres, shared/mailpit apps'),
     ).toBeInTheDocument()
   })
 })

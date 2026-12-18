@@ -2,14 +2,15 @@
 
 Your sources can offer MCP servers for your AI agents: Claude Code, Codex,
 Cursor and more. local-env writes them into the config file of every agent on
-your Mac, and keeps them current.
+your computer, and keeps them current.
 
 ## Pick servers, then install
 
 Servers work like the tools and the skills: you pick them, then you install
 them.
 
-1. Open the **MCP** page of the dashboard. It lists the servers of your sources.
+1. Open the **MCP servers** page of the dashboard. It lists the servers of your
+   sources.
 2. Search by name, or filter by source, type or status. To see where a server
    points, and which agents have it, click its name.
 3. Turn on the switch of each server that you want.
@@ -28,10 +29,11 @@ off.
 ## Choose your agents
 
 Click **Configure agents** at the top of the page. Each agent that local-env
-finds on your Mac has a switch, on by default, because each has its own config
-file. Turn one off, then **Save**: local-env removes its servers from that agent
-at once. Turn it on, then **Save**, then click the **Install** button to write
-them. This only affects MCP servers: the skills have their own switches.
+finds on your computer has a switch, on by default, because each has its own
+config file. Turn one off, then **Save**: local-env removes its servers from
+that agent at once. Turn it on, then **Save**, then click the **Install** button
+to write them. This only affects MCP servers: the skills have their own
+switches.
 
 Some agents (Pi, Hermes, fx) read their file again only when you reload them.
 

@@ -11,7 +11,7 @@ export function OverviewPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Overview"
-        description="How your local environment is doing, at a glance"
+        description="What needs you, and how your local-env is doing"
       />
 
       {/* Both as tall as the taller one: no gap beside Health */}

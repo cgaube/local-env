@@ -67,6 +67,13 @@ export const stackName = (stack: string, source: string) =>
 export const currentProfile = ({ roles, profile }: Tools) =>
   roles.find((role) => role.id === profile && role.isProfile) ?? null
 
+// The profiles you picked, for the sidebar and the pages: one today, a list so
+// that picking several changes only this
+export const pickedProfiles = (tools: Tools) => {
+  const profile = currentProfile(tools)
+  return profile ? [profile] : []
+}
+
 // The roles the sources' bootstraps list: run before the logins, not picked,
 // so not in the catalog
 const bootstrapRoots = (tools: Tools) =>
