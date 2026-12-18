@@ -144,10 +144,9 @@ dashboard's container can't see on every Docker engine.
   attributes for about that long. The same for a route that ends.
 - A container cannot reach a server of the Mac through its `*.dev.test` name:
   there is no alias for it.
-- kqueue waits in a worker, a second entry of `bun build` (`compile` in
-  `package.json`). In the binary Bun stores it at `core/exit-worker.js` under
-  `src/`, and `process-exit.ts` names that path: a change of entries must follow
-  it, or the watcher silently falls back to nothing (the agent log shows a
-  problem it can detect), and routes of ended servers stay until the next change
-  of the file.
+- kqueue waits in a worker thread, which is a function (`core/exit-worker.ts`)
+  that `process-exit.ts` starts from its own text (a Blob). The thread gets only
+  that text: the function can use nothing outside itself, and `bun build` must
+  not rename what it uses. If the thread can't start, the agent log says so, and
+  routes of ended servers stay until the next change of the file.
 - Servers that listen on `::1` only are not reached.

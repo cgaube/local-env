@@ -6,7 +6,7 @@
   "license": "MIT",
   "scripts": {
     "cleanup": "rm -f .*.bun-build",
-    "compile": "bun run build:web && bun run typecheck && bun build apps/cli/src/main.ts apps/cli/src/core/exit-worker.ts --compile --compress --target=bun-darwin-arm64 --outfile local-env && bun run cleanup",
+    "compile": "bun run build:web && bun run typecheck && bun build apps/cli/src/main.ts --compile --compress --target=bun-darwin-arm64 --outfile local-env && bun run cleanup",
     "local-env": "bun apps/cli/src/main.ts",
     "dev": "vite --config apps/web/vite.config.ts",
     "build:web": "vite build --config apps/web/vite.config.ts",

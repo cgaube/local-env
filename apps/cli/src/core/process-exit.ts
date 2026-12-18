@@ -1,6 +1,6 @@
 import { ptr } from 'bun:ffi'
 import { exitRequest, openKqueue } from '#cli/core/kqueue.js'
-import { IS_COMPILED } from '#cli/core/paths.js'
+import { exitWorker } from '#cli/core/exit-worker.js'
 
 export type ExitWatcher = {
   // Calls `onExit` once when the process ends, at once if it already did
@@ -12,11 +12,14 @@ export type ExitWatcher = {
 // route of a stopped server at once (architecture/host-routes.md). Null where
 // it can't work (not macOS): a dead route then stays until the next change of
 // host-routes.json.
-// In the binary the worker is a second entry of `bun build` (package.json,
-// `compile`), and Bun puts it at its path under src/, not beside this file
-const WORKER = IS_COMPILED
-  ? '/$bunfs/root/core/exit-worker.js'
-  : new URL('./exit-worker.ts', import.meta.url)
+// The worker is the text of a function, started from a Blob: no file to pack
+// in the binary (core/exit-worker.ts)
+const startWorker = () =>
+  new Worker(
+    URL.createObjectURL(
+      new Blob([`(${exitWorker.toString()})()`], { type: 'text/javascript' }),
+    ),
+  )
 
 export const watchExits = (
   onExit: (pid: number) => void,
@@ -28,18 +31,20 @@ export const watchExits = (
     const { kqueue, kevent, close } = openKqueue()
     const queue = kqueue()
     if (queue < 0) return null
-    const worker = new Worker(WORKER)
+    const worker = startWorker()
     worker.onerror = (event) =>
       onProblem(`exit watcher stopped: ${event.message}`)
     const watched = new Set<number>()
-    worker.onmessage = (event: MessageEvent<number>) => {
+    worker.onmessage = (event: MessageEvent<number | 'ready'>) => {
+      // Ready: it takes the queue. What `watch` asked for waits in the queue
+      // meanwhile, so no end is missed.
+      if (event.data === 'ready') return worker.postMessage(queue)
       watched.delete(event.data)
       onExit(event.data)
     }
     // The agent keeps itself alive: this thread must not
     // (Bun has it; the DOM types of Worker don't)
     ;(worker as Worker & { unref: () => void }).unref()
-    worker.postMessage(queue)
     return {
       watch: (pid) => {
         if (watched.has(pid)) return
