@@ -33,12 +33,14 @@ export const runStart = async ({
     done: 'Services started',
   })
 
+  // Runs install and update for the dashboard. Started with the core
+  // services: nothing restarts either of them on its own. Before the
+  // providers, which take a while: the dashboard is up already, and every
+  // page shows "agent not running" until the agent answers.
+  await runAgentStep()
+
   // Idempotent: points every provider's app at the current sources
   await provisionProviders()
-
-  // Runs install and update for the dashboard. Started with the core
-  // services: nothing restarts either of them on its own.
-  await runAgentStep()
 
   if (!summary) return
   // Last, in green, in place of "Done": where to go next

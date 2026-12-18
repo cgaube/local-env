@@ -1,7 +1,7 @@
-import { Outlet } from '@tanstack/react-router'
 import { SidebarInset, SidebarProvider } from '#ui/components/ui/sidebar'
 import { Toaster } from '#ui/components/ui/sonner'
 import { AppSidebar } from '#ui/features/layout/app-sidebar'
+import { PageOutlet } from '#ui/features/layout/page-outlet'
 import { SiteHeader } from '#ui/features/layout/site-header'
 import { TerminalProvider } from '#ui/features/terminal/terminal-provider'
 
@@ -21,7 +21,7 @@ export function AppShell() {
           <SiteHeader />
           {/* Below the header's border: padded all round, like sidebar-06 */}
           <div className="flex flex-1 flex-col gap-4 p-4">
-            <Outlet />
+            <PageOutlet />
           </div>
         </SidebarInset>
         {/* What a background action found (Check for updates) */}

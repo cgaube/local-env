@@ -248,8 +248,7 @@ describe('Docker page, Templates', () => {
     ).toBeInTheDocument()
   })
 
-  test('says how to deploy when the agent is not running', async () => {
-    const user = userEvent.setup()
+  test('says to start the agent in place of the page when it is not running', async () => {
     const { events } = await renderApp('/docker')
     act(() => {
       events.emit('templates', [mail])
@@ -257,10 +256,11 @@ describe('Docker page, Templates', () => {
     })
 
     expect(
-      within(await open(user, 'Mailpit')).getByRole('button', {
-        name: 'Deploy',
+      screen.getByRole('heading', {
+        name: 'The dashboard agent is not running.',
       }),
-    ).toBeDisabled()
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Mailpit')).not.toBeInTheDocument()
   })
 
   test('says when the sources have no templates', async () => {
