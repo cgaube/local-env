@@ -125,6 +125,7 @@ export const startAgentServer = ({
   mcp,
   hostRoutes,
   watched = {},
+  onChange,
 }: {
   port: number
   hostname?: string
@@ -156,6 +157,9 @@ export const startAgentServer = ({
   // volumes/tools, volumes/sources, volumes/skills, volumes/mcp, volumes/proxy
   // and ~/.agents/skills
   watched?: Partial<Record<Exclude<AgentEventTopic, 'run'>, string | string[]>>
+  // Called with each event, for what the agent does itself (the sweep of the
+  // host routes), not only for the dashboard
+  onChange?: (topic: AgentEventTopic) => void
 }) => {
   let run: RunState | null = null
   let output: Uint8Array[] = []
@@ -167,6 +171,7 @@ export const startAgentServer = ({
   const encoder = new TextEncoder()
 
   const emit = (topic: AgentEventTopic) => {
+    onChange?.(topic)
     const line = encoder.encode(`${JSON.stringify({ topic })}\n`)
     for (const listener of listeners) {
       try {

@@ -33,9 +33,6 @@ import {
   spawnAgent,
 } from '#cli/core/agent.js'
 
-// How often the agent looks for servers of the Mac that ended
-const SWEEP_MS = 5000
-
 const log = (message: string) =>
   console.log(`${new Date().toISOString()} ${message}`)
 
@@ -68,6 +65,9 @@ export const agentCommand = new LocalEnvCommand('agent', {
       rmSync(AGENT_INFO, { force: true })
       rmSync(AGENT_TOKEN, { force: true })
     }
+
+    // Defined below, once the agent listens
+    let sweep: () => Promise<void> = async () => {}
 
     let server: ReturnType<typeof startAgentServer>
     try {
@@ -114,6 +114,12 @@ export const agentCommand = new LocalEnvCommand('agent', {
             ),
           ],
         },
+        // A new route (`proxy add`) is a change of host-routes.json: watch its
+        // pid at once. A sweep that removes a route writes the file too, and
+        // the sweep that follows finds nothing to change.
+        onChange: (topic) => {
+          if (topic === 'hostRoutes') void sweep()
+        },
         // Not when it is idle: a run that just ended is what upgraded it
         onRunExit: async (run) => {
           log(`local-env ${run.command} exited with ${run.exitCode}`)
@@ -153,11 +159,14 @@ export const agentCommand = new LocalEnvCommand('agent', {
     log(`local-env ${packageJson.version} agent on 127.0.0.1:${server.port}`)
 
     // The servers of the Mac (`proxy add`) end with their process: only a
-    // process on the Mac can see the pids, not proxy-connector. The sweep finds
-    // the routes that are gone every 5 seconds; the kernel tells us the moment a
-    // watched process ends (macOS), and the sweep then runs at once.
+    // process on the Mac can see the pids, not proxy-connector. The kernel
+    // tells us the moment a watched process ends (macOS), and the sweep then
+    // runs at once. The sweep also runs when host-routes.json changes, to watch
+    // the pid of a new route. No timer: without the kernel's help (not macOS,
+    // or the watcher failed), a dead route stays until the next change of the
+    // file.
     let exits: ReturnType<typeof watchExits> = null
-    const sweep = (): Promise<void> =>
+    sweep = (): Promise<void> =>
       sweepHostRoutes().then(
         ({ removed, alive }) => {
           if (removed.length > 0) log(`routes ended: ${removed.join(', ')}`)
@@ -170,14 +179,14 @@ export const agentCommand = new LocalEnvCommand('agent', {
       (message) => log(message),
     )
     if (!exits) {
-      log('exit watcher not available: routes end at the next sweep')
+      log(
+        'exit watcher not available: routes end at the next change of the file',
+      )
     }
     void sweep()
-    const sweeper = setInterval(sweep, SWEEP_MS)
 
     const shutdown = async (signal: string) => {
       log(`${signal}: stopping`)
-      clearInterval(sweeper)
       exits?.close()
       await server.stop()
       ownFiles()

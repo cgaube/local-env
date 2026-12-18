@@ -9,9 +9,9 @@ export type ExitWatcher = {
 }
 
 // Tells us the moment a process ends, with kqueue, so the agent drops the
-// route of a stopped server at once instead of at its next 5-second sweep
-// (architecture/host-routes.md). Null where it can't work (not macOS): the
-// sweep alone still cleans up, a few seconds later.
+// route of a stopped server at once (architecture/host-routes.md). Null where
+// it can't work (not macOS): a dead route then stays until the next change of
+// host-routes.json.
 // In the binary the worker is a second entry of `bun build` (package.json,
 // `compile`), and Bun puts it at its path under src/, not beside this file
 const WORKER = IS_COMPILED
@@ -20,7 +20,7 @@ const WORKER = IS_COMPILED
 
 export const watchExits = (
   onExit: (pid: number) => void,
-  // Said when the watcher can't run: the sweep alone still cleans up
+  // Said when the watcher can't run
   onProblem: (message: string) => void = () => {},
 ): ExitWatcher | null => {
   if (process.platform !== 'darwin') return null

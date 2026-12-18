@@ -26,7 +26,7 @@ sequenceDiagram
   cli->>file: write (own lock, atomic)
   nginx->>file: read when a request comes in (kept 250 ms)
   nginx->>nginx: myapp.dev.test -> host.docker.internal:3000
-  agent->>file: a watched pid ends, or every 5 s: remove routes of dead pids
+  agent->>file: the file changed (a new pid to watch), or a watched pid ends: remove routes of dead pids
 ```
 
 No route is in nginx's config, so a route never reloads nginx.
@@ -96,10 +96,12 @@ dashboard's container can't see on every Docker engine.
 - **The agent cleans up.** Checking pids needs a process on the Mac:
   proxy-connector runs in a container and can not see them. The agent watches
   the pid of each route with kqueue (`core/process-exit.ts`, through `bun:ffi`),
-  and sweeps the moment one ends. The 5-second sweep stays: it finds the new
-  routes to watch, and cleans up where kqueue is not there (not macOS, or the
-  watcher failed: the agent log says so). kqueue only triggers the sweep, which
-  still checks the start time, so a reused pid is never taken for the server.
+  and sweeps the moment one ends. The sweep also runs when `host-routes.json`
+  changes (the agent already watches that folder for the dashboard): that is how
+  the pid of a new route gets watched, with no timer. Where kqueue is not there
+  (not macOS, or the watcher failed: the agent log says so), a dead route stays
+  until the next change of the file. kqueue only triggers the sweep, which still
+  checks the start time, so a reused pid is never taken for the server.
 - **nginx reads the file, not the connector.** On Lima's virtiofs (Colima), file
   events from the Mac never reach a container, as the dashboard's
   `watch(TOOLS_DIR…)` comment says, so a watcher in the connector would stay
@@ -130,6 +132,9 @@ dashboard's container can't see on every Docker engine.
 
 - Tested on Colima. Docker Desktop and OrbStack also give the proxy
   `host.docker.internal`, but are not tested.
+- A missed file event (`fs.watch` can drop one under load) leaves a new route
+  unwatched, so its end is seen only at the next change of the file or restart
+  of the agent. There is no timer, with or without kqueue.
 - Without the dashboard agent (`local-env start`), routes of ended processes
   stay (a 502) until the next `proxy add` or `proxy remove`.
 - A server that starts again while the old one is still stopping gets the clash
@@ -142,6 +147,7 @@ dashboard's container can't see on every Docker engine.
 - kqueue waits in a worker, a second entry of `bun build` (`compile` in
   `package.json`). In the binary Bun stores it at `core/exit-worker.js` under
   `src/`, and `process-exit.ts` names that path: a change of entries must follow
-  it, or the watcher silently falls back to the sweep (the agent log shows a
-  problem it can detect).
+  it, or the watcher silently falls back to nothing (the agent log shows a
+  problem it can detect), and routes of ended servers stay until the next change
+  of the file.
 - Servers that listen on `::1` only are not reached.
