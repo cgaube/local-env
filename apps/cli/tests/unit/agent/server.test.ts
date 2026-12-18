@@ -355,6 +355,34 @@ describe('agent server', () => {
     }
   })
 
+  test('calls onChange with each event, for the agent itself', async () => {
+    const proxy = mkdtempSync(join(tmpdir(), 'agent-proxy-'))
+    const topics: string[] = []
+    const server = startAgentServer({
+      port: 0,
+      token: TOKEN,
+      version: '1.2.3',
+      argv: (command, args) => ['sh', '-c', SCRIPTS[command], command, ...args],
+      watched: { hostRoutes: proxy },
+      onChange: (topic) => topics.push(topic),
+    })
+    try {
+      // As above: write until the watch starts
+      const probe = setInterval(
+        () =>
+          writeFileSync(join(proxy, 'host-routes.json'), String(Date.now())),
+        200,
+      )
+      for (let i = 0; i < 100 && topics.length === 0; i++) {
+        await new Promise((resolve) => setTimeout(resolve, 50))
+      }
+      clearInterval(probe)
+      expect(topics[0]).toBe('hostRoutes')
+    } finally {
+      await server.stop()
+    }
+  })
+
   test('reports a change of a folder under each topic that watches it', async () => {
     const tools = mkdtempSync(join(tmpdir(), 'agent-tools-'))
     const server = startAgentServer({
