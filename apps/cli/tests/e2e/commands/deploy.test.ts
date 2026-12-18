@@ -182,7 +182,7 @@ describe.concurrent('local-env deploy', () => {
     expect(stackNamed(cli, 'mailpit')).toBeUndefined()
   })
 
-  test('without a name or a terminal, lists the templates', async () => {
+  test('without a name or a terminal, lists the apps', async () => {
     await using cli = await createDeployCli()
     await addAcme(cli)
 
@@ -192,7 +192,7 @@ describe.concurrent('local-env deploy', () => {
     expect(result.output).toContain('Mailpit (acme/mail)')
     expect(result.output).toContain('Wiki (acme/wiki)')
     expect(result.output).toContain(
-      'Name a template: local-env deploy <source>/<template>',
+      'Name an app: local-env deploy <source>/<app>',
     )
   })
 

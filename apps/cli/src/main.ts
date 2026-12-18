@@ -35,7 +35,7 @@ import { CANCELLED_EXIT_CODE } from '#cli/utils/prompt.js'
 const program = new Command()
   .name('local-env')
   .description(
-    'Local dev environment for macOS: HTTPS for your containers, and the Docker templates, tools and logins of your git sources',
+    'Local dev environment for macOS: HTTPS for your containers, and the apps, tools, AI skills and MCP servers of your git sources',
   )
   // Bumped by `bun run version-packages` (changesets)
   .version(packageJson.version)

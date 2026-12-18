@@ -11,7 +11,7 @@ that process ends. `local-env proxy remove <name>` removes one, and
 `local-env proxy routes` lists them with the containers' routes.
 
 The user guide has the commands and the examples:
-[Servers on your Mac](../docs/1-user-guide/10-servers-on-your-mac.md).
+[Servers on your Mac](../docs/1-user-guide/10-servers-on-your-computer.md).
 
 ## How it works
 

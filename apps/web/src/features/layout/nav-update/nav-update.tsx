@@ -52,7 +52,7 @@ function UpdateDialog({
         <p className="text-muted-foreground text-sm">
           It installs the new version with Homebrew, then restarts the core
           services on it, this dashboard included, and updates your sources and
-          stacks.
+          apps.
         </p>
         <DialogFooter>
           <DialogClose render={<Button variant="outline" />}>Close</DialogClose>
@@ -97,7 +97,7 @@ export function NavUpdate({ build = __LOCAL_ENV_BUILD__ }) {
     ? 'Running…'
     : release
       ? `local-env ${release} is out`
-      : (reason ?? 'Everything, to the latest')
+      : (reason ?? 'Everything you installed')
 
   return (
     <SidebarMenu>

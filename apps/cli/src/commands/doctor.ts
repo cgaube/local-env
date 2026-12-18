@@ -242,7 +242,7 @@ const checkSources = async (): Promise<CheckResult[]> => {
           }
         : {
             level: 'warn',
-            message: `${name}: no Docker templates, Ansible roles or skill repositories found`,
+            message: `${name}: no apps, tools or skill repositories found`,
           },
     )
   }

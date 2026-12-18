@@ -136,7 +136,7 @@ export function ProfileSheet({
                   <p className="text-muted-foreground text-sm">No tools.</p>
                 )}
               </Section>
-              <Section title={`Stacks (${profile.stackStates.length})`}>
+              <Section title={`Apps (${profile.stackStates.length})`}>
                 {profile.stackStates.length > 0 ? (
                   <ul className="flex flex-col gap-2">
                     {profile.stackStates.map(({ stack, deployed }) => (

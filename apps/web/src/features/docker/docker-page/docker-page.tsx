@@ -11,8 +11,8 @@ export function DockerPage() {
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title="Docker"
-        description="Deploy the apps of your sources, and reach what runs"
+        title="Apps"
+        description="Docker apps from your sources. Deploy one, then open it."
       >
         {domain ? (
           <ButtonLink

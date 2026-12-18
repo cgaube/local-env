@@ -46,7 +46,7 @@ export function CatalogPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Tools"
-        description="The tools your sources can install on this computer. Pick them here, then install them."
+        description="Tools from your sources, installed on your computer. Pick them, then install."
       >
         <ToolActions />
       </PageHeader>

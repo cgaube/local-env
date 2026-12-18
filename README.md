@@ -2,31 +2,31 @@
 
 A local development environment for macOS. Your team describes its tools,
 services and AI skills once, in a git repo, and local-env sets them up on every
-Mac:
+computer:
 
 - **HTTPS proxy**: every container with `VIRTUAL_HOST=name` is served at
   `https://name.dev.test` with a trusted local certificate. No network setup is
   needed.
 - **Dashboard**: `https://local-env.dev.test` shows what needs your attention,
-  what runs, your sources and their logins, the routes, your tools and your AI
-  skills.
-- **Docker apps**: the dashboard's **Docker** page lists the Docker templates of
-  your sources. **Deploy** installs one, with its registry logins and secrets.
+  what runs, your sources and their logins, the routes, your apps, tools, AI
+  skills and MCP servers.
+- **Apps**: the dashboard's **Apps** page lists the Docker apps of your sources.
+  **Deploy** installs one, with its registry logins and secrets.
   [Dockhand](https://github.com/Finsys/dockhand) runs them, at
-  `https://docker.dev.test`. `local-env update` brings template changes and
-  keeps your own edits.
-- **Tools and profiles**: the Ansible roles of your sources (Git, Node.js…).
-  Pick a profile or single tools in the dashboard, then `local-env install`
-  installs them on your Mac.
+  `https://docker.dev.test`. `local-env update` brings app changes and keeps
+  your own edits.
+- **Tools and profiles**: the tools of your sources (Git, Node.js…). Pick a
+  profile or single tools in the dashboard, then `local-env install` installs
+  them on your computer.
 - **AI skills**: the skills of your team for Claude Code, Codex, Cursor and
   more. Pick them on the dashboard's **Skills** page. local-env installs them
-  for every agent on your Mac, and `local-env update` keeps them current.
+  for every agent on your computer, and `local-env update` keeps them current.
 - **Logins and secrets**: `local-env login` signs you in to the accounts your
   sources need (registries, AWS, Vault). Secrets are read from your company's
   vault when needed, never stored by local-env.
-- **Sources**: git repos of Docker templates, Ansible roles and lists of skill
-  repositories. The CLI ships none: add your team's with
-  `local-env sources add`, or set up a new Mac with `local-env onboard`.
+- **Sources**: git repos of apps, tools, skills and MCP servers. The CLI ships
+  none: add your team's with `local-env sources add`, or set up a new computer
+  with `local-env onboard`.
 
 ---
 
@@ -52,7 +52,7 @@ local-env setup    # wildcard DNS (dnsmasq) + certificates (mkcert), asks for su
 local-env sources add https://github.com/cgaube/local-env-templates-example   # your team's source, or the example
 ```
 
-Open `https://local-env.dev.test/docker` and deploy an app.
+Open `https://local-env.dev.test/apps` and deploy an app.
 
 `setup` is safe to re-run: it only redoes what changed or broke. With `--yes`,
 it doesn't start local-env: run `local-env start`. local-env keeps its config,

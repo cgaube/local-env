@@ -106,7 +106,7 @@ describe('Install, in the sidebar', () => {
     })
 
     const install = await screen.findByRole('button', { name: 'Install' })
-    expect(within(install).getByText('Nothing waits')).toBeVisible()
+    expect(within(install).getByText('Nothing to install')).toBeVisible()
   })
 
   test('counts the changes, and splits them by kind', async () => {

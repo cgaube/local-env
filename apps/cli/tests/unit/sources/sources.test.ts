@@ -15,7 +15,7 @@ describe('sourceNameFromUrl', () => {
 })
 
 describe('summarizeSourceContent', () => {
-  test('counts stack and container templates together', () => {
+  test('counts stack and container apps together', () => {
     expect(
       summarizeSourceContent({
         docker: ['mail', 'db'],
@@ -23,7 +23,7 @@ describe('summarizeSourceContent', () => {
         ansible: ['php'],
         skills: [],
       }),
-    ).toBe('3 docker templates, 1 ansible role')
+    ).toBe('3 apps, 1 tool')
   })
 
   test('counts the skill repositories', () => {
@@ -34,7 +34,7 @@ describe('summarizeSourceContent', () => {
         ansible: ['php'],
         skills: ['acme/skills', 'anthropics/skills'],
       }),
-    ).toBe('1 ansible role, 2 skill repositories')
+    ).toBe('1 tool, 2 skill repositories')
     expect(
       summarizeSourceContent({
         docker: [],
@@ -53,7 +53,7 @@ describe('summarizeSourceContent', () => {
         ansible: [],
         skills: [],
       }),
-    ).toBe('1 docker template')
+    ).toBe('1 app')
   })
 
   test('says when a source is empty', () => {

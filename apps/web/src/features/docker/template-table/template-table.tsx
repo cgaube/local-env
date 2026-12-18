@@ -41,7 +41,7 @@ export function TemplateTable({
   onSort: () => void
 }) {
   return (
-    <Table aria-label="Templates">
+    <Table aria-label="Apps">
       <TableHeader>
         <TableRow>
           <TableHead aria-sort={descending ? 'descending' : 'ascending'}>

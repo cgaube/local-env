@@ -584,7 +584,7 @@ describe('Variables sheet', () => {
     expect(panels(sheet)).toEqual([
       ['node', false],
       // Its role left the sources
-      ['No role declares them', false],
+      ['No tool declares them', false],
     ])
     const nodePanel = await openPanel(user, sheet, 'node')
     expect(within(nodePanel).getByText('node_jobs')).toBeInTheDocument()
@@ -623,7 +623,7 @@ describe('Variables sheet', () => {
     expect(panels(sheet).map(([label]) => label)).toEqual([
       'Team',
       'node',
-      'No role declares them',
+      'No tool declares them',
     ])
   })
 

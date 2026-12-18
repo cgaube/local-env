@@ -1,13 +1,13 @@
 # Team dashboards
 
-Once your Macs send local-env's commands to your own OpenTelemetry backend
+Once your computers send local-env's commands to your own OpenTelemetry backend
 ([Onboard your team](6-onboard-your-team.md#see-how-your-team-uses-local-env)),
 these dashboards show how your team uses it: the commands that run, the ones
 that fail, how long they take, and the errors grouped as issues.
 
 Each failed command has a `local_env.error.id`: the same failure has the same id
-on every Mac, whatever names or numbers its message holds. The **Issues** panels
-group by it.
+on every computer, whatever names or numbers its message holds. The **Issues**
+panels group by it.
 
 ## Grafana
 

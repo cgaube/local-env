@@ -39,9 +39,9 @@ describe('Command menu', () => {
 
     await user.click(screen.getByRole('button', { name: 'Commands' }))
     const menu = await screen.findByRole('dialog', { name: 'Commands' })
-    await user.click(within(menu).getByRole('option', { name: 'Docker' }))
+    await user.click(within(menu).getByRole('option', { name: 'Apps' }))
 
-    expect(router.state.location.pathname).toBe('/docker')
+    expect(router.state.location.pathname).toBe('/apps')
   })
 
   test('disables the runs while the agent is not running', async () => {

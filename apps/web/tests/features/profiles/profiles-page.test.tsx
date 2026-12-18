@@ -55,7 +55,7 @@ describe('Profiles page', () => {
     // git through base, and node
     expect(within(row).getByText('2 tools')).toBeVisible()
     // Its own stack, and the one node needs: counted, Details lists them
-    expect(within(row).getByText('2 stacks')).toBeVisible()
+    expect(within(row).getByText('2 apps')).toBeVisible()
     // Its own skill, and the one of base
     expect(within(row).getByText('2 skills')).toBeVisible()
     // Nothing in it: no count of none
@@ -310,7 +310,7 @@ describe('Profiles page', () => {
     // The profile's own source goes without saying
     expect(within(tools).queryByText('acme')).not.toBeInTheDocument()
     expect(within(tools).getByText('To install')).toBeVisible()
-    const stacks = within(sheet).getByRole('region', { name: 'Stacks (2)' })
+    const stacks = within(sheet).getByRole('region', { name: 'Apps (2)' })
     expect(within(stacks).getAllByText('To deploy')).toHaveLength(2)
     // The skills of its profile and of the profiles it includes
     const skills = within(sheet).getByRole('region', { name: 'Skills (2)' })

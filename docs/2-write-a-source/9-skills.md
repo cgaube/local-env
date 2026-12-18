@@ -2,7 +2,7 @@
 
 Your team can give each employee the same AI agent skills: a code review, the
 rules of your design system, the steps of your release. A skill is a folder with
-a `SKILL.md`, in a git repository. Two files decide what each Mac gets:
+a `SKILL.md`, in a git repository. Two files decide what each computer gets:
 
 - The manifest of your source lists the repositories. Their skills are the
   catalog of the **Skills** page of the dashboard. An employee can install any
@@ -42,7 +42,7 @@ An entry of `skills` in the manifest is the repository, or a mapping with a
 - `ref` pins the repository to a tag, a branch or a commit. Without it, each
   update gets the default branch.
 
-local-env clones each repository with the git login of the Mac, as
+local-env clones each repository with the git login of the computer, as
 `npx skills add` does. A private repository works when the employee can clone
 it. Git never asks for a password: if the clone fails, the dashboard and
 `local-env doctor` show the error and how to log in (for example
@@ -63,7 +63,7 @@ manifest `name`, as for stacks. Only profiles install skills: local-env ignores
 `skills` in the `local-env.yml` of another role.
 
 - An employee gets the skills of their profile, and of the profiles that it
-  includes. Put the skills of every Mac in a base profile that the others
+  includes. Put the skills of every computer in a base profile that the others
   include.
 - `local-env install` installs them after the playbook. `sources add`,
   `sources sync`, `update`, `skills update` and `onboard` install them too.
@@ -78,16 +78,16 @@ manifest `name`, as for stacks. Only profiles install skills: local-env ignores
 - When no repository of that manifest has a skill of that name, local-env does
   not install it, even when another source offers it. The update and
   `local-env doctor` say so. A skill of another source needs that source on the
-  Mac too.
+  computer too.
 
 ## Change a skill
 
-Change the skill in its repository, then push. Each Mac gets the change at its
-next `local-env update`, `sources sync` or `skills update`.
+Change the skill in its repository, then push. Each computer gets the change at
+its next `local-env update`, `sources sync` or `skills update`.
 
 An employee who edits an installed copy loses the edit at the next update. The
 output names the skill. To change a skill for yourself only, copy it under a new
 name: local-env does not manage that copy.
 
-When you take a skill out of your repositories, local-env keeps it on each Mac.
-The Skills page shows it as no longer offered, with Remove and Keep.
+When you take a skill out of your repositories, local-env keeps it on each
+computer. The Skills page shows it as no longer offered, with Remove and Keep.

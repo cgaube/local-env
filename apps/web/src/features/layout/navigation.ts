@@ -11,24 +11,42 @@ import type { LucideIcon } from 'lucide-react'
 
 export type NavLink = { title: string; to: string }
 
+// The sidebar's groups: your setup and what runs, then the catalog of what
+// your sources offer
+export type NavGroup = 'Your setup' | 'Catalog'
+export const NAV_GROUPS: NavGroup[] = ['Your setup', 'Catalog']
+
 export type NavSection = {
   title: string
   icon: LucideIcon
+  group: NavGroup
   // Not in the sidebar's list of pages: another item of the sidebar opens it
   inSidebar?: false
 } & ({ to: string; items?: never } | { to?: never; items: NavLink[] })
 
-// The sidebar. Each path is a file of routes/.
+// The sidebar. Each path is a file of routes/. One word for each kind of
+// content, here, in the CLI and in the docs: apps (Docker), tools (Ansible
+// roles), skills, MCP servers.
 export const NAVIGATION: NavSection[] = [
-  { title: 'Overview', icon: LayoutDashboardIcon, to: '/' },
-  // A set of tools and the stacks they need: first-class, not a kind of tool.
-  // Your profile, at the top of the sidebar, opens it (nav-profile).
-  { title: 'Profiles', icon: LayersIcon, to: '/profiles', inSidebar: false },
-  { title: 'Tools', icon: WrenchIcon, to: '/tools' },
-  { title: 'Docker', icon: ContainerIcon, to: '/docker' },
-  { title: 'Routes', icon: RouteIcon, to: '/routes' },
-  { title: 'Skills', icon: SparklesIcon, to: '/skills' },
-  { title: 'MCP', icon: PlugIcon, to: '/mcp' },
+  {
+    title: 'Overview',
+    icon: LayoutDashboardIcon,
+    group: 'Your setup',
+    to: '/',
+  },
+  // A set of apps, tools, skills and MCP servers: first-class, not a kind of
+  // tool. The sidebar shows the profile you picked beside it (nav-main).
+  {
+    title: 'Profiles',
+    icon: LayersIcon,
+    group: 'Your setup',
+    to: '/profiles',
+  },
+  { title: 'Routes', icon: RouteIcon, group: 'Your setup', to: '/routes' },
+  { title: 'Apps', icon: ContainerIcon, group: 'Catalog', to: '/apps' },
+  { title: 'Tools', icon: WrenchIcon, group: 'Catalog', to: '/tools' },
+  { title: 'Skills', icon: SparklesIcon, group: 'Catalog', to: '/skills' },
+  { title: 'MCP servers', icon: PlugIcon, group: 'Catalog', to: '/mcp' },
 ]
 
 // The section and page of a path, for the breadcrumb

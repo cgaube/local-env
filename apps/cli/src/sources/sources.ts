@@ -396,8 +396,8 @@ export const summarizeSourceContent = ({
 }: ReturnType<typeof readSourceContent>) => {
   const templates = docker.length + containers.length
   const parts = [
-    templates ? plural(templates, 'docker template') : '',
-    ansible.length ? plural(ansible.length, 'ansible role') : '',
+    templates ? plural(templates, 'app') : '',
+    ansible.length ? plural(ansible.length, 'tool') : '',
     skills.length
       ? plural(skills.length, 'skill repository', 'skill repositories')
       : '',

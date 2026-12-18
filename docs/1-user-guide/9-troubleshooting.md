@@ -7,8 +7,8 @@ local-env doctor
 ```
 
 It checks the DNS, the certificate, the proxy, Dockhand, your sources, their
-templates, your logins, your AI skills and your MCP servers. Each problem comes
-with what to do.
+apps, your logins, your AI skills and your MCP servers. Each problem comes with
+what to do.
 
 ## A site does not open
 
@@ -19,8 +19,8 @@ with what to do.
   stays, run `local-env setup`.
 - **The page says "502" or does not load:** the container is stopped, or it does
   not listen on its `VIRTUAL_PORT`. Look at it in Dockhand. For a server that
-  runs on your Mac, see
-  [A 502 on a new route](10-servers-on-your-mac.md#a-502-on-a-new-route).
+  runs on your computer, see
+  [A 502 on a new route](10-servers-on-your-computer.md#a-502-on-a-new-route).
 
 ## An app does not start: "network … not found"
 
@@ -56,7 +56,7 @@ If no other command runs, it was stopped by force: run your command again after
 - `local-env install --verbose` shows the full output of Ansible.
 - **"not logged in"**: a tool reads a secret, and your session ended. Run the
   command that the message gives: see [Log in to your accounts](5-logins.md).
-- **"A role needs your sudo password"**: the tool uses sudo, and local-env did
+- **"A tool needs your sudo password"**: the tool uses sudo, and local-env did
   not see it. Tell the team of the source, with the name of the tool.
 
 ## The dashboard cannot install

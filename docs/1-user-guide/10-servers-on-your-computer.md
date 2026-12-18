@@ -1,9 +1,9 @@
-# Servers on your Mac
+# Servers on your computer
 
-Many teams run their dev server straight on the Mac (`rails s`, `npm run dev`),
-because it starts faster than Docker. local-env gives such a server a name with
-the same HTTPS as your containers: `https://myapp.dev.test` reaches the server
-on `127.0.0.1:3000`.
+Many teams run their dev server straight on the computer (`rails s`,
+`npm run dev`), because it starts faster than Docker. local-env gives such a
+server a name with the same HTTPS as your containers: `https://myapp.dev.test`
+reaches the server on `127.0.0.1:3000`.
 
 The script that starts your server tells local-env its port. The route ends when
 the server ends.
@@ -31,8 +31,9 @@ The server must listen on `127.0.0.1` (or on every address), not only on `::1`:
 `proxy add` fails when it finds only `::1` (see
 [Troubleshooting](#a-502-on-a-new-route)).
 
-A container can't reach a server on your Mac through its `.dev.test` name. From
-a container, use `http://host.docker.internal:3000` (with your server's port).
+A container can't reach a server on your computer through its `.dev.test` name.
+From a container, use `http://host.docker.internal:3000` (with your server's
+port).
 
 It needs neither Docker nor the dashboard: the route works as soon as the proxy
 runs, and `local-env start` brings it back after a restart. With
@@ -42,7 +43,8 @@ that ended, about a second after the process stops.
 `local-env proxy routes` lists these routes with the containers', and the folder
 each one was added from. So does the **Routes** page of the dashboard, which
 also has an **Add a route** button that shows how to add a container or a server
-of your Mac. It lists the servers of your Mac while `local-env start` runs.
+of your computer. It lists the servers of your computer while `local-env start`
+runs.
 
 ## One name, one server
 
@@ -155,8 +157,8 @@ Start the server with `bin/rails server -b 127.0.0.1`.
 The route exists, but the proxy can't reach the server:
 
 - **The server listens only on IPv6** (`::1`). Node's `localhost` does this on
-  some Macs. Start it on `127.0.0.1` (`--host 127.0.0.1` for Vite and most dev
-  servers, `-b 127.0.0.1` for Rails).
+  some computers. Start it on `127.0.0.1` (`--host 127.0.0.1` for Vite and most
+  dev servers, `-b 127.0.0.1` for Rails).
 - **The server is not up yet, or already stopped.** Wait for it, or start it. If
   it ended and the route stays, `local-env start` brings back the dashboard
   agent, which removes it. `local-env proxy remove <name>` does it at once.

@@ -21,7 +21,7 @@ describe('Agent not running', () => {
       within(main).getByRole('button', { name: 'Copy the command' }),
     ).toBeInTheDocument()
     // The sidebar stays, and so does the way to the other pages
-    expect(screen.getByRole('link', { name: 'Docker' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Apps' })).toBeInTheDocument()
   })
 
   test('does not show it before the server said anything', async () => {

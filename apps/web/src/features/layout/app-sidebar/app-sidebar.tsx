@@ -8,7 +8,6 @@ import {
 import { NavApps } from '#ui/features/layout/nav-apps'
 import { NavInstall } from '#ui/features/layout/nav-install'
 import { NavMain } from '#ui/features/layout/nav-main'
-import { NavProfile } from '#ui/features/layout/nav-profile'
 import { NavUpdate } from '#ui/features/layout/nav-update'
 import { NavVersion } from '#ui/features/layout/nav-version'
 import { SidebarBrand } from '#ui/features/layout/sidebar-brand'
@@ -24,7 +23,6 @@ export function AppSidebar() {
         <SidebarBrand />
       </SidebarHeader>
       <SidebarContent>
-        <NavProfile />
         <NavMain />
         <NavApps />
       </SidebarContent>

@@ -70,7 +70,7 @@ services:
   can be left out when the image exposes a single port, or the app listens
   on 80.
 - **No `ports:`** for web apps: the route is enough, and published ports would
-  clash between templates. When something must be reachable from the Mac
+  clash between templates. When something must be reachable from the computer
   directly, like SMTP, publish it on `127.0.0.1` only: `127.0.0.1:1025:1025`.
 - **No `networks:`.** local-env attaches every container with a `VIRTUAL_HOST`
   to its proxy network.
@@ -93,9 +93,10 @@ the stack when the folder changes. Dockhand only gets the compose file, so
 local-env serves the folder to Docker's builder. Put config files in the image
 (`COPY`) rather than mounting them. Portainer can't build these templates.
 
-### Files from the Mac
+### Files from the computer
 
-Start a path with `${HOST_HOME}` to mount a file or folder from the user's Mac:
+Start a path with `${HOST_HOME}` to mount a file or folder from the user's
+computer:
 
 ```yaml
 volumes:
@@ -299,7 +300,7 @@ services:
     image: axllent/mailpit:latest # moving tag: auto-update pulls new versions
     restart: unless-stopped
     ports:
-      # SMTP for apps on the Mac, on 127.0.0.1 only. Containers with a route
+      # SMTP for apps on the computer, on 127.0.0.1 only. Containers with a route
       # use mailpit:1025.
       - 127.0.0.1:1025:1025
     labels:

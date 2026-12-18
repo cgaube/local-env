@@ -27,8 +27,8 @@ in the template source: a source made from the template has it already (see
    (`LOCAL_ENV_PROFILE=backend /bin/bash -c "$(curl …)"`, or
    `export LOCAL_ENV_PROFILE=backend`).
 
-2. Serve it where a new Mac can download it without a login. A public repo can
-   use the raw URL of the file
+2. Serve it where a new computer can download it without a login. A public repo
+   can use the raw URL of the file
    (`https://raw.githubusercontent.com/<owner>/<repo>/main/onboarding.sh`). The
    raw URL of a private repo needs a login: copy the file to your intranet or to
    a public page.
@@ -42,7 +42,7 @@ To try it with the template source:
 
 ## What the script does
 
-1. It checks the Mac: macOS on Apple Silicon, in a terminal.
+1. It checks the computer: macOS on Apple Silicon, in a terminal.
 2. It installs Homebrew when it is missing, and adds it to `~/.zprofile` for the
    next terminals.
 3. It checks that Docker runs. A Docker engine that runs is kept. Otherwise, it
@@ -59,11 +59,11 @@ To try it with the template source:
 5. It hands over to `local-env onboard <source> --domain <domain>`
    (`--profile <profile>` when you set one), which does the rest in one flow:
    - `local-env setup --yes`: the DNS and the certificate. The domain applies on
-     the first run only: a Mac set up before keeps its own.
+     the first run only: a computer set up before keeps its own.
    - `local-env sources add`: your source. Skipped when it is already added.
    - `local-env start`: the core services.
-   - The bootstrap of your source, when it has one: the roles that make the Mac
-     ready for its logins (see [Bootstrap the logins](7-bootstrap.md)).
+   - The bootstrap of your source, when it has one: the roles that make the
+     computer ready for its logins (see [Bootstrap the logins](7-bootstrap.md)).
    - The logins of your source, as `local-env login`: a login that fails is
      said, and the install goes on.
    - `local-env install`: the profile you set, or the one the employee picks. On
@@ -78,9 +78,9 @@ To try it with the template source:
 
 The employee types their password for Homebrew, the DNS and the certificate, and
 for the tools that need sudo. The Homebrew installer needs an administrator
-account: when your employees are standard users, install Homebrew with your Mac
-management tool first, and the script skips that step. A private source repo
-asks for their git login, and the logins of your source (registries, secret
+account: when your employees are standard users, install Homebrew with your
+computer management tool first, and the script skips that step. A private source
+repo asks for their git login, and the logins of your source (registries, secret
 managers) are asked as usual: see [Secrets](5-secrets.md).
 
 Run the script again at any time: each step skips what is already done. When a
@@ -92,14 +92,14 @@ when the script installed them.
 ## See how your team uses local-env
 
 `local-env onboard` turns off what goes to the maintainer of local-env on a new
-Mac: your team's Macs send it nothing. An employee can turn it on again with
-`local-env config set telemetry true`.
+computer: your team's computers send it nothing. An employee can turn it on
+again with `local-env config set telemetry true`.
 
 local-env records each command it runs (which command, how long, how it ended,
 and the error when it failed) in OpenTelemetry's format. To get them in your own
 observability tool (an OpenTelemetry Collector, Datadog, Honeycomb, Grafana…),
-set OpenTelemetry's standard variables on your team's Macs, with your Mac
-management tool or in the shell profile your onboarding sets up:
+set OpenTelemetry's standard variables on your team's computers, with your
+computer management tool or in the shell profile your onboarding sets up:
 
 ```sh
 export OTEL_EXPORTER_OTLP_ENDPOINT=https://otel.example.com

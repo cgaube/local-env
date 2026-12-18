@@ -42,7 +42,7 @@ export function SkillsPage() {
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Skills"
-        description="AI agent skills from the repositories that your sources list, installed for every agent on this computer"
+        description="AI skills from your sources, installed for every agent on your computer."
       >
         {skills?.available ? (
           <div className="flex items-center gap-2">

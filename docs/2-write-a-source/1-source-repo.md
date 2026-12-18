@@ -5,6 +5,19 @@ database, a mail catcher, an internal tool. You write templates in a git repo, a
 **source**, and everyone who adds that source gets them, then gets your later
 changes too.
 
+## What your users see
+
+You write Docker **templates** and Ansible **roles**. Your users never see those
+words: the dashboard and the CLI call them **apps** and **tools**.
+
+| You write                      | Your users see | Where                               |
+| ------------------------------ | -------------- | ----------------------------------- |
+| A Docker template in `docker/` | An app         | The Apps page, `local-env deploy`   |
+| An Ansible role in `ansible/`  | A tool         | The Tools page, `local-env install` |
+| `skills:` in the manifest      | Skills         | The Skills page                     |
+| `mcpServers:` in the manifest  | MCP servers    | The MCP servers page                |
+| A role with `profile: true`    | A profile      | The Profiles page                   |
+
 ## Start from the template
 
 > [!TIP]
@@ -36,8 +49,8 @@ What it holds:
   `mise run ansible:check` tries the roles with `--check`.
 - **Prebuilt images:** a GitHub workflow that builds an image and pushes it to
   ghcr.io, run by hand until you turn on its triggers.
-- **Onboarding:** `onboarding.sh`, which sets up a new employee's Mac with one
-  command ([Onboard your team](6-onboard-your-team.md)).
+- **Onboarding:** `onboarding.sh`, which sets up a new employee's computer with
+  one command ([Onboard your team](6-onboard-your-team.md)).
 
 > [!TIP]
 > To try it as it is, add it as a source:
@@ -75,8 +88,8 @@ local-env sources sync   # pulls and offers the changes
 ```
 
 local-env only sees **committed** changes: a source is a clone of the repo, even
-when the repo is on your Mac. `sources sync` pulls it, so the dashboard lists
-the new templates, and offers the changes to the stacks deployed from your
+when the repo is on your computer. `sources sync` pulls it, so the dashboard
+lists the new templates, and offers the changes to the stacks deployed from your
 templates. `sources sync <source>` does it for one source only.
 
 ### The manifest
@@ -86,7 +99,7 @@ who adds it:
 
 ```yaml
 # yaml-language-server: $schema=https://raw.githubusercontent.com/cgaube/local-env/main/schemas/source-manifest.json
-name: acme-platform # unique: the name of the source on every Mac
+name: acme-platform # unique: the name of the source on every computer
 label: Acme Platform # what the dashboard and the CLI show
 ```
 
@@ -108,8 +121,9 @@ $schema: https://raw.githubusercontent.com/cgaube/local-env/main/schemas/source-
   and secret managers (see [Secrets](5-secrets.md)).
 - `secrets` says where the secrets of your tools are, in those secret managers,
   by the name of the variable each one fills (see [Secrets](5-secrets.md)).
-- `bootstrap` lists the roles that make the Mac ready for your logins: local-env
-  runs them before the logins (see [Bootstrap the logins](7-bootstrap.md)).
+- `bootstrap` lists the roles that make the computer ready for your logins:
+  local-env runs them before the logins (see
+  [Bootstrap the logins](7-bootstrap.md)).
 - `skills` lists the git repositories of AI agent skills (see
   [Offer AI skills](9-skills.md)).
 - `mcpServers` lists the MCP servers that your team offers (see

@@ -13,17 +13,15 @@ describe('Sources on the overview', () => {
     act(() => events.emit('sources', [buildSource({ ansible: 8 })]))
 
     expect(
-      screen.getByText(
-        '1 git repo of Docker templates, Ansible roles and AI skills',
-      ),
+      screen.getByText('1 git repo of apps, tools, skills and MCP servers'),
     ).toBeInTheDocument()
     const source = screen.getByRole('listitem', { name: 'acme' })
     // Each count links to its page
     expect(
-      within(source).getByRole('link', { name: '3 templates' }),
-    ).toHaveAttribute('href', '/docker')
+      within(source).getByRole('link', { name: '3 apps' }),
+    ).toHaveAttribute('href', '/apps')
     expect(
-      within(source).getByRole('link', { name: '8 roles' }),
+      within(source).getByRole('link', { name: '8 tools' }),
     ).toHaveAttribute('href', '/tools')
   })
 

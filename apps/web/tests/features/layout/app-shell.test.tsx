@@ -16,9 +16,9 @@ describe('App shell', () => {
     const user = userEvent.setup()
     await renderApp('/')
 
-    await user.click(screen.getByRole('link', { name: 'Docker' }))
+    await user.click(screen.getByRole('link', { name: 'Apps' }))
     expect(
-      await screen.findByRole('heading', { name: 'Docker', level: 1 }),
+      await screen.findByRole('heading', { name: 'Apps', level: 1 }),
     ).toBeInTheDocument()
 
     await user.click(screen.getByRole('link', { name: 'Tools' }))

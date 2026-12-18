@@ -10,9 +10,9 @@ import {
 // page of the sidebar for each kind, wherever it is counted (the sources of
 // the Overview, the profiles table, the card of your profile)
 export const CONTENT_KINDS = {
-  template: { icon: ContainerIcon, word: 'template', to: '/docker' },
-  stack: { icon: ContainerIcon, word: 'stack', to: '/docker' },
-  role: { icon: WrenchIcon, word: 'role', to: '/tools' },
+  template: { icon: ContainerIcon, word: 'app', to: '/apps' },
+  stack: { icon: ContainerIcon, word: 'app', to: '/apps' },
+  role: { icon: WrenchIcon, word: 'tool', to: '/tools' },
   tool: { icon: WrenchIcon, word: 'tool', to: '/tools' },
   skill: { icon: SparklesIcon, word: 'skill', to: '/skills' },
   mcp: { icon: PlugIcon, word: 'MCP server', to: '/mcp' },

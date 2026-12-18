@@ -54,12 +54,12 @@ export function SourcesCard() {
             ? 'Loading…'
             : sources.length
               ? [
-                  `${plural(sources.length, 'git repo')} of Docker templates, Ansible roles and AI skills`,
+                  `${plural(sources.length, 'git repo')} of apps, tools, skills and MCP servers`,
                   line,
                 ]
                   .filter(Boolean)
                   .join(' · ')
-              : 'No sources yet: add a git repo of templates and roles'}
+              : 'No sources yet: add a git repo of apps, tools and skills'}
         </CardDescription>
         {rows?.length ? (
           <CardAction>

@@ -45,7 +45,7 @@ export function NavInstall() {
   const waits = changes.count > 0 && !running
   const line = running
     ? 'Running…'
-    : (reason ?? (waits ? changes.summary : 'Nothing waits'))
+    : (reason ?? (waits ? changes.summary : 'Nothing to install'))
   const label = waits
     ? `Install, ${changes.count} ${changes.count === 1 ? 'change' : 'changes'}`
     : 'Install'
