@@ -1,5 +1,14 @@
 # local-env
 
+## 0.16.1
+
+### Patch Changes
+
+- 4bebe9f: `local-env update` upgrades the Galaxy collections at most once a
+  day, so later updates are faster.
+- 876499c: The Apps page has a **Manage** button on each deployed app. It opens
+  that app's stack in Dockhand, where you can stop, start or remove it.
+
 ## 0.16.0
 
 ### Minor Changes
