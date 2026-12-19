@@ -174,9 +174,10 @@ that the roles need are planned before the playbook and deployed after it.
   version of its first install, so an install does the same thing each time.
   `local-env update`, which refreshes everything, upgrades the Galaxy
   collections of the wanted tools with `ansible-galaxy --upgrade`, after the
-  pull of the sources. It runs no playbook: it says to run `local-env install`
-  to apply what it upgraded. If Galaxy is out of reach, it warns and the update
-  goes on.
+  pull of the sources, at most once a day (a stamp file in the collections
+  folder): Galaxy takes seconds even with nothing new. It runs no playbook: it
+  says to run `local-env install` to apply what it upgraded. If Galaxy is out of
+  reach, it warns and the update goes on.
 - **Only the Galaxy collections of the wanted tools install.** A source can have
   many collections. The user gets only what the tools on the Mac need.
 - **The dashboard does not install Galaxy collections.** It runs in a container
