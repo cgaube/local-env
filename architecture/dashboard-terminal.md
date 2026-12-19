@@ -73,7 +73,7 @@ flowchart LR
 
   browser -- "wss /api/terminal" --> nginx --> dashboard
   dashboard -- "ws://host.docker.internal:17081/terminal<br/>+ token" --> agent
-  dashboard -- "GET /events (kept open)<br/>+ token" --> agent
+  dashboard -- "GET /events (SSE, kept open)<br/>+ token" --> agent
   agent -- "Bun.Terminal" --> pty
   agent -- writes --> files
   agent -- "fs.watch" --> watched

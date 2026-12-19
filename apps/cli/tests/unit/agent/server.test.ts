@@ -2,10 +2,11 @@ import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { startAgentServer } from '#cli/agent/server.js'
-import type {
-  AgentCommand,
-  AgentEvent,
-  ServerMessage,
+import {
+  readAgentFrames,
+  type AgentCommand,
+  type AgentEvent,
+  type ServerMessage,
 } from '#services/dashboard/agent-protocol.js'
 
 const TOKEN = 'secret-token'
@@ -71,7 +72,7 @@ const connect = async (port: number): Promise<Client> => {
   }
 }
 
-// GET /events, read line by line as they come
+// GET /events, read frame by frame as they come
 const listen = async (port: number) => {
   const controller = new AbortController()
   const response = await fetch(`http://127.0.0.1:${port}/events`, {
@@ -85,13 +86,9 @@ const listen = async (port: number) => {
     try {
       for await (const chunk of response.body!) {
         buffer += decoder.decode(chunk, { stream: true })
-        const lines = buffer.split('\n')
-        buffer = lines.pop() ?? ''
-        events.push(
-          ...lines
-            .filter((line) => line !== '')
-            .map((line) => JSON.parse(line) as AgentEvent),
-        )
+        const read = readAgentFrames(buffer)
+        buffer = read.rest
+        events.push(...read.events)
       }
     } catch {
       // Aborted
