@@ -137,6 +137,24 @@ describe.concurrent('local-env update', () => {
     expect(cli.bin.calls('ansible-playbook')).toEqual([])
   })
 
+  test('upgrades the Galaxy collections once a day at most', async () => {
+    const { cli } = await createLinkedStack({ files: GALAXY_FILES })
+    await using _ = cli
+    cli.home.writeJson('volumes/tools/profile.json', {
+      profile: 'acme/acme.profiles.backend',
+    })
+    cli.bin.on('ansible-galaxy', ['collection', 'install'], {
+      stdout: 'geerlingguy.mac:5.1.0 was installed successfully\n',
+    })
+
+    await cli.run(['update'])
+    const second = await cli.run(['update'])
+
+    expect(second.exitCode).toBe(0)
+    expect(second.output).toContain('upgraded less than a day ago')
+    expect(cli.bin.calls('ansible-galaxy')).toHaveLength(1)
+  })
+
   test('skips the Galaxy collections with --dry-run', async () => {
     const { cli } = await createLinkedStack({ files: GALAXY_FILES })
     await using _ = cli

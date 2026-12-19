@@ -1,6 +1,6 @@
 import { execa } from 'execa'
 import { styleText } from 'node:util'
-import { existsSync, mkdirSync, symlinkSync, writeFileSync } from 'fs'
+import { existsSync, mkdirSync, statSync, symlinkSync, writeFileSync } from 'fs'
 import { join, resolve } from 'path'
 import {
   type Installed,
@@ -200,10 +200,14 @@ export const currentRoots = (catalog: Role[]) => {
   )
 }
 
+const UPGRADE_STAMP = '.last-upgrade'
+const UPGRADE_EVERY_MS = 24 * 60 * 60 * 1000
+
 // For `local-env update`: upgrades the Galaxy collections of the tools you
 // want (your profile, your picks and what they include) to the newest
 // version their ranges allow. It runs no playbook: what it installed, as
-// lines for the update's summary. Galaxy out of reach, or no Ansible, only
+// lines for the update's summary. At most once a day: Galaxy takes seconds
+// even with nothing new, so a later update skips it. Galaxy out of reach, or no Ansible, only
 // warns: the rest of the update goes on.
 export const upgradeGalaxyCollections = async ({
   dryRun = false,
@@ -222,11 +226,20 @@ export const upgradeGalaxyCollections = async ({
     )
     return []
   }
+  const stamp = join(GALAXY_DIR, UPGRADE_STAMP)
+  const last = existsSync(stamp) ? statSync(stamp).mtimeMs : 0
+  if (Date.now() - last < UPGRADE_EVERY_MS) {
+    logger.group('Collections from Galaxy')
+    logger.info('Skipped: upgraded less than a day ago')
+    return []
+  }
   using folder = createRunFolder()
   try {
     const upgraded = await installGalaxyCollections(requirements, folder.path, {
       upgrade: true,
     })
+    mkdirSync(GALAXY_DIR, { recursive: true })
+    writeFileSync(stamp, '')
     return upgraded.length > 0
       ? [
           `Galaxy collections upgraded: ${upgraded.join(', ')}. Run \`local-env install\` to apply them.`,
