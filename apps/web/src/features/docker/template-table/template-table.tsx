@@ -1,4 +1,4 @@
-import { ArrowUpDownIcon, GlobeIcon } from 'lucide-react'
+import { ArrowUpDownIcon, ExternalLinkIcon, GlobeIcon } from 'lucide-react'
 import { Badge } from '#ui/components/ui/badge'
 import { Button } from '#ui/components/ui/button'
 import {
@@ -21,12 +21,13 @@ import { DetailsButton, FIT, NameCell } from '#ui/features/table-cells'
 
 // The templates as rows, like the other catalog tables: the name (which opens
 // the details pane) with its description and categories, where it comes from,
-// whether it runs and its addresses, then Deploy and Details. `states` is null
+// whether it runs and its addresses, then Deploy (or Manage in Dockhand, once deployed) and Details. `states` is null
 // while Dockhand or the routes are loading, or when Dockhand doesn't answer:
 // no status then.
 export function TemplateTable({
   templates,
   states,
+  manageLink,
   selected,
   onSelect,
   descending,
@@ -34,6 +35,8 @@ export function TemplateTable({
 }: {
   templates: CatalogTemplate[]
   states: Map<string, TemplateState> | null
+  // A template's stack in Dockhand, null until its address is known
+  manageLink: (name: string) => string | null
   selected: string | null
   onSelect: (id: string) => void
   // The rows come sorted by title: the header's button flips the order
@@ -119,7 +122,20 @@ export function TemplateTable({
               </TableCell>
               <TableCell className={FIT}>
                 <div className="flex items-center justify-end gap-2">
-                  {deployed ? null : <DeployButton template={template.id} />}
+                  {deployed ? (
+                    manageLink(template.name) ? (
+                      <ButtonLink
+                        href={manageLink(template.name)!}
+                        variant="outline"
+                        size="sm"
+                      >
+                        <ExternalLinkIcon data-icon="inline-start" />
+                        Manage
+                      </ButtonLink>
+                    ) : null
+                  ) : (
+                    <DeployButton template={template.id} />
+                  )}
                   <DetailsButton
                     name={template.title}
                     onOpen={() => onSelect(template.id)}

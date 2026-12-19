@@ -54,6 +54,20 @@ export const templateStates = (
   return states
 }
 
+// A stack in Dockhand: its Stacks page, searched for the stack's name and
+// opened (`expand`), in the local environment, as Dockhand's own links do (its
+// Containers page links the stack column the same way). Both parameters, so a
+// change in one still leaves the other. null until the domain and the
+// environment are known.
+export const manageUrl = (
+  domain: string | null | undefined,
+  environmentId: number | null | undefined,
+  stack: string,
+) =>
+  domain && typeof environmentId === 'number'
+    ? `https://docker.${domain}/stacks?search=${encodeURIComponent(stack)}&expand=${encodeURIComponent(stack)}&env=${environmentId}`
+    : null
+
 // The filters of the catalog: none picked in a facet keeps every template
 export type TemplateFilters = {
   query: string

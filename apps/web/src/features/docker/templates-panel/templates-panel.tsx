@@ -24,6 +24,7 @@ import {
   STATUS_LABELS,
   type TemplateFilters,
   type TemplateStatus,
+  manageUrl,
   templateStates,
 } from '#ui/features/docker/docker.ts'
 import { TemplateDetails } from '#ui/features/docker/template-details'
@@ -80,6 +81,8 @@ export function TemplatesPanel() {
     stacks?.available ? stacks.stacks : null,
     routes,
   )
+  const environmentId = stacks?.available ? stacks.environmentId : null
+  const manageLink = (name: string) => manageUrl(domain, environmentId, name)
   const applied = { ...filters, query }
   const matching = filterTemplates(templates, applied, states).toSorted(
     (a, b) => a.title.localeCompare(b.title) * (descending ? -1 : 1),
@@ -199,6 +202,7 @@ export function TemplatesPanel() {
           <TemplateTable
             templates={visible}
             states={states}
+            manageLink={manageLink}
             descending={descending}
             onSort={() => {
               setDescending(!descending)
@@ -228,7 +232,9 @@ export function TemplatesPanel() {
             templates.find(({ id }) => id === selectedId)?.name ?? '',
           ) ?? null
         }
-        domain={domain ?? null}
+        manageUrl={manageLink(
+          templates.find(({ id }) => id === selectedId)?.name ?? '',
+        )}
         onClose={() => setSelectedId(null)}
       />
 

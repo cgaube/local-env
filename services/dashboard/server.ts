@@ -317,6 +317,7 @@ const readStacks = async () => {
     ).json()) as { name: string; status?: string }[]
     return JSON.stringify({
       available: true,
+      environmentId: local.id,
       stacks: stacks.map(({ name, status }) => ({
         name,
         status: status ?? 'unknown',
