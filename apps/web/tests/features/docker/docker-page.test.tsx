@@ -60,11 +60,30 @@ const open = async (
 }
 
 describe('Apps page', () => {
+  test('hides Manage when the dashboard server sends no environment id', async () => {
+    const { events } = await renderApp('/apps')
+    act(() => {
+      // An older dashboard server: the stacks without `environmentId`
+      events.emit('stacks', { available: true, stacks: [running('wiki')] })
+      events.emit('templates', [mail, wiki])
+      events.emit('routes', [wikiRoute])
+    })
+
+    await screen.findByRole('button', { name: 'Wiki' })
+    expect(
+      within(row('Wiki')).queryByRole('link', { name: 'Manage' }),
+    ).not.toBeInTheDocument()
+  })
+
   test('lists the templates with their status, and opens their details', async () => {
     const user = userEvent.setup()
     const { events } = await renderApp('/apps')
     act(() => {
-      events.emit('stacks', { available: true, stacks: [running('wiki')] })
+      events.emit('stacks', {
+        available: true,
+        environmentId: 1,
+        stacks: [running('wiki')],
+      })
       events.emit('templates', [mail, wiki])
       events.emit('routes', [wikiRoute])
       events.emit('agent', available)
@@ -75,6 +94,17 @@ describe('Apps page', () => {
     expect(within(row('Wiki')).getByText('docs')).toBeInTheDocument()
     expect(within(row('Wiki')).getByText('Running')).toBeInTheDocument()
     expect(within(row('Mailpit')).getByText('Not deployed')).toBeVisible()
+
+    // The row links to its stack in Dockhand: Mailpit, not deployed, has Deploy
+    expect(
+      within(row('Wiki')).getByRole('link', { name: 'Manage' }),
+    ).toHaveAttribute(
+      'href',
+      'https://docker.dev.test/stacks?search=wiki&expand=wiki&env=1',
+    )
+    expect(
+      within(row('Mailpit')).queryByRole('link', { name: 'Manage' }),
+    ).not.toBeInTheDocument()
 
     const mailPane = await open(user, 'Mailpit')
     expect(
@@ -104,8 +134,11 @@ describe('Apps page', () => {
       within(wikiPane).getByRole('link', { name: 'wiki.dev.test' }),
     ).toHaveAttribute('href', 'https://wiki.dev.test')
     expect(
-      within(wikiPane).getByRole('link', { name: 'Open in Dockhand' }),
-    ).toHaveAttribute('href', 'https://docker.dev.test/stacks')
+      within(wikiPane).getByRole('link', { name: 'Manage in Dockhand' }),
+    ).toHaveAttribute(
+      'href',
+      'https://docker.dev.test/stacks?search=wiki&expand=wiki&env=1',
+    )
     expect(
       within(wikiPane).queryByRole('button', { name: 'Deploy' }),
     ).not.toBeInTheDocument()
@@ -115,7 +148,11 @@ describe('Apps page', () => {
     const user = userEvent.setup()
     const { events } = await renderApp('/apps')
     act(() => {
-      events.emit('stacks', { available: true, stacks: [running('wiki')] })
+      events.emit('stacks', {
+        available: true,
+        environmentId: 1,
+        stacks: [running('wiki')],
+      })
       events.emit('templates', [mail, wiki])
       events.emit('routes', [wikiRoute])
     })
@@ -274,7 +311,11 @@ describe('Apps page', () => {
     const user = userEvent.setup()
     const { events } = await renderApp('/apps')
     act(() => {
-      events.emit('stacks', { available: true, stacks: [running('wiki')] })
+      events.emit('stacks', {
+        available: true,
+        environmentId: 1,
+        stacks: [running('wiki')],
+      })
       events.emit('templates', [wiki])
       events.emit('routes', [])
     })
@@ -286,7 +327,7 @@ describe('Apps page', () => {
       within(wikiCard).queryByRole('link', { name: 'wiki.dev.test' }),
     ).not.toBeInTheDocument()
     expect(
-      within(wikiCard).getByRole('link', { name: 'Open in Dockhand' }),
+      within(wikiCard).getByRole('link', { name: 'Manage in Dockhand' }),
     ).toBeInTheDocument()
   })
 
@@ -302,6 +343,7 @@ describe('Apps page', () => {
     act(() => {
       events.emit('stacks', {
         available: true,
+        environmentId: 1,
         stacks: [running('worker'), { name: 'wiki', status: 'stopped' }],
       })
       events.emit('templates', [worker, { ...wiki, hosts: [] }])
@@ -320,7 +362,11 @@ describe('Apps page', () => {
     const user = userEvent.setup()
     const { events } = await renderApp('/apps')
     act(() => {
-      events.emit('stacks', { available: true, stacks: [running('wiki')] })
+      events.emit('stacks', {
+        available: true,
+        environmentId: 1,
+        stacks: [running('wiki')],
+      })
       events.emit('templates', [wiki])
       events.emit('routes', [
         buildRoute({
@@ -355,7 +401,11 @@ describe('Apps page', () => {
     const user = userEvent.setup()
     const { events } = await renderApp('/apps')
     act(() => {
-      events.emit('stacks', { available: true, stacks: [running('wiki')] })
+      events.emit('stacks', {
+        available: true,
+        environmentId: 1,
+        stacks: [running('wiki')],
+      })
       events.emit('templates', [wiki])
       events.emit('routes', [wikiRoute])
       events.emit('agent', available)
@@ -364,7 +414,7 @@ describe('Apps page', () => {
     expect(within(row('Wiki')).getByText('Running')).toBeInTheDocument()
 
     act(() => {
-      events.emit('stacks', { available: true, stacks: [] })
+      events.emit('stacks', { available: true, environmentId: 1, stacks: [] })
       events.emit('routes', [])
     })
 

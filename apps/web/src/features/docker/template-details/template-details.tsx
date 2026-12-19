@@ -75,23 +75,23 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
 }
 
 // The details pane of a template: what it is and what a deploy needs, then
-// Deploy, or once deployed, its addresses and a link to its stack in Dockhand
+// Deploy, or once deployed, its addresses and a link to manage its stack in Dockhand
 // (state: null while Dockhand or the routes are loading, or when Dockhand
 // doesn't answer)
 export function TemplateDetails({
   template,
   state,
-  domain,
+  manageUrl,
   onClose,
 }: {
   template: CatalogTemplate | null
   state: TemplateState | null
-  domain: string | null
+  // Its stack in Dockhand, null until the domain and the environment are known
+  manageUrl: string | null
   onClose: () => void
 }) {
   const deployed = state !== null && state.status !== 'not-deployed'
   const urls = state?.urls ?? []
-  const dockhandUrl = domain ? `https://docker.${domain}` : null
   const needs = template ? needsOf(template) : []
   return (
     <Sheet
@@ -174,14 +174,10 @@ export function TemplateDetails({
             </dl>
             <SheetFooter className="mt-auto flex-row justify-end border-t">
               {deployed ? (
-                dockhandUrl ? (
-                  <ButtonLink
-                    href={`${dockhandUrl}/stacks`}
-                    variant="outline"
-                    size="sm"
-                  >
+                manageUrl ? (
+                  <ButtonLink href={manageUrl} variant="outline" size="sm">
                     <ExternalLinkIcon data-icon="inline-start" />
-                    Open in Dockhand
+                    Manage in Dockhand
                   </ButtonLink>
                 ) : null
               ) : (

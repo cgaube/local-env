@@ -35,8 +35,9 @@ export const appUrls = (hosts: string[], domain: string) =>
 // A stack in Dockhand: its name and its state (running, stopped, partial…)
 export type DockhandStack = { name: string; status: string }
 
-// The stacks topic of the dashboard's /api/events: the stacks in Dockhand, or
-// not available when Dockhand doesn't answer
+// The stacks topic of the dashboard's /api/events: the stacks in Dockhand and
+// the id of its local environment (for a link to them), or not available when
+// Dockhand doesn't answer
 export type StacksResponse =
-  | { available: true; stacks: DockhandStack[] }
+  | { available: true; environmentId: number; stacks: DockhandStack[] }
   | { available: false }

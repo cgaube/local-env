@@ -14,9 +14,10 @@ their secrets from the vault.
   narrows the rows, and pages of 10 to 100 rows follow (50 by default).
 - A row shows the template with its description and categories, its source, its
   status and its addresses, then **Deploy** (until a stack of the template's
-  name exists) and **Details**. The title and **Details** open a details pane
-  with what a deploy needs, and, once deployed, **Running** or **Stopped** and a
-  link to Dockhand. The Tools, Profiles and Skills tables share the same cells
+  name exists) or **Manage** (a link to the stack in Dockhand), and **Details**.
+  The title and **Details** open a details pane with what a deploy needs, and,
+  once deployed, **Running** or **Stopped** and **Manage in Dockhand**. The
+  Tools, Profiles and Skills tables share the same cells
   (`features/table-cells`).
 - **Deploy** opens the terminal sheet and runs
   `local-env deploy <source>/<folder>` on the Mac
@@ -68,6 +69,10 @@ state of the compose containers (`volumes/proxy/projects.json`).
   a `VIRTUAL_HOST` to the `local-env` network.
 - Users deploy from the dashboard (`local-env deploy`), not from Dockhand's
   Templates page, which can not give a stack its secrets.
+- The dashboard does not stop, start or remove a stack: **Manage** opens
+  Dockhand's Stacks page, searched for the stack's name and opened (`search` and
+  `expand`), in the local environment. The id of that environment comes from
+  Dockhand with the stacks (`stacks` topic), never a fixed `1`.
 - `update` and `sources sync` use the deployed version as the base of a
   three-way merge, so the user's edits stay.
 

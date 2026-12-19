@@ -27,6 +27,10 @@ proxy, including the containers that no app of your sources deployed: a stack
 that you made in Dockhand, or a container that you started with a
 `VIRTUAL_HOST`.
 
+Once an app is deployed, its row has a **Manage** button (and the details have
+**Manage in Dockhand**). It opens Dockhand on that app's stack: stop or start
+it, read its logs, edit it or remove it there.
+
 The dashboard needs `local-env start` to run things on your computer. Without
 it, use the terminal.
 
