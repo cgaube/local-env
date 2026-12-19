@@ -52,14 +52,15 @@ export type AgentState =
   | { available: true; version: string; run: RunState | null }
   | { available: false; version: null; run: null }
 
-// GET /events of the agent: one line of JSON per change, for the dashboard
+// GET /events of the agent: Server-Sent Events, one `data:` frame of JSON per
+// change (readAgentFrames parses them), for the dashboard
 // server, which sends its pages the topic again. tools and sources: a file
 // changed on the Mac (installed.json, a git pull), which the container can't
 // see on every Docker engine; skills: volumes/skills or ~/.agents/skills
 // changed; mcp: volumes/mcp changed; hostRoutes: `proxy add` or remove, or
 // the agent's sweep, wrote volumes/proxy/host-routes.json (the container can't
 // see that file's events on every Docker engine); run: a run started or ended.
-// An empty line comes first.
+// A comment frame comes first.
 export type AgentEventTopic =
   | 'tools'
   | 'sources'
@@ -356,3 +357,27 @@ export const MCP_ACTIONS = [
 export type McpActionResult =
   | { ok: true; message: string }
   | { ok: false; error: { code: string; message: string } }
+
+// The events in the text read so far, and the text of a frame that is not
+// complete yet. Comment frames (`: open`) are not events.
+export const readAgentFrames = (
+  buffer: string,
+): { events: AgentEvent[]; rest: string } => {
+  const frames = buffer.split('\n\n')
+  const rest = frames.pop() ?? ''
+  const events: AgentEvent[] = []
+  for (const frame of frames) {
+    const data = frame
+      .split('\n')
+      .filter((line) => line.startsWith('data:'))
+      .map((line) => line.slice(5).trimStart())
+      .join('\n')
+    if (!data) continue
+    try {
+      events.push(JSON.parse(data) as AgentEvent)
+    } catch {
+      // Not an event
+    }
+  }
+  return { events, rest }
+}

@@ -2,9 +2,10 @@
 // for the dashboard, which can't run anything on the Mac itself. Only the
 // dashboard holds the token (volumes/agent/token, mounted into it alone).
 //   GET /status   -> the version and the current or last run
-//   GET /events   -> a line of JSON per change: { topic } (tools, sources:
-//                    the folders it watches on the Mac; run: a run started
-//                    or ended). Kept open: the dashboard server reads it.
+//   GET /events   -> Server-Sent Events, one `data: { topic }` per change
+//                    (tools, sources: the folders it watches on the Mac;
+//                    run: a run started or ended). Kept open: the dashboard
+//                    server reads it.
 //   GET /skills   -> the skills of the sources and of the Mac (skills/report.ts)
 //   POST /skills/<action> -> install, remove, keep, agent: JSON in,
 //                    { ok, message | error } out; 400 for input the page
@@ -172,7 +173,7 @@ export const startAgentServer = ({
 
   const emit = (topic: AgentEventTopic) => {
     onChange?.(topic)
-    const line = encoder.encode(`${JSON.stringify({ topic })}\n`)
+    const line = encoder.encode(`data: ${JSON.stringify({ topic })}\n\n`)
     for (const listener of listeners) {
       try {
         listener.enqueue(line)
@@ -212,14 +213,19 @@ export const startAgentServer = ({
         start(controller) {
           self = controller
           listeners.add(controller)
-          // An empty line: Bun sends the headers with the first bytes
-          controller.enqueue(encoder.encode('\n'))
+          // A comment: Bun sends the headers with the first bytes
+          controller.enqueue(encoder.encode(': open\n\n'))
         },
         cancel() {
           listeners.delete(self)
         },
       }),
-      { headers: { 'Content-Type': 'application/x-ndjson' } },
+      {
+        headers: {
+          'Content-Type': 'text/event-stream',
+          'Cache-Control': 'no-cache',
+        },
+      },
     )
   }
 

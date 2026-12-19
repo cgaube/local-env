@@ -56,11 +56,12 @@ import {
 import { tryReadSourceManifest } from './source-manifest.js'
 import { type StacksResponse } from './catalog.js'
 import { listTemplates } from './templates.js'
-import type {
-  AgentEvent,
-  LoginsResponse,
-  McpActionResult,
-  SkillsActionResult,
+import {
+  readAgentFrames,
+  type AgentEvent,
+  type LoginsResponse,
+  type McpActionResult,
+  type SkillsActionResult,
 } from './agent-protocol.js'
 
 const ROUTES_FILE = '/routes/routes.json'
@@ -464,16 +465,10 @@ const followAgent = async () => {
         let buffer = ''
         for await (const chunk of response.body) {
           buffer += decoder.decode(chunk, { stream: true })
-          const lines = buffer.split('\n')
-          buffer = lines.pop() ?? ''
-          for (const line of lines) {
-            if (!line) continue
-            try {
-              const { topic } = JSON.parse(line) as AgentEvent
-              for (const name of AGENT_TOPICS[topic] ?? []) publish(name)
-            } catch {
-              // Not an event
-            }
+          const read = readAgentFrames(buffer)
+          buffer = read.rest
+          for (const { topic } of read.events) {
+            for (const name of AGENT_TOPICS[topic] ?? []) publish(name)
           }
         }
       }
