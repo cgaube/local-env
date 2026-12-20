@@ -10,6 +10,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '#ui/components/ui/sheet'
+import { SkillContentButton } from '#ui/features/skills/skill-content-dialog'
 import { RepositoryName } from '#ui/features/repository-name'
 import type { SkillOrigin } from '#services/dashboard/agent-protocol.ts'
 
@@ -145,7 +146,10 @@ export function SkillSheet({
               ) : null}
               <Detail label="Folder">
                 {skill.folder ? (
-                  <code className="font-mono text-xs">{skill.folder}</code>
+                  <span className="flex flex-col items-start gap-2">
+                    <code className="font-mono text-xs">{skill.folder}</code>
+                    <SkillContentButton name={skill.name} />
+                  </span>
                 ) : (
                   <span className="text-muted-foreground">Not installed</span>
                 )}

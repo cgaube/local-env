@@ -132,6 +132,15 @@ export const skillKey = ({
 }: Pick<CatalogSkillRow, 'name' | 'source' | 'repository'>) =>
   `${source}\0${repository}\0${name}`
 
+// The SKILL.md of an installed skill, read on the Mac by the agent
+export const fetchSkillContent = async (name: string): Promise<string> => {
+  const response = await fetch(
+    `/api/skills/content?name=${encodeURIComponent(name)}`,
+  )
+  if (!response.ok) throw new Error(`Couldn't read ${name}: ${response.status}`)
+  return ((await response.json()) as { content: string }).content
+}
+
 // The tabs of the page: the catalog first. The agents are in a sheet.
 export const SKILLS_TABS = ['catalog', 'other'] as const
 export type SkillsTab = (typeof SKILLS_TABS)[number]

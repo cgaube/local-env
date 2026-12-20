@@ -1,4 +1,4 @@
-import { existsSync, lstatSync } from 'fs'
+import { existsSync, lstatSync, readFileSync } from 'fs'
 import { homedir } from 'os'
 import { join } from 'path'
 import type {
@@ -241,5 +241,16 @@ export const steadySkillsReport = (
     if (last && (await locked())) return last
     last = await build()
     return last
+  }
+}
+
+// The SKILL.md of a skill on the Mac, for the page's content modal. Only a
+// plain skill name: no path leaves the skills folder.
+export const readSkillContent = (name: string): string | null => {
+  if (!/^[\w.-]+$/.test(name) || name.startsWith('.')) return null
+  try {
+    return readFileSync(join(sharedSkillPath(name), 'SKILL.md'), 'utf8')
+  } catch {
+    return null
   }
 }

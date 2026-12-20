@@ -194,6 +194,7 @@ describe('agent server', () => {
           actions.push([action, body])
           return { ok: true, message: 'Installed pdf' }
         },
+        content: (name) => (name === 'pdf' ? '# PDF skill' : null),
       },
     })
     const url = (path: string) => `http://127.0.0.1:${server.port}${path}`
@@ -207,6 +208,15 @@ describe('agent server', () => {
     try {
       const report = await fetch(url('/skills'), { headers: auth })
       expect(await report.json()).toMatchObject({ skills: [] })
+
+      const content = await fetch(url('/skills/content?name=pdf'), {
+        headers: auth,
+      })
+      expect(await content.json()).toEqual({ content: '# PDF skill' })
+      const missing = await fetch(url('/skills/content?name=nope'), {
+        headers: auth,
+      })
+      expect(missing.status).toBe(404)
 
       const installed = await post('/skills/install', { name: 'pdf' })
       expect(await installed.json()).toEqual({

@@ -234,6 +234,27 @@ const readFromAgent = async (path: string) => {
 // The skills of the sources and of the Mac
 const readSkills = () => readFromAgent('skills')
 
+// The SKILL.md of an installed skill, for the Skills page's content modal
+const readSkillContent = async (name: string | null) => {
+  const token = readAgentToken()
+  if (!token || !name) return new Response('Not found', { status: 404 })
+  try {
+    const response = await fetch(
+      `${AGENT_URL}/skills/content?name=${encodeURIComponent(name)}`,
+      {
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(10_000),
+      },
+    )
+    return new Response(response.ok ? await response.text() : 'Not found', {
+      status: response.ok ? 200 : 404,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  } catch {
+    return new Response('The agent did not answer', { status: 503 })
+  }
+}
+
 // The MCP servers of the sources and the agents of the Mac
 const readMcp = () => readFromAgent('mcp')
 
@@ -657,6 +678,9 @@ Bun.serve<TerminalSocket>({
     }
     if (pathname === '/api/config') return Response.json({ domain: DOMAIN })
     if (pathname === '/api/logins') return readLogins()
+    if (pathname === '/api/skills/content' && request.method === 'GET') {
+      return readSkillContent(new URL(request.url).searchParams.get('name'))
+    }
     if (pathname.startsWith('/api/skills/')) {
       return runAgentAction(
         request,

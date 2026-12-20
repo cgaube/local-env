@@ -7,6 +7,8 @@
 //                    run: a run started or ended). Kept open: the dashboard
 //                    server reads it.
 //   GET /skills   -> the skills of the sources and of the Mac (skills/report.ts)
+//   GET /skills/content?name=<skill> -> { content }: the SKILL.md on the Mac,
+//                    404 when the skill is not there
 //   POST /skills/<action> -> install, remove, keep, agent: JSON in,
 //                    { ok, message | error } out; 400 for input the page
 //                    can't send (skills/actions.ts)
@@ -145,6 +147,8 @@ export const startAgentServer = ({
   skills?: {
     report: () => Promise<SkillsReport>
     act: (action: string, body: unknown) => Promise<SkillsActionResult>
+    // The SKILL.md of an installed skill, null when there is none
+    content: (name: string) => string | null
   }
   // GET /mcp and POST /mcp/<action>. act throws an error named McpInputError
   // for input the page can't send.
@@ -355,6 +359,13 @@ export const startAgentServer = ({
       }
       if (pathname === '/host-routes' && hostRoutes) {
         return Response.json(hostRoutes())
+      }
+      if (pathname === '/skills/content' && skills) {
+        const name = new URL(request.url).searchParams.get('name') ?? ''
+        const content = skills.content(name)
+        return content === null
+          ? new Response('Not found', { status: 404 })
+          : Response.json({ content })
       }
       for (const [prefix, topic, inputError] of [
         ['skills', skills, 'SkillsInputError'],

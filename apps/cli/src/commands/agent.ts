@@ -8,7 +8,11 @@ import { buildLoginsReport } from '#cli/logins/report.js'
 import { parseMcpAction, runMcpAction } from '#cli/mcp/actions.js'
 import { buildMcpReport, steadyMcpReport } from '#cli/mcp/report.js'
 import { isMcpLocked, MCP_DIR } from '#cli/mcp/state.js'
-import { buildSkillsReport, steadySkillsReport } from '#cli/skills/report.js'
+import {
+  buildSkillsReport,
+  readSkillContent,
+  steadySkillsReport,
+} from '#cli/skills/report.js'
 import { parseSkillsAction, runSkillsAction } from '#cli/skills/actions.js'
 import { isSkillsLocked, SKILLS_DIR } from '#cli/skills/state.js'
 import { homedir } from 'node:os'
@@ -81,6 +85,7 @@ export const agentCommand = new LocalEnvCommand('agent', {
           report: steadySkillsReport(buildSkillsReport, isSkillsLocked),
           act: (action, body) =>
             runSkillsAction(parseSkillsAction(action, body)),
+          content: readSkillContent,
         },
         mcp: {
           report: steadyMcpReport(buildMcpReport, isMcpLocked),
