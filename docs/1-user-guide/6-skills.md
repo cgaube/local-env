@@ -51,6 +51,9 @@ dashboard: it updates all your skills in one step.
 > edited skill on the Skills page show a warning. To change a skill for
 > yourself, copy it under a new name.
 
+To read what an installed skill tells your agents, open its details on the
+Skills page and choose **View content**: the modal shows its `SKILL.md`.
+
 ## Skills of your own
 
 local-env never changes a skill that it did not install. The Skills page shows
