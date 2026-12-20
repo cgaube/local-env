@@ -1,5 +1,19 @@
 # local-env
 
+## 0.17.0
+
+### Minor Changes
+
+- 7d5c0b4: The details of an installed skill on the Skills page have a **View
+  content** button that shows its SKILL.md in a modal.
+
+### Patch Changes
+
+- 4bebe9f: `local-env update` upgrades the Galaxy collections at most once a
+  day, so later updates are faster.
+- 876499c: The Apps page has a **Manage** button on each deployed app. It opens
+  that app's stack in Dockhand, where you can stop, start or remove it.
+
 ## 0.16.0
 
 ### Minor Changes
