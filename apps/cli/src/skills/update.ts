@@ -3,6 +3,8 @@ import { tmpdir } from 'os'
 import { join } from 'path'
 import { skillAgents } from '#cli/skills/agents.js'
 import {
+  type Checked,
+  checkRepositories,
   disposeAll,
   type Fetched,
   fetchRepositories,
@@ -21,6 +23,7 @@ import {
   type Changes,
   type DiskSkill,
   type Offer,
+  type PlanInput,
   planSkills,
   type SkillsPlan,
   skillsToCompare,
@@ -28,6 +31,7 @@ import {
 } from '#cli/skills/plan.js'
 import {
   folderDigest,
+  type OwnedSkill,
   readCatalog,
   readInstalled,
   readPicked,
@@ -197,8 +201,101 @@ const dropStalePicks = () => {
   )
 }
 
+// The repositories that offer each skill
+const offersOf = (fetched: Fetched[]) => {
+  const offers = new Map<string, Offer[]>()
+  for (const { entry } of fetched) {
+    for (const { name } of entry.skills) {
+      offers.set(name, [
+        ...(offers.get(name) ?? []),
+        {
+          source: entry.source,
+          repository: entry.repository,
+          fresh: !entry.error,
+        },
+      ])
+    }
+  }
+  return offers
+}
+
+// Fetches the repositories that changed since the last fetch. The others
+// keep their catalog entry, with no clone.
+const fetchChanged = async (checked: Checked[]): Promise<Fetched[]> => {
+  const changed = checked.filter(({ known }) => !known)
+  const fetched = await fetchRepositories(
+    changed.map(({ listed }) => listed),
+    { commits: changed.map(({ commit }) => commit) },
+  )
+  return checked.map(
+    ({ listed, known }) =>
+      (known
+        ? { listed, handle: null, error: null, entry: known }
+        : fetched.shift())!,
+  )
+}
+
+// An unchanged repository is fetched after all when the plan needs its files:
+// to install, adopt or link a skill, or to compare one whose folder or
+// recorded commit no longer proves it is the repository's copy
+const fetchNeeded = async (
+  fetched: Fetched[],
+  input: PlanInput,
+  paths: Map<string, { path: string }>,
+) => {
+  const commitOf = ({ source, repository }: Offer) =>
+    fetched.find(
+      ({ listed }) => listed.owner === source && listed.source === repository,
+    )?.entry.commit
+  const unsure = new Set(
+    skillsToCompare(input)
+      .filter(({ name, offer }) => {
+        const owned = input.owned[name]
+        return (
+          !owned?.commit ||
+          owned.commit !== commitOf(offer) ||
+          owned.digest !== folderDigest(paths.get(name)!.path)
+        )
+      })
+      .map(({ name }) => name),
+  )
+  const plan = planSkills(input, { changed: unsure, edited: new Set() })
+  const needed = [...plan.install, ...plan.update, ...plan.link, ...plan.adopt]
+  const missing = fetched.filter(
+    ({ listed, handle, error }) =>
+      !handle &&
+      !error &&
+      needed.some(
+        ({ offer }) =>
+          offer.source === listed.owner && offer.repository === listed.source,
+      ),
+  )
+  const again = await fetchRepositories(
+    missing.map(({ listed }) => listed),
+    { commits: missing.map(({ entry }) => entry.commit ?? null) },
+  )
+  missing.forEach((from, index) => {
+    fetched[fetched.indexOf(from)] = again[index]!
+  })
+}
+
+// A managed skill of a repository that moved on with the same skills is
+// still the copy of its new commit
+const moveOwned = (owned: Record<string, OwnedSkill>, checked: Checked[]) => {
+  for (const skill of Object.values(owned)) {
+    const moved = checked.find(
+      ({ listed, movedFrom }) =>
+        movedFrom === skill.commit &&
+        listed.owner === skill.source &&
+        listed.source === skill.repository,
+    )
+    if (moved?.movedFrom) skill.commit = moved.commit!
+  }
+  return owned
+}
+
 // The skills update (architecture/skills.md): fetches every listed
-// repository, writes the catalog, installs the skills of your profile and
+// repository whose skills changed, writes the catalog, installs the skills of your profile and
 // the ones you picked (taking over those already on disk from a listed
 // repository), removes the managed skills that nothing wants now, installs
 // again the managed skills that differ from their repository (local edits
@@ -224,37 +321,12 @@ export const runSkillsUpdate = async ({
   logger.group('Skills')
 
   return withSkillsLock(async () => {
-    const fetched = await fetchRepositories(repositories)
+    const checked = await checkRepositories(repositories)
+    const fetched = await fetchChanged(checked)
     try {
-      writeCatalog(fetched.map(({ entry }) => entry))
-      for (const { listed, entry, error } of fetched) {
-        if (error) {
-          logger.warn(`${listed.source} could not be fetched: ${error.message}`)
-          continue
-        }
-        const missing = (listed.skills ?? []).filter(
-          (name) => !entry.skills.some((skill) => skill.name === name),
-        )
-        logger.success(
-          `${listed.source}: ${entry.skills.length} skill${entry.skills.length === 1 ? '' : 's'}${missing.length > 0 ? ` (not found: ${missing.join(', ')})` : ''}`,
-        )
-      }
-
-      const offers = new Map<string, Offer[]>()
-      for (const { entry, handle } of fetched) {
-        for (const { name } of entry.skills) {
-          offers.set(name, [
-            ...(offers.get(name) ?? []),
-            {
-              source: entry.source,
-              repository: entry.repository,
-              fresh: handle !== null,
-            },
-          ])
-        }
-      }
       const agents = await skillAgents()
       const linkedAgents = agents.targets.filter((id) => id !== SHARED_AGENT)
+      const offers = offersOf(fetched)
       const onDisk = (await listInstalledSkills()).filter(
         ({ status }) => status !== 'missing',
       )
@@ -293,11 +365,28 @@ export const runSkillsUpdate = async ({
       const input = {
         offers,
         wanted,
-        owned: readInstalled(),
+        owned: moveOwned(readInstalled(), checked),
         disk,
         linkedAgents,
         now: new Date().toISOString(),
       }
+      await fetchNeeded(fetched, input, paths)
+      // A fetch may have failed: its skills can't be installed
+      input.offers = offersOf(fetched)
+      writeCatalog(fetched.map(({ entry }) => entry))
+      for (const { listed, handle, entry, error } of fetched) {
+        if (error) {
+          logger.warn(`${listed.source} could not be fetched: ${error.message}`)
+          continue
+        }
+        const missing = (listed.skills ?? []).filter(
+          (name) => !entry.skills.some((skill) => skill.name === name),
+        )
+        logger.success(
+          `${listed.source}: ${entry.skills.length} skill${entry.skills.length === 1 ? '' : 's'}${handle ? '' : ' (unchanged)'}${missing.length > 0 ? ` (not found: ${missing.join(', ')})` : ''}`,
+        )
+      }
+
       const changes = await compare(skillsToCompare(input), fetched, paths)
       const plan = planSkills(input, changes)
 
@@ -392,16 +481,21 @@ export const runSkillsUpdate = async ({
       }
       // Each managed skill of a repository fetched now is the repository's
       // copy: its digest is the one that later edits differ from
-      const fresh = new Set(
+      const fresh = new Map(
         fetched
-          .filter(({ error }) => !error)
-          .map(({ listed }) => `${listed.owner}\0${listed.source}`),
+          .filter(({ handle }) => handle)
+          .map(({ listed, entry }) => [
+            `${listed.owner}\0${listed.source}`,
+            entry.commit ?? undefined,
+          ]),
       )
       for (const [name, owned] of Object.entries(plan.owned)) {
         const path = sharedSkillPath(name)
         if (done.failed.includes(name) || !isOnDisk(path)) continue
-        if (!fresh.has(`${owned.source}\0${owned.repository}`)) continue
+        const repository = `${owned.source}\0${owned.repository}`
+        if (!fresh.has(repository)) continue
         owned.digest = folderDigest(path)
+        owned.commit = fresh.get(repository)
       }
       writeInstalled(plan.owned)
       recordSkillEvents(events)
