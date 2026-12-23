@@ -31,6 +31,7 @@ import {
 } from '#cli/skills/plan.js'
 import {
   folderDigest,
+  type OwnedSkill,
   readCatalog,
   readInstalled,
   readPicked,
@@ -278,8 +279,23 @@ const fetchNeeded = async (
   })
 }
 
+// A managed skill of a repository that moved on with the same skills is
+// still the copy of its new commit
+const moveOwned = (owned: Record<string, OwnedSkill>, checked: Checked[]) => {
+  for (const skill of Object.values(owned)) {
+    const moved = checked.find(
+      ({ listed, movedFrom }) =>
+        movedFrom === skill.commit &&
+        listed.owner === skill.source &&
+        listed.source === skill.repository,
+    )
+    if (moved?.movedFrom) skill.commit = moved.commit!
+  }
+  return owned
+}
+
 // The skills update (architecture/skills.md): fetches every listed
-// repository that changed, writes the catalog, installs the skills of your profile and
+// repository whose skills changed, writes the catalog, installs the skills of your profile and
 // the ones you picked (taking over those already on disk from a listed
 // repository), removes the managed skills that nothing wants now, installs
 // again the managed skills that differ from their repository (local edits
@@ -305,7 +321,8 @@ export const runSkillsUpdate = async ({
   logger.group('Skills')
 
   return withSkillsLock(async () => {
-    const fetched = await fetchChanged(await checkRepositories(repositories))
+    const checked = await checkRepositories(repositories)
+    const fetched = await fetchChanged(checked)
     try {
       const agents = await skillAgents()
       const linkedAgents = agents.targets.filter((id) => id !== SHARED_AGENT)
@@ -348,7 +365,7 @@ export const runSkillsUpdate = async ({
       const input = {
         offers,
         wanted,
-        owned: readInstalled(),
+        owned: moveOwned(readInstalled(), checked),
         disk,
         linkedAgents,
         now: new Date().toISOString(),

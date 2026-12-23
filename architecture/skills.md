@@ -52,9 +52,10 @@ and the disk, with no network (`report.ts`).
 - Never touch a skill that local-env did not install. `installed.json` records
   the ones it did.
 - `plan.ts` is pure: it does no I/O. Put the decisions there.
-- A repository is skipped only when its commit, `ref` and `skills` list match
-  the last successful fetch. A managed skill of it needs no clone only while its
-  folder has the digest recorded at that commit.
+- A repository is skipped only when its `ref` and `skills` list match the last
+  successful fetch, and its commit is the same or its skill folders are. A
+  managed skill of it needs no clone only while its folder has the digest
+  recorded at that commit.
 - A skill change writes a `skill` log record that only the company's endpoint
   gets (`shared` is false).
 - Tests run the real library on local git repositories with a temporary `HOME`
@@ -74,6 +75,11 @@ and the disk, with no network (`report.ts`).
   install ran a clone of each. `git ls-remote` costs one request, transfers no
   files, and works with any git host and login, with no API rate limit. When it
   fails, the clone runs and says why.
+- **Compare the skill folders, not only the commit.** A code repository moves on
+  with every change. git already hashes each folder, so two file lists with no
+  file contents say whether a skill changed. `npx skills update` compares the
+  same hashes through the GitHub API, which needs a token and only covers
+  GitHub.
 - **Global skills only.** Project skills belong to each code repository.
 - **Only the sources fill the catalog.** The dashboard shows what the company
   offers. An employee can already run `npx skills add` for anything else.
@@ -154,6 +160,8 @@ and the disk, with no network (`report.ts`).
 
 ## Limits
 
+- A file outside its folder that a skill reaches through a symlink does not
+  count as a change of the skill.
 - `detectAgents()` finds an agent by its folder in the home folder. An agent
   that never ran gets the skills when its folder exists.
 - local-env does not record a manual `npx skills` run. Such a run sends the

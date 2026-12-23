@@ -45,10 +45,11 @@ An entry of `skills` in the manifest is the repository, or a mapping with a
 - `ref` pins the repository to a tag, a branch or a commit. Without it, each
   update gets the default branch.
 
-An update first asks each repository for its commit (`git ls-remote`), and
-clones it only when the commit or its manifest entry changed, or when a skill of
-it must be installed or repaired. A repository that is a folder on the computer
-is read each time.
+An update first asks each repository for its commit (`git ls-remote`). When the
+commit moved, it downloads the list of files to see whether a folder with a
+`SKILL.md` changed. It clones the repository only when one did, when its
+manifest entry changed, or when a skill of it must be installed or repaired. A
+repository that is a folder on the computer is read each time.
 
 local-env clones each repository with the git login of the computer, as
 `npx skills add` does. A private repository works when the employee can clone

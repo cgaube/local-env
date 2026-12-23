@@ -48,7 +48,7 @@ const sshEnv = (cli: Awaited<ReturnType<typeof createCli>>) => {
   writeFileSync(ssh, '#!/bin/sh\nfor last; do :; done\neval "$last"\n', {
     mode: 0o755,
   })
-  return { GIT_SSH_COMMAND: ssh, GIT_SSH_VARIANT: 'simple' }
+  return { GIT_SSH_COMMAND: ssh, GIT_SSH_VARIANT: 'ssh' }
 }
 
 const update = (cli: Awaited<ReturnType<typeof createCli>>) =>
@@ -134,6 +134,12 @@ describe.concurrent('local-env skills update', () => {
     expect(edited.output).toContain('Updated hello')
     expect(edited.output).not.toContain('(unchanged)')
 
+    // A commit that touches no skill folder
+    skills.commit({ 'src/app.ts': 'code\n' })
+    const moved = await run()
+    expect(moved.output).toContain('2 skills (unchanged)')
+    expect(moved.output).toContain('Skills up to date')
+
     wantSkills(cli, ['hello', 'world'])
     const wanted = await run()
     expect(wanted.output).toContain('Installed world')
@@ -143,7 +149,7 @@ describe.concurrent('local-env skills update', () => {
     expect(changed.output).toContain('Updated hello')
     expect(changed.output).not.toContain('(unchanged)')
     expect(readSharedSkill(cli, 'hello')).toBe(skillFile('hello', 'Hi.'))
-    // Five runs of the CLI
+    // Six runs of the CLI
   }, 30_000)
 
   test('installs a changed skill again, over local edits', async () => {

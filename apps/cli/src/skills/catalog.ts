@@ -25,7 +25,7 @@ import {
   withSkillsLock,
   writeCatalog,
 } from '#cli/skills/state.js'
-import { remoteCommit } from '#cli/skills/remote.js'
+import { remoteCommit, sameSkills } from '#cli/skills/remote.js'
 import { canRedraw } from '#cli/utils/task.js'
 
 // A repository that a source lists in its manifest
@@ -148,12 +148,16 @@ export type Checked = {
   listed: ListedRepository
   // The commit of the repository now, or null when git can't tell
   commit: string | null
-  // The last fetch, when it is of this commit and of the same manifest
-  // entry: its skills are still the ones of the repository
+  // The last fetch, at the commit of now, when its skills are still the ones
+  // of the repository
   known: CatalogRepository | null
+  // The commit of that fetch, when the repository moved on with the same
+  // skills
+  movedFrom: string | null
 }
 
-// Asks each repository for its commit, with no clone
+// Asks each repository for its commit, then, when it moved, for the file
+// lists that say whether its skills did. No clone.
 export const checkRepositories = async (
   repositories: ListedRepository[],
 ): Promise<Checked[]> => {
@@ -163,16 +167,26 @@ export const checkRepositories = async (
   progress?.start('Checking skill repositories')
   await inParallel(repositories, async (listed, index) => {
     const commit = await remoteCommit(listed)
-    const known = previous.find(
+    const last = previous.find(
       (entry) =>
         sameEntry(entry, listed) &&
         !entry.error &&
-        commit !== null &&
-        entry.commit === commit &&
         entry.ref === listed.ref &&
         JSON.stringify(entry.only) === JSON.stringify(listed.skills),
     )
-    results[index] = { listed, commit, known: known ?? null }
+    let known: CatalogRepository | null = null
+    let movedFrom: string | null = null
+    if (commit && last?.commit === commit) {
+      known = last
+    } else if (
+      commit &&
+      last?.commit &&
+      (await sameSkills(listed, last.commit, commit))
+    ) {
+      known = { ...last, commit }
+      movedFrom = last.commit
+    }
+    results[index] = { listed, commit, known, movedFrom }
   })
   progress?.clear()
   return results
