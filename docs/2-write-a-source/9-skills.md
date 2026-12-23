@@ -36,11 +36,19 @@ An entry of `skills` in the manifest is the repository, or a mapping with a
 - `source` is what `npx skills add` accepts: `owner/repo` on GitHub, a git URL
   (`https://git.acme.com/ai/skills.git`, `git@git.acme.com:ai/skills.git`), or
   the URL of one skill folder.
+- When your skills live in a repository that holds other things, such as your
+  application code, name their folder (`acme/app/skills`). local-env then
+  downloads only that folder, not the whole repository.
 - `skills` gives only some skills of the repository, by name. A public
   repository can hold many skills, examples and templates among them: name the
   skills that you want.
 - `ref` pins the repository to a tag, a branch or a commit. Without it, each
   update gets the default branch.
+
+An update first asks each repository for its commit (`git ls-remote`), and
+clones it only when the commit or its manifest entry changed, or when a skill of
+it must be installed or repaired. A repository that is a folder on the computer
+is read each time.
 
 local-env clones each repository with the git login of the computer, as
 `npx skills add` does. A private repository works when the employee can clone

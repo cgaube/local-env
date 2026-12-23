@@ -21,7 +21,7 @@ current with `local-env skills update`. The guides give the details:
 ```mermaid
 flowchart TD
   A[Take the skills lock] --> B[Read the manifests of all sources,<br/>the skills of your profile and your picks]
-  B --> C[Fetch each repository, 4 at a time<br/>one spinner with a count]
+  B --> C[Ask each repository for its commit, then clone<br/>those that changed or whose files the plan needs]
   C --> D[Write catalog.json<br/>a failed fetch keeps the skills of the last one]
   D --> E[Read the disk: listSkills, installed.json, the agents]
   E --> F[Stage a copy of each skill to compare<br/>with the same handle]
@@ -52,6 +52,9 @@ and the disk, with no network (`report.ts`).
 - Never touch a skill that local-env did not install. `installed.json` records
   the ones it did.
 - `plan.ts` is pure: it does no I/O. Put the decisions there.
+- A repository is skipped only when its commit, `ref` and `skills` list match
+  the last successful fetch. A managed skill of it needs no clone only while its
+  folder has the digest recorded at that commit.
 - A skill change writes a `skill` log record that only the company's endpoint
   gets (`shared` is false).
 - Tests run the real library on local git repositories with a temporary `HOME`
@@ -67,6 +70,10 @@ and the disk, with no network (`report.ts`).
 - **A library in the binary, not the `skills` CLI.** The library never prompts
   or prints, and gives typed `SKILLS_*` errors. local-env needs no Node and
   downloads nothing at run time.
+- **Ask before cloning.** A catalog can list many repositories, and every
+  install ran a clone of each. `git ls-remote` costs one request, transfers no
+  files, and works with any git host and login, with no API rate limit. When it
+  fails, the clone runs and says why.
 - **Global skills only.** Project skills belong to each code repository.
 - **Only the sources fill the catalog.** The dashboard shows what the company
   offers. An employee can already run `npx skills add` for anything else.

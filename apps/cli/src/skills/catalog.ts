@@ -20,8 +20,12 @@ import {
   type CatalogRepository,
   readCatalog,
   readPicked,
+  SkillsBusyError,
   type SkillsError,
+  withSkillsLock,
+  writeCatalog,
 } from '#cli/skills/state.js'
+import { remoteCommit } from '#cli/skills/remote.js'
 import { canRedraw } from '#cli/utils/task.js'
 
 // A repository that a source lists in its manifest
@@ -71,7 +75,8 @@ export const wantedSkillsWithPicks = (): WantedSkills => {
 
 export type Fetched = {
   listed: ListedRepository
-  // The fetched repository, until disposed; null when the fetch failed
+  // The fetched repository, until disposed; null when the fetch failed, or
+  // when it did not change and nothing needs its files
   handle: SkillSource | null
   error: SkillsError | null
   entry: CatalogRepository
@@ -99,11 +104,14 @@ export const metadataText = (
 const catalogEntry = (
   listed: ListedRepository,
   handle: SkillSource,
+  commit: string | null,
 ): CatalogRepository => ({
   source: listed.owner,
   repository: listed.source,
   ref: listed.ref,
   fetchedAt: new Date().toISOString(),
+  commit,
+  only: listed.skills,
   error: null,
   skills: handle.skills
     .filter(({ name }) => !listed.skills || listed.skills.includes(name))
@@ -116,8 +124,59 @@ const catalogEntry = (
     .sort((a, b) => a.name.localeCompare(b.name)),
 })
 
-// At most this many clones at once
+// At most this many clones, or questions to a remote, at once
 const PARALLEL_FETCHES = 4
+
+// Each item through `run`, a few at a time
+const inParallel = async <T>(
+  items: T[],
+  run: (item: T, index: number) => Promise<void>,
+) => {
+  let next = 0
+  const worker = async () => {
+    while (next < items.length) {
+      const index = next++
+      await run(items[index]!, index)
+    }
+  }
+  await Promise.all(
+    Array.from({ length: Math.min(PARALLEL_FETCHES, items.length) }, worker),
+  )
+}
+
+export type Checked = {
+  listed: ListedRepository
+  // The commit of the repository now, or null when git can't tell
+  commit: string | null
+  // The last fetch, when it is of this commit and of the same manifest
+  // entry: its skills are still the ones of the repository
+  known: CatalogRepository | null
+}
+
+// Asks each repository for its commit, with no clone
+export const checkRepositories = async (
+  repositories: ListedRepository[],
+): Promise<Checked[]> => {
+  const previous = readCatalog()
+  const results: Checked[] = []
+  const progress = canRedraw() ? spinner({ withGuide: false }) : null
+  progress?.start('Checking skill repositories')
+  await inParallel(repositories, async (listed, index) => {
+    const commit = await remoteCommit(listed)
+    const known = previous.find(
+      (entry) =>
+        sameEntry(entry, listed) &&
+        !entry.error &&
+        commit !== null &&
+        entry.commit === commit &&
+        entry.ref === listed.ref &&
+        JSON.stringify(entry.only) === JSON.stringify(listed.skills),
+    )
+    results[index] = { listed, commit, known: known ?? null }
+  })
+  progress?.clear()
+  return results
+}
 
 // Fetches every repository at the same time, behind one spinner with a
 // count, then prints a line for each one, in the order of the manifests
@@ -125,7 +184,10 @@ const PARALLEL_FETCHES = 4
 // the last one, which the page still shows.
 export const fetchRepositories = async (
   repositories: ListedRepository[],
-  { quiet = false }: { quiet?: boolean } = {},
+  {
+    quiet = false,
+    commits = [],
+  }: { quiet?: boolean; commits?: (string | null)[] } = {},
 ): Promise<Fetched[]> => {
   const previous = readCatalog()
   const results: Fetched[] = []
@@ -135,15 +197,14 @@ export const fetchRepositories = async (
     `Fetching skill repositories (${done} of ${repositories.length})`
   progress?.start(label())
 
-  const fetchOne = async (index: number) => {
-    const listed = repositories[index]!
+  await inParallel(repositories, async (listed, index) => {
     try {
       const handle = await fetchRepository(listed)
       results[index] = {
         listed,
         handle,
         error: null,
-        entry: catalogEntry(listed, handle),
+        entry: catalogEntry(listed, handle, commits[index] ?? null),
       }
     } catch (failure) {
       const error = toSkillsError(failure)
@@ -164,18 +225,7 @@ export const fetchRepositories = async (
     }
     done += 1
     progress?.message(label())
-  }
-
-  let next = 0
-  const worker = async () => {
-    while (next < repositories.length) await fetchOne(next++)
-  }
-  await Promise.all(
-    Array.from(
-      { length: Math.min(PARALLEL_FETCHES, repositories.length) },
-      worker,
-    ),
-  )
+  })
   progress?.clear()
   return results
 }
@@ -188,13 +238,33 @@ export const disposeAll = async (fetched: Fetched[]) => {
 // a name the manifest gives: the source can't be added
 export class SkillsManifestError extends Error {}
 
+// Adds checked repositories to the catalog, so the skills update that follows
+// does not clone them again. Another run holding the skills lock keeps its
+// catalog: the update clones them then.
+const rememberRepositories = async (fetched: Fetched[]) => {
+  try {
+    await withSkillsLock(async () => {
+      const others = readCatalog().filter(
+        (entry) => !fetched.some(({ listed }) => sameEntry(entry, listed)),
+      )
+      writeCatalog([...others, ...fetched.map(({ entry }) => entry)])
+    })
+  } catch (error) {
+    if (!(error instanceof SkillsBusyError)) throw error
+  }
+}
+
 // For `sources add` and `onboard`: fetches the repositories of the added
 // source before anything is installed
 export const checkSourceSkills = async (name: string) => {
   const manifest = readSourceManifest(resolveInside(SOURCES_DIR, name))
   if (!manifest || manifest.skills.length === 0) return
-  const fetched = await fetchRepositories(
+  const checked = await checkRepositories(
     manifest.skills.map((repository) => ({ ...repository, owner: name })),
+  )
+  const fetched = await fetchRepositories(
+    checked.map(({ listed }) => listed),
+    { commits: checked.map(({ commit }) => commit) },
   )
   try {
     const failed = fetched.find(({ error }) => error)
@@ -213,6 +283,7 @@ export const checkSourceSkills = async (name: string) => {
         )
       }
     }
+    await rememberRepositories(fetched)
   } finally {
     await disposeAll(fetched)
   }

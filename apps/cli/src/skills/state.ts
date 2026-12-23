@@ -39,6 +39,9 @@ export type OwnedSkill = {
   // The folderDigest of its folder once local-env installed or updated it:
   // another digest now means local edits, which the next update resets
   digest?: string
+  // The commit of the repository when the digest was taken: while both still
+  // hold, an update needs no clone
+  commit?: string
 }
 
 export type { SkillsError } from '#services/dashboard/agent-protocol.js'
@@ -60,6 +63,10 @@ export type CatalogRepository = {
   ref: string | null
   // When the skills below were fetched; null when never
   fetchedAt: string | null
+  // The commit they are from, when git gave it, and the skills the manifest
+  // named then: an update with the same ones keeps them
+  commit?: string | null
+  only?: string[] | null
   // Why the last fetch failed. The skills of the fetch before stay.
   error: SkillsError | null
   skills: CatalogSkill[]
