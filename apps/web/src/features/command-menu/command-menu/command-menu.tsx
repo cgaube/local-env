@@ -1,5 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import {
+  BoxesIcon,
   DownloadIcon,
   PlugIcon,
   RefreshCwIcon,
@@ -40,6 +41,11 @@ const RUNS = {
     icon: RefreshCwIcon,
     label: 'Update local-env',
     running: 'Show the update',
+  },
+  apps: {
+    icon: BoxesIcon,
+    label: 'Update apps',
+    running: 'Show the apps update',
   },
   skills: {
     icon: SparklesIcon,

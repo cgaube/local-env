@@ -25,6 +25,13 @@ const BUTTONS = {
     verb: 'update',
     line: 'local-env update',
   },
+  apps: {
+    icon: RefreshCwIcon,
+    label: 'Update apps',
+    running: 'Updating…',
+    verb: 'update the apps',
+    line: 'local-env apps update',
+  },
   skills: {
     icon: RefreshCwIcon,
     // Not the sidebar's Update, which updates everything
@@ -42,7 +49,7 @@ const BUTTONS = {
   },
 } as const
 
-// Runs `local-env install`, `update` or `skills update` in the terminal
+// Runs `local-env install`, `update` or one kind's `update` in the terminal
 // sheet, through the dashboard agent, whenever the user wants: with nothing
 // waiting too. During its run, it opens the terminal.
 export function RunButton({

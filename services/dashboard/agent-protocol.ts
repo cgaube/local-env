@@ -6,6 +6,7 @@ export const AGENT_COMMANDS = [
   'install',
   'update',
   'deploy',
+  'apps',
   'skills',
   'mcp',
 ] as const
@@ -15,14 +16,14 @@ export type AgentCommand = (typeof AGENT_COMMANDS)[number]
 const TEMPLATE_ID = /^[a-z0-9][a-z0-9-]*\/[A-Za-z0-9][A-Za-z0-9._-]*$/
 
 // The arguments of a run, after the command: deploy takes a template, and
-// asks nothing first (the page's Deploy button was the question); skills
-// runs only `skills update`, and mcp only `mcp update`. null when the command can't take what was
-// given: the page never runs anything else.
+// asks nothing first (the page's Deploy button was the question); apps,
+// skills and mcp run only their `update`. null when the command can't take
+// what was given: the page never runs anything else.
 export const runArguments = (
   command: AgentCommand,
   template: unknown,
 ): string[] | null => {
-  if (command === 'skills' || command === 'mcp') {
+  if (command === 'apps' || command === 'skills' || command === 'mcp') {
     return template === undefined ? ['update'] : null
   }
   if (command !== 'deploy') return template === undefined ? [] : null

@@ -17,6 +17,7 @@ const SCRIPTS: Record<AgentCommand, string> = {
   install: 'printf "ready\\n"; read answer; echo "answer:$answer"; exit 3',
   update: 'printf "updating %s %s\\n" "$TERM" "$COLORTERM"; sleep 0.2; exit 0',
   deploy: 'printf "deploying %s\\n" "$*"; exit 0',
+  apps: 'printf "apps %s\\n" "$*"; exit 0',
   skills: 'printf "skills %s\\n" "$*"; exit 0',
   mcp: 'printf "mcp %s\\n" "$*"; exit 0',
 }
@@ -584,6 +585,19 @@ describe('agent server', () => {
     }
   })
 
+  test('runs only apps update for apps', async () => {
+    const server = startServer()
+    const client = await connect(server.port)
+    try {
+      client.send({ type: 'start', command: 'apps' })
+      await client.waitFor(() => lastState(client)?.run?.status === 'exited')
+      expect(client.output()).toContain('apps update')
+    } finally {
+      client.close()
+      await server.stop()
+    }
+  })
+
   test('runs only mcp update for mcp', async () => {
     const server = startServer()
     const client = await connect(server.port)
@@ -604,6 +618,7 @@ describe('agent server', () => {
     { command: 'install', template: 'acme/mail' },
     { command: 'skills', template: 'remove' },
     { command: 'mcp', template: 'remove' },
+    { command: 'apps', template: 'remove' },
   ])('refuses a run with other arguments: %p', async (message) => {
     const server = startServer()
     const client = await connect(server.port)
