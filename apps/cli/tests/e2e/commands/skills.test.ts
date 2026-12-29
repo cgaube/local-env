@@ -41,6 +41,16 @@ const createSkillsCli = async (wanted = ['hello']) => {
   }
 }
 
+// A repository read over ssh, so that git can tell its commit: this ssh runs
+// git here
+const sshEnv = (cli: Awaited<ReturnType<typeof createCli>>) => {
+  const ssh = join(cli.root, 'ssh')
+  writeFileSync(ssh, '#!/bin/sh\nfor last; do :; done\neval "$last"\n', {
+    mode: 0o755,
+  })
+  return { GIT_SSH_COMMAND: ssh, GIT_SSH_VARIANT: 'ssh' }
+}
+
 const update = (cli: Awaited<ReturnType<typeof createCli>>) =>
   cli.run(['skills', 'update'], { env: NO_TTY })
 
@@ -82,6 +92,8 @@ describe.concurrent('local-env skills update', () => {
           repository: skills.dir,
           ref: null,
           fetchedAt: expect.any(String),
+          commit: null,
+          only: null,
           error: null,
           skills: [
             { name: 'hello', description: 'Does hello', path: 'skills/hello' },
@@ -102,6 +114,43 @@ describe.concurrent('local-env skills update', () => {
     expect(result.exitCode).toBe(0)
     expect(result.output).toContain('Skills up to date')
   })
+
+  test('clones a repository again only when it has to', async () => {
+    const { cli, skills, setRepositories } = await createSkillsCli()
+    await using _ = cli
+    const env = { ...NO_TTY, ...sshEnv(cli) }
+    setRepositories(`[ssh://git.test${skills.dir}]`)
+    const run = () => cli.run(['skills', 'update'], { env })
+    const first = await run()
+    expect(first.output).toContain('Installed hello')
+    expect(first.output).not.toContain('(unchanged)')
+
+    const same = await run()
+    expect(same.output).toContain('2 skills (unchanged)')
+    expect(same.output).toContain('Skills up to date')
+
+    writeFileSync(join(sharedSkill(cli, 'hello'), 'SKILL.md'), 'edited\n')
+    const edited = await run()
+    expect(edited.output).toContain('Updated hello')
+    expect(edited.output).not.toContain('(unchanged)')
+
+    // A commit that touches no skill folder
+    skills.commit({ 'src/app.ts': 'code\n' })
+    const moved = await run()
+    expect(moved.output).toContain('2 skills (unchanged)')
+    expect(moved.output).toContain('Skills up to date')
+
+    wantSkills(cli, ['hello', 'world'])
+    const wanted = await run()
+    expect(wanted.output).toContain('Installed world')
+
+    skills.commit({ 'skills/hello/SKILL.md': skillFile('hello', 'Hi.') })
+    const changed = await run()
+    expect(changed.output).toContain('Updated hello')
+    expect(changed.output).not.toContain('(unchanged)')
+    expect(readSharedSkill(cli, 'hello')).toBe(skillFile('hello', 'Hi.'))
+    // Six runs of the CLI
+  }, 30_000)
 
   test('installs a changed skill again, over local edits', async () => {
     const { cli, skills } = await createSkillsCli()
@@ -313,6 +362,22 @@ describe.concurrent('local-env sources add, skills', () => {
     expect(result.output).toContain('Installed hello, for AI tools')
     expect(sharedSkills(cli)).toEqual(['hello'])
   })
+
+  test('clones a repository once when nothing of it is installed', async () => {
+    await using cli = await createAddCli()
+    const skills = createSkillsRepo(cli, 'acme-skills', { hello: 'Hi.' })
+    const acme = cli.createSource('acme')
+    acme.commit({
+      'local-env.yml': `name: acme\nskills: ['ssh://git.test${skills.dir}']\n`,
+    })
+
+    const result = await cli.run(['sources', 'add', acme.dir], {
+      env: { ...NO_TTY, ...sshEnv(cli) },
+    })
+
+    expect(result.exitCode).toBe(0)
+    expect(result.output).toContain('1 skill (unchanged)')
+  }, 30_000)
 
   test('refuses a source that lists a skill its repository does not have', async () => {
     await using cli = await createAddCli()
