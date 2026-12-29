@@ -429,6 +429,21 @@ describe.concurrent('local-env sources remove, skills', () => {
   })
 })
 
+describe.concurrent('local-env update, skills', () => {
+  test('says which skills wait, and installs none', async () => {
+    const { cli, skills } = await createSkillsCli()
+    await using _ = cli
+    machineReady(cli)
+
+    const result = await cli.run(['update', '--dry-run'], { env: NO_TTY })
+
+    expect(result.exitCode).toBe(0)
+    expect(result.output).toContain('local-env skills update')
+    expect(sharedSkills(cli)).toEqual([])
+    expect(skills.dir).toBeDefined()
+  })
+})
+
 describe.concurrent('local-env install, skills', () => {
   test('installs the skills of the profile and the profiles it includes', async () => {
     await using cli = await createCli({ dockhand: provisionedDockhand() })

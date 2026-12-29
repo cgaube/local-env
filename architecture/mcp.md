@@ -11,9 +11,11 @@ into the config file of every AI agent on the Mac, and keeps them current with
 
 - The servers are global (user scope): the agent's own file, such as
   `~/.claude.json` or `~/.cursor/mcp.json`.
-- `install`, `update`, `sources sync`, `sources add`, `sources remove` and
-  `onboard` end with the same step, after the playbook, like skills. When it
-  fails, the step warns and the command goes on.
+- `install`, `sources sync`, `sources add`, `sources remove` and `onboard` end
+  with the same step, after the playbook, like skills. When it fails, the step
+  warns and the command goes on.
+- `update` writes nothing. It says which servers wait, from the definitions and
+  hashes on disk, without the vault: a rotated secret is not seen.
 - local-env never changes an entry that it did not write.
 
 ## How it works

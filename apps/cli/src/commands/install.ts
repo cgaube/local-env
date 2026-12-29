@@ -205,6 +205,8 @@ export type InstallOptions = {
   verbose: boolean
   yes?: boolean
   dryRun: boolean
+  // Upgrade the Galaxy collections already installed
+  upgrade?: boolean
 }
 
 // What an install ran: "the Backend profile", and the counts of its tasks
@@ -358,6 +360,11 @@ export const installCommand = new LocalEnvCommand('install', {
     'Switch your profile and deploy the stacks your tools need without asking',
   )
   .option('-v, --verbose', "Show Ansible's own output", false)
+  .option(
+    '--upgrade',
+    'Upgrade the Galaxy collections your tools use to the newest version their ranges allow',
+    false,
+  )
   .option(
     '--dry-run',
     'Show what would install and the values your tools need, without running anything',

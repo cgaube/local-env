@@ -177,7 +177,7 @@ const syncCommand = new LocalEnvCommand('sync', {
             `No source named "${source}". See \`local-env sources list\`.`,
           )
         }
-        // The same as `update`, without the core stack and the images
+        // Pulls, then applies what changed: apps, skills and MCP servers
         if (options.pull) {
           await pullSources(source ? [source] : undefined)
           // Points Dockhand at the new template lists; a dry run skips it, as

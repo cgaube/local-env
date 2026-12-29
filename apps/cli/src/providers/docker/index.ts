@@ -1,16 +1,10 @@
 import { syncBuildContexts } from '#cli/sources/sources.js'
 import { execCompose, runCompose } from '#cli/utils/exec.js'
 import { logger } from '#cli/utils/logger.js'
-import { runStep } from '#cli/utils/task.js'
-import type { Provider, UpdateOptions } from '#cli/providers/types.js'
-import {
-  findContainerUpdates,
-  updateContainers,
-} from '#cli/providers/docker/container-updates.js'
-import { getLocalEnvironment } from '#cli/providers/docker/environments.js'
+import type { Provider } from '#cli/providers/types.js'
 import { registryTokensStep } from '#cli/logins/registry-tokens.js'
 import { registryLoginsStep } from '#cli/logins/registry.js'
-import { offerStackSync } from '#cli/providers/docker/stack-sync.js'
+import { findPendingSync } from '#cli/providers/docker/stack-sync.js'
 import { autoUpdateStep } from '#cli/providers/docker/steps/auto-update.js'
 import { exposureWarningStep } from '#cli/providers/docker/steps/exposure-warning.js'
 import { localEnvironmentStep } from '#cli/providers/docker/steps/local-environment.js'
@@ -80,58 +74,17 @@ export const refreshDockhand = async () => {
   await registryTokensStep.run()
 }
 
-// Deployed stacks only: `update` refreshes the core stack through compose
-const updateStackImages = async (dryRun: boolean) => {
-  const environment = await getLocalEnvironment()
-  const updates = await runStep('Checking for image updates', () =>
-    findContainerUpdates(environment.id),
-  )
-  if (updates.length === 0) {
-    logger.success('All containers up to date')
-    return []
-  }
-
-  const names = updates.map((update) => update.containerName)
-  if (dryRun) {
-    logger.info(`Updates available for ${names.join(', ')}`)
-    return []
-  }
-
-  const results = await runStep(`Updating ${names.join(', ')}`, () =>
-    updateContainers(
-      environment.id,
-      updates.map((update) => update.containerId),
-    ),
-  )
-  const updated: string[] = []
-  for (const result of results) {
-    if (result.success) {
-      updated.push(result.containerName)
-      logger.success(`Updated ${result.containerName}`)
-    } else {
-      logger.warn(`${result.containerName} failed: ${result.error}`)
-    }
-  }
-  return updated
+const pending = async (options: { dryRun: boolean }) => {
+  const { changed, builds } = await findPendingSync(options)
+  const stacks = [...new Set([...changed, ...builds])]
+  return stacks.length
+    ? [
+        {
+          what: `Apps changed: ${stacks.join(', ')}`,
+          command: 'local-env apps update',
+        },
+      ]
+    : []
 }
 
-const update = async (options: UpdateOptions) => {
-  // The images of ECR registries pull with a token less than 12 hours old
-  if (!options.dryRun) await registryTokensStep.run()
-
-  logger.group('Stacks')
-  // Lists the template changes and syncs only on approval
-  const { applied: synced, rebuilt, failed } = await offerStackSync(options)
-
-  logger.group('Images')
-  const updated = await updateStackImages(options.dryRun)
-
-  return [
-    `Stacks synced: ${synced.length ? synced.join(', ') : 'none'}`,
-    ...(rebuilt.length ? [`Stacks rebuilt: ${rebuilt.join(', ')}`] : []),
-    ...(failed.length ? [`Rebuild failed: ${failed.join(', ')}`] : []),
-    `Images updated: ${updated.length ? updated.join(', ') : 'none'}`,
-  ]
-}
-
-export const dockerProvider: Provider = { name: 'docker', provision, update }
+export const dockerProvider: Provider = { name: 'docker', provision, pending }

@@ -52,8 +52,8 @@ a terminal.
 
 - Dockhand, at `https://docker.dev.test`, manages the app's stack: its logs, its
   containers, its variables. Change it there.
-- When your team changes the app, `local-env sources sync` (or
-  `local-env update`) shows the change and applies it. Your own edits to the
+- When your team changes the app, `local-env update` says so.
+  `local-env apps update` shows the change and applies it. Your own edits to the
   stack are kept.
 - Secrets from the vault are read again before each app change: a rotated secret
   reaches the app then.

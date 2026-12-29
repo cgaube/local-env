@@ -125,13 +125,13 @@ export const describeAnsible = () => {
     case 'outdated':
       return {
         ok: false,
-        message: `ansible-core is not installed as ${ANSIBLE_CORE_VERSION} with its pinned packages: \`local-env update\` updates it`,
+        message: `ansible-core is not installed as ${ANSIBLE_CORE_VERSION} with its pinned packages: \`local-env install\` updates it`,
       }
     case 'missing':
       return {
         ok: false,
         message:
-          'ansible-core is not installed: `local-env setup` or `local-env update` installs it',
+          'ansible-core is not installed: `local-env setup` or `local-env install` installs it',
       }
   }
 }

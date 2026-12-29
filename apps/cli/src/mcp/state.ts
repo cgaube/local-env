@@ -26,6 +26,9 @@ export type OwnedServer = {
   // file means an edit by hand; another hash of the new definition means the
   // source changed it.
   agents: Record<string, string>
+  // The hash of the source's definition, secrets not filled in: `update`
+  // says it changed without reading the vault
+  definition?: string
 }
 
 // What the last update left undone, by server name

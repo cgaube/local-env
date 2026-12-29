@@ -51,7 +51,7 @@ or when that hash changed:
 - `local-env sources add` asks: "acme has a bootstrap (AWS access). Run it now?"
 - `local-env install` and `local-env login` run it first, without a question.
 - `local-env onboard` runs it after `start`, then the logins, then the install.
-- `local-env sources sync` and `local-env update` ask when it changed.
+- `local-env sources sync` asks when it changed. `local-env update` says so.
 - `local-env sources bootstrap [source]` runs it, even when it is done.
 
 `local-env start` never runs it.

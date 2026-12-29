@@ -78,10 +78,10 @@ dependencies: []
 
   `local-env install` installs the Galaxy collections of the roles it runs
   before the playbook, into `volumes/tools/collections/` in the home folder. It
-  downloads each collection once: `local-env update` gets the latest version
-  that the ranges allow, which the next `local-env install` applies. The
-  dashboard lists a Galaxy role in the profile's details with a **Galaxy**
-  badge, and a role that no source and no `galaxy.yml` has as **Missing**.
+  downloads each collection once: `local-env install --upgrade` gets the latest
+  version that the ranges allow. The dashboard lists a Galaxy role in the
+  profile's details with a **Galaxy** badge, and a role that no source and no
+  `galaxy.yml` has as **Missing**.
 
   local-env runs your roles with its own `ansible-core`, not the full `ansible`
   package. `ansible-core` has no collection other than `ansible.builtin`. List

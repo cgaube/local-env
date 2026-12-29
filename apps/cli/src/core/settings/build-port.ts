@@ -93,7 +93,7 @@ export const buildPortSetting: Setting<'buildPort'> = {
     if (previous !== null && previous !== port) {
       await restartCatalogServer()
       logger.info(
-        'Stacks that build get the new address on the next `local-env update`',
+        'Stacks that build get the new address on the next `local-env apps update`',
       )
       return
     }

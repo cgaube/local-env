@@ -73,7 +73,7 @@ state of the compose containers (`volumes/proxy/projects.json`).
   Dockhand's Stacks page, searched for the stack's name and opened (`search` and
   `expand`), in the local environment. The id of that environment comes from
   Dockhand with the stacks (`stacks` topic), never a fixed `1`.
-- `update` and `sources sync` use the deployed version as the base of a
+- `apps update` and `sources sync` use the deployed version as the base of a
   three-way merge, so the user's edits stay.
 
 ## Why

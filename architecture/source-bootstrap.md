@@ -33,7 +33,8 @@ The bootstrap runs when it never ran, or when its roles changed:
 | `local-env install`                    | Runs it first, without a question                           |
 | `local-env login`                      | Runs it first, without a question                           |
 | `local-env onboard`                    | Runs it after `start`, then the logins, then the install    |
-| `local-env sources sync`, `update`     | Asks when its roles changed since it ran (`--yes` runs it)  |
+| `local-env sources sync`               | Asks when its roles changed since it ran (`--yes` runs it)  |
+| `local-env update`                     | Never runs it: says when its roles changed since it ran     |
 | `local-env sources bootstrap [source]` | Runs it, even when it is done                               |
 | `local-env start`                      | Never runs it: an ECR token that needs it only warns        |
 | `local-env doctor`                     | Fails when it can't run, warns when it never ran or changed |
@@ -95,9 +96,9 @@ and writes the revision to `volumes/tools/bootstrap.json` only when it succeeds.
   confuse the users. The Overview shows it with its source, as the logins, which
   it serves.
 - **`install` and `login` run it without a question.** They can't work without
-  it. `sources add` asks, as the user did not ask for a playbook. `sync` and
-  `update` ask only for a changed bootstrap: a user who declined at
-  `sources add` is not asked on every update.
+  it. `sources add` asks, as the user did not ask for a playbook. `sync` asks
+  only for a changed bootstrap: a user who declined at `sources add` is not
+  asked on every sync. `update` only says it.
 - **Never from `start`.** `start` brings the services back after a reboot. It
   must stay fast and ask nothing. An ECR token that fails only warns there.
 - **From the dashboard too.** A bootstrap names no login, so it never opens a

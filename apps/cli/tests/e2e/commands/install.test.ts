@@ -241,6 +241,17 @@ describe.concurrent('local-env install', () => {
     expect(rolesRun(cli)).toEqual(['acme.profiles.backend'])
   })
 
+  test('--upgrade upgrades the Galaxy collections', async () => {
+    await using cli = await createInstallCli()
+    await sourceWithGalaxy(cli)
+    cli.bin.on('ansible-galaxy', ['collection', 'install'])
+
+    const result = await cli.run(['install', 'backend', '--upgrade'])
+
+    expect(result.exitCode).toBe(0)
+    expect(cli.bin.calls('ansible-galaxy')[0]?.args).toContain('--upgrade')
+  })
+
   test('titles each role by its label, a Galaxy role by its name', async () => {
     await using cli = await createInstallCli()
     const acme = await sourceWithGalaxy(cli)

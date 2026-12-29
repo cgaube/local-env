@@ -1,5 +1,6 @@
 import type { Command } from 'commander'
 import { agentCommand } from '#cli/commands/agent.js'
+import { appsCommand } from '#cli/commands/apps.js'
 import { configCommand } from '#cli/commands/config.js'
 import { deployCommand } from '#cli/commands/deploy.js'
 import { doctorCommand } from '#cli/commands/doctor.js'
@@ -32,6 +33,7 @@ export const commands: Command[] = [
   logoutCommand,
   installCommand,
   deployCommand,
+  appsCommand,
   skillsCommand,
   mcpCommand,
   varsCommand,

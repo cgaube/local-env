@@ -35,7 +35,7 @@ const createMcpCli = async (wanted = ['docs'], manifest = MANIFEST()) => {
   installAgent(cli, '.cursor')
   const source = seedSkillsSource(cli, manifest)
   wantMcp(cli, wanted)
-  return { cli, setManifest: source.setManifest }
+  return { cli, setManifest: source.setManifest, repo: source.repo }
 }
 
 type TestCli = Awaited<ReturnType<typeof createCli>>
@@ -81,6 +81,7 @@ describe.concurrent('local-env mcp update', () => {
       servers: {
         docs: {
           source: 'acme',
+          definition: expect.stringMatching(/^[0-9a-f]{64}$/),
           installedAt: expect.any(String),
           agents: {
             'claude-code': expect.stringMatching(/^[0-9a-f]{64}$/),
@@ -418,5 +419,31 @@ describe.concurrent('local-env agent, mcp', () => {
     expect((await report()).agents[1]).toMatchObject({ on: true, missing: 1 })
     await update(cli)
     expect(agentServers(cli, 'cursor')).toHaveProperty('docs')
+  })
+})
+
+describe.concurrent('local-env update, MCP servers', () => {
+  test('says which servers wait, then which ones changed', async () => {
+    const { cli, repo } = await createMcpCli()
+    await using _ = cli
+    machineReady(cli)
+    const pending = () => cli.run(['update', '--dry-run'], { env: NO_TTY })
+
+    const before = await pending()
+    expect(before.output).toContain('MCP to install: docs')
+    expect(before.output).toContain('local-env mcp update')
+    expect(agentServers(cli, 'claude-code')).toEqual({})
+
+    await update(cli)
+    expect((await pending()).output).not.toContain('MCP to install')
+
+    // Committed: `update` pulls the source
+    repo.commit({
+      'local-env.yml': MANIFEST().replace(
+        'docs.example.com',
+        'docs2.example.com',
+      ),
+    })
+    expect((await pending()).output).toContain('MCP changed: docs')
   })
 })

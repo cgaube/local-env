@@ -188,7 +188,7 @@ describe.concurrent('local-env login, ECR tokens', () => {
       `✔ acme/ecr  ${HOST}  new token from acme/acme`,
     )
     expect(result.output).toContain(
-      'New ECR token saved. `local-env update` pulls the latest images with it now.',
+      'New ECR token saved. Dockhand pulls the latest images',
     )
     expect(tokenCalls(cli)).toHaveLength(before + 1)
   })

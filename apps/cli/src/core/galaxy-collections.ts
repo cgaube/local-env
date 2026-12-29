@@ -11,7 +11,7 @@ import { logger } from '#cli/utils/logger.js'
 
 // The collections that the collections of the sources need (galaxy.yml
 // `dependencies`), installed from Galaxy by `local-env install`. A lasting
-// folder: each one downloads once, and stays until `local-env update`
+// folder: each one downloads once, and stays until `local-env install --upgrade`
 // upgrades it.
 export const GALAXY_DIR = resolve(HOME_DIR, 'volumes/tools/collections')
 
@@ -85,7 +85,7 @@ const describe = ({ name, versions, askedBy }: Requirement) => {
 }
 
 // Installs them with ansible-galaxy, into GALAXY_DIR. One already there, or
-// anywhere Ansible looks, is skipped, unless upgrade (`local-env update`).
+// anywhere Ansible looks, is skipped, unless upgrade (`local-env install --upgrade`).
 // The requirements file goes in the run's folder. What it installed, as
 // "<name> <version>".
 export const installGalaxyCollections = async (
