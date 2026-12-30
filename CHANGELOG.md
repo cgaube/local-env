@@ -1,5 +1,27 @@
 # local-env
 
+## 0.17.0
+
+### Minor Changes
+
+- 7d5c0b4: The details of an installed skill on the Skills page have a **View
+  content** button that shows its SKILL.md in a modal.
+- 7df91d7: `local-env update` now updates only local-env, its services and your
+  sources, then lists what changed and the command to apply it. Apply app
+  changes with the new `local-env apps update` or the **Update apps** button on
+  the Apps page, and get newer Galaxy collections with
+  `local-env install --upgrade`. `update` no longer takes `--yes`.
+- 7df91d7: The Tools page has an **Install tools** button. The sidebar's
+  **Install** now shows only when something is waiting.
+
+### Patch Changes
+
+- 876499c: The Apps page has a **Manage** button on each deployed app. It opens
+  that app's stack in Dockhand, where you can stop, start or remove it.
+- c83ddee: Skills are faster with a large catalog: only the repositories that
+  changed are cloned again, and a source that names a folder of a repository
+  downloads only that folder.
+
 ## 0.16.0
 
 ### Minor Changes
