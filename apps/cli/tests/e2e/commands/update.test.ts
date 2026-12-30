@@ -63,7 +63,8 @@ describe.concurrent('local-env update', () => {
     expect(calls.some(compose(['up', '--remove-orphans']))).toBe(true)
     // Never the images of other projects
     expect(calls.some((call) => call.args.includes('prune'))).toBe(false)
-    expect(result.output).toContain('Apps changed: mail  local-env apps update')
+    expect(result.output).toContain('Apps changed: mail')
+    expect(result.output).toContain('local-env apps update')
     expect(stack().content).toBe(MAIL_V1)
   })
 

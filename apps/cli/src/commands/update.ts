@@ -114,7 +114,6 @@ export const updateCommand = new LocalEnvCommand('update', {
 
       // Said, never applied: each has its own command
       const pending = await findPending(providers, options)
-      const width = Math.max(0, ...pending.map(({ what }) => what.length))
 
       // Last, in place of "Done": green, its lines dimmed; blue for a dry run
       closeFrameWithCallout(
@@ -124,9 +123,12 @@ export const updateCommand = new LocalEnvCommand('update', {
           ...(pending.length
             ? [
                 'New in your sources, run what you want:',
-                ...pending.map(
-                  ({ what, command }) => `${what.padEnd(width)}  ${command}`,
-                ),
+                // The command on its own line: a long `what` wraps, and
+                // never cuts it
+                ...pending.flatMap(({ what, command }) => [
+                  what,
+                  `  ${command}`,
+                ]),
               ]
             : ['Nothing new in your sources']),
         ].join('\n'),
