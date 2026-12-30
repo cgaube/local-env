@@ -8,8 +8,8 @@ that tools need and the variables that tools need.
 A **tool** is an Ansible role in a source, grouped in a collection. A
 **profile** is a tool that is a set of other tools. The user picks tools on the
 Tools page and a profile on the Profiles page of the dashboard, then runs
-`local-env install` (the **Install** button runs it too). Picking installs
-nothing.
+`local-env install` (the **Install** and **Install tools** buttons run it too).
+Picking installs nothing.
 
 A profile is a plain Ansible role. The tag `profile` in `galaxy_tags` marks it.
 Its dependencies are the tools and profiles that it contains:

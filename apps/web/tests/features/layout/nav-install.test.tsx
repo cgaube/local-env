@@ -98,15 +98,16 @@ const started = () => {
 }
 
 describe('Install, in the sidebar', () => {
-  test('is on every page, and says when nothing waits', async () => {
+  test('is not there when nothing waits', async () => {
     const { events } = await renderApp('/')
     act(() => {
       events.emit('tools', buildTools({ roles: [git] }))
       events.emit('agent', available)
     })
 
-    const install = await screen.findByRole('button', { name: 'Install' })
-    expect(within(install).getByText('Nothing to install')).toBeVisible()
+    expect(
+      screen.queryByRole('button', { name: /^Install/ }),
+    ).not.toBeInTheDocument()
   })
 
   test('counts the changes, and splits them by kind', async () => {
@@ -291,10 +292,13 @@ describe('Install, in the sidebar', () => {
     )
     const { events } = await renderApp('/tools')
     act(() => {
-      events.emit('tools', buildTools({ roles: [git, node] }))
+      events.emit(
+        'tools',
+        buildTools({ roles: [git, node], picked: ['acme/git'] }),
+      )
       events.emit('agent', available)
     })
-    const install = () => screen.getByRole('button', { name: /^Install/ })
+    const install = () => screen.getByRole('button', { name: /^Install, / })
     // Not a switch of the Tools page: the sidebar's button
     expect(install()).toHaveAttribute('aria-busy', 'false')
 
@@ -304,11 +308,11 @@ describe('Install, in the sidebar', () => {
     act(() =>
       events.emit(
         'tools',
-        buildTools({ roles: [git, node], picked: ['acme/node'] }),
+        buildTools({ roles: [git, node], picked: ['acme/git', 'acme/node'] }),
       ),
     )
     expect(
-      await screen.findByRole('button', { name: 'Install, 1 change' }),
+      await screen.findByRole('button', { name: 'Install, 2 changes' }),
     ).toHaveAttribute('aria-busy', 'false')
   })
 })

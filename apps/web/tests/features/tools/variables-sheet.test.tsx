@@ -190,10 +190,7 @@ describe('Variables sheet', () => {
       events.emit('agent', { available: true, version: '0.5.0', run: null })
     })
 
-    expect(screen.getByRole('button', { name: 'Install' })).toHaveAttribute(
-      'aria-disabled',
-      'true',
-    )
+    expect(screen.getByRole('button', { name: 'Install tools' })).toBeDisabled()
   })
 
   test('a variable two tools use is one field, which names the other', async () => {

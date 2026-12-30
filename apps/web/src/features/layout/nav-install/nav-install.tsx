@@ -12,13 +12,14 @@ import { useSettling } from '#ui/features/live-data/settling.ts'
 import { useTerminal } from '#ui/features/terminal/terminal-provider'
 import { useToolChanges } from '#ui/features/tools/use-tool-changes.ts'
 
-// `local-env install`, at the bottom of the sidebar, above the version: it
-// applies your whole setup (the tools and the profile you picked, their
-// stacks, the skills and the MCP servers), so it is on every page, like Update. It runs in
-// the terminal sheet at once. When something waits, it stands out with the
-// count, and its second line splits it by kind. When only skills, or only MCP
-// servers, wait, it runs `local-env skills update` or `mcp update`: no
-// playbook, no password.
+// `local-env install`, at the bottom of the sidebar, above the version, shown
+// only when something waits (or runs): it applies your whole setup (the tools
+// and the profile you picked, their stacks, the skills and the MCP servers),
+// so it is on every page. It stands out with the count, its second line splits
+// it by kind, and it runs in the terminal sheet at once. When only skills, or
+// only MCP servers, wait, it runs `local-env skills update` or `mcp update`:
+// no playbook, no password. With nothing waiting, the Tools page's Install
+// tools button runs it.
 export function NavInstall() {
   const { agent } = useLiveData()
   const terminal = useTerminal()
@@ -33,6 +34,7 @@ export function NavInstall() {
       agent.run.command === 'mcp')
       ? agent.run.command
       : null
+  if (!running && changes.count === 0) return null
   // Why it can't run now: a skills update needs no values
   const reason = running
     ? null
@@ -42,10 +44,8 @@ export function NavInstall() {
           changes.missing.length + changes.secrets.length > 0
         ? 'Set the missing variables first, on the Tools page'
         : null
-  const waits = changes.count > 0 && !running
-  const line = running
-    ? 'Running…'
-    : (reason ?? (waits ? changes.summary : 'Nothing to install'))
+  const waits = !running
+  const line = running ? 'Running…' : (reason ?? changes.summary)
   const label = waits
     ? `Install, ${changes.count} ${changes.count === 1 ? 'change' : 'changes'}`
     : 'Install'

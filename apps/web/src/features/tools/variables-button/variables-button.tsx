@@ -2,7 +2,7 @@ import { SlidersHorizontalIcon } from 'lucide-react'
 import { Badge } from '#ui/components/ui/badge'
 import { Button } from '#ui/components/ui/button'
 
-// Opens the Variables sheet, beside Install: the values of every tool the
+// Opens the Variables sheet, beside Install tools: the values of every tool the
 // next install runs. A required value without one shows on it.
 export function VariablesButton({
   missing,

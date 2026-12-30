@@ -13,7 +13,7 @@ import { useTerminal } from '#ui/features/terminal/terminal-provider'
 const BUTTONS = {
   install: {
     icon: DownloadIcon,
-    label: 'Install',
+    label: 'Install tools',
     running: 'Installing…',
     verb: 'install',
     line: 'local-env install',

@@ -22,8 +22,9 @@ the count of what the next install does.
 local-env install
 ```
 
-Or click **Install** in the dashboard, which runs the same command in a terminal
-on the page.
+Or, in the dashboard, click **Install** in the sidebar (it shows while something
+is waiting) or **Install tools** on the Tools page (there at any time). Both run
+it in a terminal on the page.
 
 - When a tool needs sudo, local-env asks for your password first. It never
   writes it to the disk.
@@ -47,8 +48,8 @@ local-env install --dry-run          # only show what it would install
 
 ## Variables
 
-The **Variables** button, beside **Install**, opens one form with the values
-that your tools take. In a terminal:
+The **Variables** button, beside **Install tools**, opens one form with the
+values that your tools take. In a terminal:
 
 ```sh
 local-env vars                  # the variables of your tools, and their values
