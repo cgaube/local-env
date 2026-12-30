@@ -8,8 +8,8 @@ that tools need and the variables that tools need.
 A **tool** is an Ansible role in a source, grouped in a collection. A
 **profile** is a tool that is a set of other tools. The user picks tools on the
 Tools page and a profile on the Profiles page of the dashboard, then runs
-`local-env install` (the **Install** button runs it too). Picking installs
-nothing.
+`local-env install` (the **Install** and **Install tools** buttons run it too).
+Picking installs nothing.
 
 A profile is a plain Ansible role. The tag `profile` in `galaxy_tags` marks it.
 Its dependencies are the tools and profiles that it contains:
@@ -158,9 +158,8 @@ that the roles need are planned before the playbook and deployed after it.
   Line Tools. The Python that Ansible discovers changes from Mac to Mac. uv
   installs the same Python on every Mac.
 - **The commands install it when they need it.** A new local-env can pin another
-  version. `install` and the bootstraps then move to it before they run, and
-  `update` does too, also on a Mac that was set up with Homebrew's `ansible`.
-  The user runs nothing else.
+  version. `install` and the bootstraps then move to it before they run, also on
+  a Mac that was set up with Homebrew's `ansible`. The user runs nothing else.
 - **local-env ships its own output callback.** `ansible-core` has no callback
   that prints JSON lines. `ansible.posix.jsonl` is in the full `ansible` package
   (about 590 MB, mostly collections local-env does not use), not in
@@ -170,14 +169,11 @@ that the roles need are planned before the playbook and deployed after it.
 - **Galaxy collections install into `volumes/tools/collections`, not the run
   folder.** A collection then downloads one time. A second install downloads
   nothing.
-- **`install` does not upgrade, `update` does.** A collection stays at the
+- **`install` upgrades only with `--upgrade`.** A collection stays at the
   version of its first install, so an install does the same thing each time.
-  `local-env update`, which refreshes everything, upgrades the Galaxy
-  collections of the wanted tools with `ansible-galaxy --upgrade`, after the
-  pull of the sources, at most once a day (a stamp file in the collections
-  folder): Galaxy takes seconds even with nothing new. It runs no playbook: it
-  says to run `local-env install` to apply what it upgraded. If Galaxy is out of
-  reach, it warns and the update goes on.
+  `local-env install --upgrade` runs `ansible-galaxy --upgrade` on the
+  collections of the wanted tools, before the playbook. `update` does not ask
+  Galaxy, which takes seconds even with nothing new.
 - **Only the Galaxy collections of the wanted tools install.** A source can have
   many collections. The user gets only what the tools on the Mac need.
 - **The dashboard does not install Galaxy collections.** It runs in a container

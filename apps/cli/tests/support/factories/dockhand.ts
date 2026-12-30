@@ -22,14 +22,6 @@ export type DockhandStack = {
 }
 
 // The result of Dockhand's image check for one container
-export type DockhandContainerUpdate = {
-  containerId: string
-  containerName: string
-  hasUpdate: boolean
-  systemContainer: string | null
-  updateDisabled: boolean
-}
-
 // A registry in Dockhand's database, password included
 export type DockhandRegistryRow = {
   id: number
@@ -80,17 +72,6 @@ export const buildDockhandStack = (
   name: 'hello',
   createdAt: Math.floor(Date.now() / 1000),
   variables: [],
-  ...overrides,
-})
-
-export const buildContainerUpdate = (
-  overrides: Partial<DockhandContainerUpdate> = {},
-): DockhandContainerUpdate => ({
-  containerId: 'abc123',
-  containerName: 'hello-hello-1',
-  hasUpdate: true,
-  systemContainer: null,
-  updateDisabled: false,
   ...overrides,
 })
 

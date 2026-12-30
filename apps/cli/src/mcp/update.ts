@@ -21,6 +21,7 @@ import {
   type OwnedServer,
   readAgentsOff,
   readInstalled,
+  readStatus,
   withMcpLock,
   writeInstalled,
   writeStatus,
@@ -227,6 +228,14 @@ export const runMcpUpdate = async ({
     for (const [name, server] of Object.entries(owned)) {
       if (Object.keys(server.agents).length === 0) delete owned[name]
     }
+    // What was just written, or found the same, is of this definition
+    for (const [name, { server, source }] of chosen) {
+      const ours = owned[name]
+      const written = !failed.some((step) => step.startsWith(`${name} (`))
+      if (ours?.source === source && desired.has(name) && written) {
+        ours.definition = digest(server)
+      }
+    }
     writeInstalled(owned as Record<string, OwnedServer>)
     writeStatus(status)
     recordMcpEvents(events)
@@ -255,8 +264,8 @@ export const runMcpUpdate = async ({
   })
 }
 
-// The MCP update as the last step of another command (install, update,
-// sources sync, sources add, onboard): it never fails the command. Returns the
+// The MCP update as the last step of another command (install, sources sync,
+// sources add, onboard): it never fails the command. Returns the
 // lines for its summary.
 export const runMcpStep = async (): Promise<string[]> => {
   try {
@@ -265,4 +274,29 @@ export const runMcpStep = async (): Promise<string[]> => {
     logger.warn(`MCP servers not updated: ${reason(error)}`)
     return ['MCP: not updated (see above)']
   }
+}
+
+// What an MCP update would change, for `update`: compares the sources'
+// definitions with those last written, without the vault and without writing.
+// A rotated secret or a hand edit is not seen.
+export const pendingMcp = async (): Promise<string[]> => {
+  const { chosen } = chooseOffers(listedServers(), wantedServersWithPicks())
+  const owned = readInstalled()
+  const off = new Set(readAgentsOff())
+  if ((await detectAgents()).every((agent) => off.has(agent))) return []
+  // A name you already have another entry for is never written
+  const clashes = new Set(readStatus().clashes.map(({ name }) => name))
+  const install = [...chosen.keys()].filter(
+    (name) => !owned[name] && !clashes.has(name),
+  )
+  const changed = [...chosen].flatMap(([name, { server }]) => {
+    const before = owned[name]?.definition
+    return before && before !== digest(server) ? [name] : []
+  })
+  const remove = Object.keys(owned).filter((name) => !chosen.has(name))
+  return [
+    ...(install.length ? [`to install: ${install.join(', ')}`] : []),
+    ...(changed.length ? [`changed: ${changed.join(', ')}`] : []),
+    ...(remove.length ? [`to remove: ${remove.join(', ')}`] : []),
+  ]
 }

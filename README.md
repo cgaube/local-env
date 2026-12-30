@@ -13,14 +13,15 @@ computer:
 - **Apps**: the dashboard's **Apps** page lists the Docker apps of your sources.
   **Deploy** installs one, with its registry logins and secrets.
   [Dockhand](https://github.com/Finsys/dockhand) runs them, at
-  `https://docker.dev.test`. `local-env update` brings app changes and keeps
-  your own edits.
+  `https://docker.dev.test`. `local-env apps update` brings app changes and
+  keeps your own edits.
 - **Tools and profiles**: the tools of your sources (Git, Node.js…). Pick a
   profile or single tools in the dashboard, then `local-env install` installs
   them on your computer.
 - **AI skills**: the skills of your team for Claude Code, Codex, Cursor and
   more. Pick them on the dashboard's **Skills** page. local-env installs them
-  for every agent on your computer, and `local-env update` keeps them current.
+  for every agent on your computer, and `local-env skills update` keeps them
+  current.
 - **Logins and secrets**: `local-env login` signs you in to the accounts your
   sources need (registries, AWS, Vault). Secrets are read from your company's
   vault when needed, never stored by local-env.

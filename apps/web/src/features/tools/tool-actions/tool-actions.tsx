@@ -1,13 +1,13 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useLiveData } from '#ui/features/live-data/live-data-provider'
 import { VariablesButton } from '#ui/features/tools/variables-button'
 import { VariablesSheet } from '#ui/features/tools/variables-sheet'
 import { toolInputs } from '#ui/features/tools/tools.ts'
 
-// The page header's action on the Tools and Profiles pages: Variables,
-// shown when the tools take values or values are saved. Install is in the
-// sidebar (features/layout/nav-install/).
-export function ToolActions() {
+// The page header's actions on the Tools and Profiles pages: the page's own
+// (children), then Variables, shown when the tools take values or values are
+// saved.
+export function ToolActions({ children }: { children?: ReactNode }) {
   const { tools } = useLiveData()
   const [open, setOpen] = useState(false)
   const inputs = tools ? toolInputs(tools) : null
@@ -19,6 +19,7 @@ export function ToolActions() {
 
   return (
     <div className="flex items-center gap-2">
+      {children}
       {shown ? (
         <VariablesButton
           missing={inputs.missing.length + inputs.secrets.length}

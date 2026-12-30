@@ -3,7 +3,6 @@
 // fake keeps state instead of replying with canned responses.
 import {
   buildDockhandEnvironment,
-  type DockhandContainerUpdate,
   type DockhandRegistryRow,
   type DockhandEnvironment,
   type DockhandStack,
@@ -20,9 +19,6 @@ export type DockhandState = {
   >
   sidebar: { order: string[]; hidden: string[] }
   stacks: DockhandStack[]
-  // What the image check finds, and the containers updated since
-  containerUpdates: DockhandContainerUpdate[]
-  updatedContainers: string[]
   // Stacks redeployed with a build
   builtStacks: string[]
   // With their password, which the API never returns
@@ -47,8 +43,6 @@ const freshState = (): DockhandState => ({
   updateChecks: {},
   sidebar: { order: [], hidden: [] },
   stacks: [],
-  containerUpdates: [],
-  updatedContainers: [],
   builtStacks: [],
   registries: [],
 })
@@ -266,23 +260,6 @@ const ROUTES: Record<string, Handler> = {
       connectivity: true,
       authenticated: true,
       message: `Connected and authenticated as ${user}`,
-    }
-  },
-
-  'POST /containers/check-updates': (_, state) => ({
-    results: state.containerUpdates,
-  }),
-  'POST /containers/batch-update': ({ body }, state) => {
-    const { containerIds } = body as { containerIds: string[] }
-    return {
-      results: containerIds.map((id) => {
-        const container = state.containerUpdates.find(
-          (update) => update.containerId === id,
-        )
-        const containerName = container?.containerName ?? id
-        state.updatedContainers.push(containerName)
-        return { containerName, success: true }
-      }),
     }
   },
 }

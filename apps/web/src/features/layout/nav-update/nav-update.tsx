@@ -51,8 +51,8 @@ function UpdateDialog({
         <CodeSnippet code={UPDATE_COMMAND} />
         <p className="text-muted-foreground text-sm">
           It installs the new version with Homebrew, then restarts the core
-          services on it, this dashboard included, and updates your sources and
-          apps.
+          services on it, this dashboard included, and pulls your sources. It
+          lists what changed in them, and applies none of it.
         </p>
         <DialogFooter>
           <DialogClose render={<Button variant="outline" />}>Close</DialogClose>
@@ -63,12 +63,11 @@ function UpdateDialog({
   )
 }
 
-// `local-env update`, in the sidebar between Install and the version: it
-// brings everything up to date, whatever local-env manages: the sources,
-// the core services, the content they install, and local-env itself when a
-// release is out. Its text names no kind, so a new section needs no edit
-// here. It is useful at any time. Highlighted when a new release is out: a click then
-// says what it does first. It runs in the terminal sheet.
+// `local-env update`, in the sidebar between Install and the version: the
+// sources, the core services, and local-env itself when a release is out. It
+// only lists what changed in the sources. It is useful at any time.
+// Highlighted when a new release is out: a click then says what it does first.
+// It runs in the terminal sheet.
 export function NavUpdate({ build = __LOCAL_ENV_BUILD__ }) {
   const latest = useLatestVersion()
   const { agent } = useLiveData()
@@ -97,7 +96,7 @@ export function NavUpdate({ build = __LOCAL_ENV_BUILD__ }) {
     ? 'Running…'
     : release
       ? `local-env ${release} is out`
-      : (reason ?? 'Everything you installed')
+      : (reason ?? 'local-env and your sources')
 
   return (
     <SidebarMenu>

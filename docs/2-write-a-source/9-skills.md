@@ -75,7 +75,7 @@ manifest `name`, as for stacks. Only profiles install skills: local-env ignores
   includes. Put the skills of every computer in a base profile that the others
   include.
 - `local-env install` installs them after the playbook. `sources add`,
-  `sources sync`, `update`, `skills update` and `onboard` install them too.
+  `sources sync`, `skills update` and `onboard` install them too.
 - Their switch on the Skills page is on, and the employee cannot turn it off.
   When an employee removes one by hand, the next update installs it again.
 - The employee picks the other skills of the catalog on the Skills page.
@@ -92,7 +92,8 @@ manifest `name`, as for stacks. Only profiles install skills: local-env ignores
 ## Change a skill
 
 Change the skill in its repository, then push. Each computer gets the change at
-its next `local-env update`, `sources sync` or `skills update`.
+its next `local-env sources sync` or `skills update`. `local-env update` says
+that it waits.
 
 An employee who edits an installed copy loses the edit at the next update. The
 output names the skill. To change a skill for yourself only, copy it under a new

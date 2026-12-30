@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join } from 'path'
 import { logger } from '#cli/utils/logger.js'
-import { askConfirm, askSelect } from '#cli/utils/prompt.js'
+import { askSelect } from '#cli/utils/prompt.js'
 import { runStep } from '#cli/utils/task.js'
 import { getLocalEnvironment } from '#cli/providers/docker/environments.js'
 import {
@@ -65,7 +65,7 @@ const printDiff = async ({ current, next }: StackDiff) => {
 export type SyncOptions = {
   yes: boolean
   dryRun: boolean
-  // Ask about stacks that look like a template (default). `update` doesn't.
+  // Ask about stacks that look like a template (default)
   link?: boolean
   // Only the stacks of this source's templates
   source?: string
@@ -360,7 +360,7 @@ export const printStackLinks = async () => {
 }
 
 // The whole sync: template changes, then rebuilds of the stacks whose build
-// folders changed. `sources sync` runs it, and `update` on approval.
+// folders changed. `sources sync` and `apps update` run it.
 export const syncStacks = async (options: SyncOptions) => {
   const applied = await syncTemplatedStacks(options)
   const environment = await getLocalEnvironment()
@@ -371,8 +371,10 @@ export const syncStacks = async (options: SyncOptions) => {
   return { applied, rebuilt, failed }
 }
 
-// What a sync would offer, without asking or redeploying anything
-const findPendingSync = async ({ dryRun }: { dryRun: boolean }) => {
+// What a sync would offer, without asking or redeploying anything: for
+// `update`. Stacks that only look like a template are left out: stacks made by
+// hand shouldn't come up on every update.
+export const findPendingSync = async ({ dryRun }: { dryRun: boolean }) => {
   const environment = await getLocalEnvironment()
   const { stacks } = await findTemplatedStacks(environment.id)
   const changed: string[] = []
@@ -387,32 +389,4 @@ const findPendingSync = async ({ dryRun }: { dryRun: boolean }) => {
   }
   const builds = await findChangedBuilds({ dryRun })
   return { changed, builds: builds.map(({ stack }) => stack) }
-}
-
-// For `update`: lists what changed in the templates of linked stacks and
-// offers to sync now. --yes syncs without asking; --dry-run only lists.
-// Stacks that only look like a template are left to `sources sync`: stacks
-// made by hand shouldn't come up on every update.
-export const offerStackSync = async (options: SyncOptions) => {
-  const { changed, builds } = await findPendingSync(options)
-  const pending = [
-    ...(changed.length ? [`Template changed: ${changed.join(', ')}`] : []),
-    ...(builds.length ? [`Build folders changed: ${builds.join(', ')}`] : []),
-  ]
-  if (pending.length === 0) {
-    logger.success('Stacks up to date with their templates')
-    return { applied: [], rebuilt: [], failed: [] }
-  }
-  for (const line of pending) logger.info(line)
-
-  const later = 'Run `local-env sources sync` to review them'
-  if (options.dryRun) {
-    logger.info(later)
-    return { applied: [], rebuilt: [], failed: [] }
-  }
-  if (!options.yes && !(await askConfirm('Review and sync them now?', true))) {
-    logger.info(later)
-    return { applied: [], rebuilt: [], failed: [] }
-  }
-  return syncStacks({ ...options, link: false })
 }

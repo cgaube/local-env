@@ -8,6 +8,7 @@ import {
   disposeAll,
   type Fetched,
   fetchRepositories,
+  type ListedRepository,
   listedRepositories,
   wantedSkillsWithPicks,
 } from '#cli/skills/catalog.js'
@@ -30,6 +31,7 @@ import {
   type Step,
 } from '#cli/skills/plan.js'
 import {
+  type CatalogRepository,
   folderDigest,
   type OwnedSkill,
   readCatalog,
@@ -202,7 +204,7 @@ const dropStalePicks = () => {
 }
 
 // The repositories that offer each skill
-const offersOf = (fetched: Fetched[]) => {
+const offersOf = (fetched: { entry: CatalogRepository }[]) => {
   const offers = new Map<string, Offer[]>()
   for (const { entry } of fetched) {
     for (const { name } of entry.skills) {
@@ -294,13 +296,75 @@ const moveOwned = (owned: Record<string, OwnedSkill>, checked: Checked[]) => {
   return owned
 }
 
+// The skills on disk, by name, as the plan reads them
+const readDisk = async (linkedAgents: string[]) => {
+  const onDisk = (await listInstalledSkills()).filter(
+    ({ status }) => status !== 'missing',
+  )
+  const disk = new Map<string, DiskSkill>(
+    onDisk.map((skill) => [
+      skill.name,
+      {
+        lockSource: skill.source ?? null,
+        linkedAgents: skill.targets
+          .map(({ agent }) => agent)
+          .filter((agent) => linkedAgents.includes(agent)),
+      },
+    ]),
+  )
+  return { onDisk, disk }
+}
+
+// What a skills update would change, for `update`: the repositories whose
+// skills changed since the last fetch, and the skills to install or remove.
+// No clone, nothing written. A repository fetched before that git can't ask
+// about (a local folder, offline) is not said to have changed.
+export const pendingSkills = async (): Promise<string[]> => {
+  const repositories = listedRepositories()
+  const owned = readInstalled()
+  if (repositories.length === 0 && Object.keys(owned).length === 0) return []
+  const checked = await checkRepositories(repositories)
+  const catalog = readCatalog()
+  const fetchedBefore = ({ owner, source }: ListedRepository) =>
+    catalog.some(
+      (entry) => entry.source === owner && entry.repository === source,
+    )
+  // One never fetched is new, whatever git says
+  const changed = checked
+    .filter(
+      ({ listed, commit, known }) =>
+        !known && (commit || !fetchedBefore(listed)),
+    )
+    .map(({ listed }) => listed.source)
+  const agents = await skillAgents()
+  const linkedAgents = agents.targets.filter((id) => id !== SHARED_AGENT)
+  const plan = planSkills(
+    {
+      offers: offersOf(catalog.map((entry) => ({ entry }))),
+      wanted: wantedSkillsWithPicks(),
+      owned,
+      disk: (await readDisk(linkedAgents)).disk,
+      linkedAgents,
+      now: new Date().toISOString(),
+    },
+    { changed: new Set(), edited: new Set() },
+  )
+  const names = (steps: { name: string }[]) =>
+    steps.map(({ name }) => name).join(', ')
+  return [
+    ...(changed.length ? [`changed in ${changed.join(', ')}`] : []),
+    ...(plan.install.length ? [`to install: ${names(plan.install)}`] : []),
+    ...(plan.remove.length ? [`to remove: ${names(plan.remove)}`] : []),
+  ]
+}
+
 // The skills update (architecture/skills.md): fetches every listed
 // repository whose skills changed, writes the catalog, installs the skills of your profile and
 // the ones you picked (taking over those already on disk from a listed
 // repository), removes the managed skills that nothing wants now, installs
 // again the managed skills that differ from their repository (local edits
 // too) and links them to each agent. A repository that fails is reported, never thrown: the
-// commands that end with this step (update, sources sync) go on.
+// commands that end with this step (install, sources sync) go on.
 // Without skills (no repository listed, none managed), it prints nothing
 // when `silentWithout`: the commands that end with it.
 export const runSkillsUpdate = async ({
@@ -327,20 +391,7 @@ export const runSkillsUpdate = async ({
       const agents = await skillAgents()
       const linkedAgents = agents.targets.filter((id) => id !== SHARED_AGENT)
       const offers = offersOf(fetched)
-      const onDisk = (await listInstalledSkills()).filter(
-        ({ status }) => status !== 'missing',
-      )
-      const disk = new Map<string, DiskSkill>(
-        onDisk.map((skill) => [
-          skill.name,
-          {
-            lockSource: skill.source ?? null,
-            linkedAgents: skill.targets
-              .map(({ agent }) => agent)
-              .filter((agent) => linkedAgents.includes(agent)),
-          },
-        ]),
-      )
+      const { onDisk, disk } = await readDisk(linkedAgents)
       const paths = new Map(
         onDisk.map((skill) => [
           skill.name,

@@ -107,7 +107,7 @@ export const ensureBootstraps = async (
 
 // After the sources changed: asks to run the bootstraps that never ran or
 // changed (`sources add`), or only those that changed since they ran
-// (`changedOnly`: `sync` and `update`, which don't ask again for one
+// (`changedOnly`: `sync`, which doesn't ask again for one
 // declined at `sources add`). --yes runs them. Without a terminal, says what
 // to run. One that can't run is said, not run: the caller goes on. `install`
 // and `login` run them anyway.

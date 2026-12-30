@@ -204,7 +204,7 @@ describe.concurrent('local-env agent', () => {
       build: 'another local-env 1:2',
     })
 
-    const result = await cli.run(['update', '--yes'])
+    const result = await cli.run(['update'])
 
     expect(result.exitCode).toBe(0)
     expect(result.output).toContain('Dashboard agent restarted')
@@ -217,7 +217,7 @@ describe.concurrent('local-env agent', () => {
   test('is started by `update` when none runs', async () => {
     await using cli = await startedCli()
 
-    const result = await cli.run(['update', '--yes'])
+    const result = await cli.run(['update'])
 
     expect(result.exitCode).toBe(0)
     expect(result.output).toContain('Dashboard agent started')
@@ -234,7 +234,7 @@ describe.concurrent('local-env agent', () => {
       build: 'another local-env 1:2',
     })
 
-    const result = await cli.run(['update', '--yes'], {
+    const result = await cli.run(['update'], {
       env: { LOCAL_ENV_FROM_DASHBOARD: '1' },
     })
 

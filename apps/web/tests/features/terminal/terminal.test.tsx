@@ -243,7 +243,9 @@ describe('Terminal', () => {
       events.emit('agent', available)
     })
 
-    await user.click(await screen.findByRole('button', { name: 'Install' }))
+    await user.click(
+      await screen.findByRole('button', { name: 'Install tools' }),
+    )
     await screen.findByRole('dialog', { name: /Terminal/ })
     const socket = FakeWebSocket.last()
     act(() => {

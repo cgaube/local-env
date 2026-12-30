@@ -1,25 +1,25 @@
 # Dashboard terminal
 
-Status: done. `local-env install`, `update` and `deploy`, started from the
-dashboard and shown in a terminal in the page.
+Status: done. `local-env install`, `update`, `deploy` and `apps update`, started
+from the dashboard and shown in a terminal in the page.
 
 ## What it does
 
-- **Install** is at the bottom of the sidebar, on every page, there at any time:
-  also when nothing waits, to run the install again. It runs the install at once
-  in the terminal, or `skills update` when only skills wait, or `mcp update`
-  when only MCP servers wait (both: the install, which runs both steps)
-  ([Tools and profiles](tools-and-profiles.md)).
-- **Update** is a button between **Install** and the version, at the bottom of
-  the sidebar (`features/layout/nav-update/`), on every page: update is for the
-  whole of local-env, not for one page. It brings everything up to date (the
-  sources, the core services, what they install, local-env itself), without
-  naming each kind, so a new section needs no change to its text. It is useful
-  at any time, and runs at once. When a new release is out, it is highlighted
-  ("local-env … is out"), and it opens a dialog first: the new version, the
-  command, and an **Update** button. The menu of the version gives the running
-  and the latest version, and **Check for updates**. The Skills page's own
-  button is **Update skills**.
+- **Install** is at the bottom of the sidebar, on every page, only when
+  something waits. It runs the install at once in the terminal, or
+  `skills update` when only skills wait, or `mcp update` when only MCP servers
+  wait (both: the install, which runs both steps)
+  ([Tools and profiles](tools-and-profiles.md)). The Tools page's **Install
+  tools** button runs the install at any time, also when nothing waits.
+- **Update** is a button above the version, at the bottom of the sidebar (below
+  **Install**) (`features/layout/nav-update/`), on every page: update is for the
+  whole of local-env, not for one page. It updates local-env, the core services
+  and the sources, then lists what changed in them and applies none of it. It is
+  useful at any time, and runs at once. When a new release is out, it is
+  highlighted ("local-env … is out"), and it opens a dialog first: the new
+  version, the command, and an **Update** button. The menu of the version gives
+  the running and the latest version, and **Check for updates**. The Skills
+  page's own button is **Update skills**.
 - The command menu runs both from any page: `⌘K` (or `Ctrl+K`), or the terminal
   button with `⌘K` on it, beside the theme switcher in the header
   (`features/command-menu/command-menu/`). It has **Install tools** and **Update
@@ -27,8 +27,10 @@ dashboard and shown in a terminal in the page.
   dialog: the user picked the command. It disables a command the agent can't
   run, or an install with a missing variable, and gives the reason. In the
   terminal, `Ctrl+K` stays the shell's.
-- The Docker page's **Deploy** button, on each template, runs
-  `local-env deploy <template>` ([Docker catalog](docker-catalog.md)).
+- The Apps page's **Deploy** button, on each app, runs
+  `local-env deploy <template>`, and its **Update apps** button runs
+  `local-env apps update` ([Docker catalog](docker-catalog.md)). The command
+  menu has **Update apps** too.
 - Each of these opens a terminal in a side sheet and runs the command on the
   Mac. Above the terminal, the sheet shows the command, to copy and run in a
   terminal instead.
@@ -117,12 +119,13 @@ streams the changes of `volumes/` and the start and end of each run on
   Its questions, its spinners and the sudo password work as they do in a
   terminal. The dashboard needs no copy of the prompts of `install` and
   `update`.
-- **Five commands only.** The agent runs `install`, `update`, `deploy`,
-  `skills update` or `mcp update`, never a command that the page sends. `skills`
-  and `mcp` take only `update`. `deploy` takes one argument, a template id that
-  `runArguments` (`services/dashboard/agent-protocol.ts`) checks against
-  `<source>/<folder>`, and the agent adds `--yes` (the Deploy button was the
-  question). A page that gets the socket cannot run a shell.
+- **Six commands only.** The agent runs `install`, `update`, `deploy`,
+  `apps update`, `skills update` or `mcp update`, never a command that the page
+  sends. `apps`, `skills` and `mcp` take only `update`. `deploy` takes one
+  argument, a template id that `runArguments`
+  (`services/dashboard/agent-protocol.ts`) checks against `<source>/<folder>`,
+  and the agent adds `--yes` (the Deploy button was the question). A page that
+  gets the socket cannot run a shell.
 - **A token and an Origin check.** Browsers do not apply CORS to WebSockets, so
   any web site could open a socket to the dashboard: the dashboard checks the
   `Origin`. Any container can reach `host.docker.internal`, so the agent wants

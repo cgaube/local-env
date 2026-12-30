@@ -1,6 +1,6 @@
 import { execa } from 'execa'
 import { styleText } from 'node:util'
-import { existsSync, mkdirSync, statSync, symlinkSync, writeFileSync } from 'fs'
+import { existsSync, mkdirSync, symlinkSync, writeFileSync } from 'fs'
 import { join, resolve } from 'path'
 import {
   type Installed,
@@ -43,7 +43,7 @@ import {
 } from '#cli/utils/prompt.js'
 import { HOME_DIR } from '#cli/core/paths.js'
 import { createRunFolder } from '#cli/core/run-folder.js'
-import { ANSIBLE_PYTHON, ansibleBin, ansibleState } from '#cli/core/ansible.js'
+import { ANSIBLE_PYTHON, ansibleBin } from '#cli/core/ansible.js'
 import { prepareLogins } from '#cli/logins/wanted.js'
 import { pipeSecrets, secretsPath } from '#cli/core/secret-pipe.js'
 import { readConfig } from '#cli/core/config.js'
@@ -200,55 +200,14 @@ export const currentRoots = (catalog: Role[]) => {
   )
 }
 
-const UPGRADE_STAMP = '.last-upgrade'
-const UPGRADE_EVERY_MS = 24 * 60 * 60 * 1000
-
-// For `local-env update`: upgrades the Galaxy collections of the tools you
-// want (your profile, your picks and what they include) to the newest
-// version their ranges allow. It runs no playbook: what it installed, as
-// lines for the update's summary. At most once a day: Galaxy takes seconds
-// even with nothing new, so a later update skips it. Galaxy out of reach, or no Ansible, only
-// warns: the rest of the update goes on.
-export const upgradeGalaxyCollections = async ({
-  dryRun = false,
-}: {
-  dryRun?: boolean
-}): Promise<string[]> => {
+// The tools that wait for `local-env install`, by label: wanted, and never
+// installed or their role changed since. For `update`.
+export const toolsToInstall = () => {
   const catalog = listCatalog()
-  const roots = currentRoots(catalog)
-  const requirements = galaxyRequirements(withDependencies(catalog, roots))
-  if (requirements.length === 0) return []
-  // The install opens this group itself
-  if (dryRun || ansibleState() !== 'ready') {
-    logger.group('Collections from Galaxy')
-    logger.info(
-      dryRun ? 'Skipped (dry run)' : 'Skipped: Ansible is not installed',
-    )
-    return []
-  }
-  const stamp = join(GALAXY_DIR, UPGRADE_STAMP)
-  const last = existsSync(stamp) ? statSync(stamp).mtimeMs : 0
-  if (Date.now() - last < UPGRADE_EVERY_MS) {
-    logger.group('Collections from Galaxy')
-    logger.info('Skipped: upgraded less than a day ago')
-    return []
-  }
-  using folder = createRunFolder()
-  try {
-    const upgraded = await installGalaxyCollections(requirements, folder.path, {
-      upgrade: true,
-    })
-    mkdirSync(GALAXY_DIR, { recursive: true })
-    writeFileSync(stamp, '')
-    return upgraded.length > 0
-      ? [
-          `Galaxy collections upgraded: ${upgraded.join(', ')}. Run \`local-env install\` to apply them.`,
-        ]
-      : []
-  } catch (error) {
-    logger.warn(error instanceof Error ? error.message : String(error))
-    return []
-  }
+  const installed = readInstalled(TOOLS_DIR)
+  return withDependencies(catalog, currentRoots(catalog))
+    .filter(({ id, revision }) => installed[id]?.revision !== revision)
+    .map(({ label }) => label)
 }
 
 // The inputs of the roots and the roles they include
@@ -429,7 +388,11 @@ const linkCollections = (catalog: Role[], dir: string) => {
 export const runPlaybook = async (
   catalog: Role[],
   roots: Role[],
-  { verbose = false, save = true }: { verbose?: boolean; save?: boolean } = {},
+  {
+    verbose = false,
+    save = true,
+    upgrade = false,
+  }: { verbose?: boolean; save?: boolean; upgrade?: boolean } = {},
 ): Promise<PlaybookSummary | null> => {
   // What Ansible runs: the roots and the ones they include
   const run = withDependencies(catalog, roots)
@@ -440,6 +403,7 @@ export const runPlaybook = async (
 
   // The Galaxy collections they need first: their roles can use sudo too
   await installGalaxyCollections(galaxyRequirements(run), folder.path, {
+    upgrade,
     verbose,
   })
   // Read once the Galaxy roles are installed. Checked before the password:

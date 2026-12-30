@@ -12,9 +12,10 @@ import { Skeleton } from '#ui/components/ui/skeleton'
 import type { Tools } from '#ui/features/live-data/live-data.ts'
 import { useLiveData } from '#ui/features/live-data/live-data-provider'
 import { PageHeader } from '#ui/features/page-header/page-header'
+import { RunButton } from '#ui/features/terminal/run-button'
 import { ToolActions } from '#ui/features/tools/tool-actions'
 import { CatalogTable } from '#ui/features/tools/catalog-table'
-import { catalogRows } from '#ui/features/tools/tools.ts'
+import { catalogRows, toolInputs } from '#ui/features/tools/tools.ts'
 import { usePickedTools } from '#ui/features/tools/use-picked-tools.ts'
 
 function Catalog({ tools }: { tools: Tools }) {
@@ -41,6 +42,8 @@ function Catalog({ tools }: { tools: Tools }) {
 
 export function CatalogPage() {
   const { tools } = useLiveData()
+  const inputs = tools ? toolInputs(tools) : null
+  const missing = inputs ? inputs.missing.length + inputs.secrets.length : 0
 
   return (
     <div className="flex flex-col gap-6">
@@ -48,7 +51,12 @@ export function CatalogPage() {
         title="Tools"
         description="Tools from your sources, installed on your computer. Pick them, then install."
       >
-        <ToolActions />
+        <ToolActions>
+          <RunButton
+            command="install"
+            blocked={missing > 0 ? 'Set the missing variables first' : null}
+          />
+        </ToolActions>
       </PageHeader>
       {!tools ? (
         <Card className="py-0">

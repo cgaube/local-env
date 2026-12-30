@@ -7,29 +7,53 @@ import { updateSelf } from '#cli/core/self-update.js'
 import { runAgentStep } from '#cli/core/agent.js'
 import { pullSources } from '#cli/sources/sources.js'
 import { closeFrameWithCallout } from '#cli/utils/logger.js'
-import { upgradeGalaxyCollections } from '#cli/core/tools.js'
-import {
-  ANSIBLE_CORE_VERSION,
-  ansibleState,
-  ensureAnsible,
-} from '#cli/core/ansible.js'
-import { offerBootstraps } from '#cli/core/bootstrap.js'
+import { findPending } from '#cli/core/pending.js'
 import { runStep } from '#cli/utils/task.js'
-import { runMcpStep } from '#cli/mcp/update.js'
-import { runSkillsStep } from '#cli/skills/update.js'
 import {
   runCompose,
+  execCompose,
   execDocker,
   isDockerRunning,
   logger,
 } from '#cli/utils/index.js'
 import { exit, fail } from '#cli/utils/exit.js'
 
+const lines = (stdout: unknown) =>
+  String(stdout ?? '')
+    .split('\n')
+    .filter(Boolean)
+
+// The images of the core services, by ID
+const coreImages = async () => {
+  const { stdout } = await execCompose(['images', '-q'], { capture: true })
+  return lines(stdout).map((id) => id.replace(/^sha256:/, ''))
+}
+
+// Removes the images that the core services left behind: those of before that
+// no tag names now. Only ours, never another project's. One still in use
+// stays.
+const removeOldImages = async (before: string[]) => {
+  if (before.length === 0) return
+  const { stdout } = await execDocker(
+    ['images', '--filter', 'dangling=true', '--quiet', '--no-trunc'],
+    { capture: true },
+  )
+  const dangling = lines(stdout).map((id) => id.replace(/^sha256:/, ''))
+  const old = dangling.filter((id) => before.some((image) => id === image))
+  if (old.length === 0) return
+  try {
+    await execDocker(['image', 'rm', ...old], { capture: true })
+  } catch {
+    // A container still uses one
+  }
+}
+
 // Pulls and rebuilds the core stack, including the base images of the local
 // builds, then recreates whatever changed
 const updateCoreStack = async () => {
   logger.group('Core stack')
   ensureRuntimeDirs()
+  const before = await coreImages()
   await runCompose('Pulling core images', ['pull', '--ignore-buildable'], {
     done: 'Core images pulled',
   })
@@ -41,53 +65,23 @@ const updateCoreStack = async () => {
     ['up', '-d', '--wait', '--remove-orphans'],
     { done: 'Core services running' },
   )
-}
-
-// local-env's Ansible, at the version this local-env pins (core/ansible.ts):
-// installed when missing (a Mac set up with Homebrew's ansible). A failure
-// only warns: the rest of the update goes on.
-const updateAnsible = async ({ dryRun }: { dryRun: boolean }) => {
-  logger.group('Ansible')
-  const state = ansibleState()
-  if (dryRun) {
-    logger.info(
-      state === 'ready'
-        ? `ansible-core ${ANSIBLE_CORE_VERSION} installed`
-        : `Would install ansible-core ${ANSIBLE_CORE_VERSION} (dry run)`,
-    )
-    return []
-  }
-  try {
-    if ((await ensureAnsible()) === 'ready') {
-      logger.success(`ansible-core ${ANSIBLE_CORE_VERSION} installed`)
-      return []
-    }
-    return [`ansible-core ${ANSIBLE_CORE_VERSION} installed`]
-  } catch (error) {
-    logger.warn(error instanceof Error ? error.message : String(error))
-    return []
-  }
+  await runStep('Removing old core images', () => removeOldImages(before))
 }
 
 export const updateCommand = new LocalEnvCommand('update', {
-  title: 'Update everything',
+  title: 'Update local-env',
   changesState: true,
   recreatesServices: true,
 })
   .description(
-    'Update everything: local-env, core services, sources and what was installed from them',
-  )
-  .option(
-    '-y, --yes',
-    'Sync stacks with their templates and run changed bootstraps without asking',
-    false,
+    'Update local-env, its core services and your sources, then list what changed in them',
   )
   .option(
     '--dry-run',
-    'Pull sources and show what would change, without touching containers',
+    'Pull sources and show what changed, without touching containers',
     false,
   )
-  .action(async (options: { yes: boolean; dryRun: boolean }) => {
+  .action(async (options: { dryRun: boolean }) => {
     try {
       // Hands over to the new version, if Homebrew installs one
       await updateSelf(options)
@@ -112,48 +106,31 @@ export const updateCommand = new LocalEnvCommand('update', {
       }
 
       await pullSources()
-      // A bootstrap that changed, asked before the provisioning: it may set
-      // up what the registry logins use
-      if (!options.dryRun)
-        await offerBootstraps({ yes: options.yes, changedOnly: true })
       // Provisioning starts the providers' apps, so a dry run skips it
       if (!options.dryRun) await provisionProviders()
       // A new version, or a checkout edited since `start`: the agent of
       // the old one would run the dashboard's next install
       if (!options.dryRun) await runAgentStep()
 
-      const summary: string[] = []
-      for (const provider of providers) {
-        summary.push(...(await provider.update(options)))
-      }
-
-      if (!options.dryRun) {
-        const { stdout } = await runStep('Pruning old images', () =>
-          execDocker(['image', 'prune', '-f'], { capture: true }),
-        )
-        const reclaimed = /Total reclaimed space: (.+)/.exec(stdout ?? '')?.[1]
-        logger.success(`Pruned old images (${reclaimed ?? '0B'} reclaimed)`)
-      }
-      summary.push(...(await updateAnsible(options)))
-      // After the pull: the ranges of galaxy.yml are the sources' latest
-      summary.push(...(await upgradeGalaxyCollections(options)))
-      // Last: the pulled sources may list new skill repositories
-      if (options.dryRun) {
-        logger.group('Skills')
-        logger.info('Skipped (dry run)')
-        logger.group('MCP servers')
-        logger.info('Skipped (dry run)')
-      } else {
-        summary.push(...(await runSkillsStep()))
-        summary.push(...(await runMcpStep()))
-      }
+      // Said, never applied: each has its own command
+      const pending = await findPending(providers, options)
 
       // Last, in place of "Done": green, its lines dimmed; blue for a dry run
       closeFrameWithCallout(
         options.dryRun ? 'info' : 'success',
         [
           options.dryRun ? 'Dry run: nothing was changed' : 'Update complete',
-          ...summary,
+          ...(pending.length
+            ? [
+                'New in your sources, run what you want:',
+                // The command on its own line: a long `what` wraps, and
+                // never cuts it
+                ...pending.flatMap(({ what, command }) => [
+                  what,
+                  `  ${command}`,
+                ]),
+              ]
+            : ['Nothing new in your sources']),
         ].join('\n'),
         { tinted: true },
       )

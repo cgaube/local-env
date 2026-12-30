@@ -69,7 +69,7 @@ from your vault with the login of the employee (see [Secrets](5-secrets.md)).
 > local-env writes the value of the secret into the agent's config file, in
 > plain text, as when an employee pastes a token there by hand. Give each
 > employee a token of their own, with the smallest rights. A secret that changes
-> is written again at the next update.
+> is written again at the next `mcp update`.
 
 When local-env can't read a secret, it does not install that server and says
 why. The other servers go on.
@@ -85,8 +85,8 @@ skills. Only profiles install servers.
   includes. Put the servers of every computer in a base profile that the others
   include.
 - `local-env install` writes them after the playbook, so an agent that the
-  profile installs gets them in the same run. `update`, `sources sync`,
-  `onboard` and `local-env mcp update` write them too.
+  profile installs gets them in the same run. `sources sync`, `onboard` and
+  `local-env mcp update` write them too.
 - When no agent is on the computer yet, the output says how many servers wait.
   They are written at the next run, once an agent exists.
 - When the employee already has a server with the same name, local-env leaves it

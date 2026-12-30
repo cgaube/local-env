@@ -60,6 +60,43 @@ const open = async (
 }
 
 describe('Apps page', () => {
+  test('updates the apps in the terminal', async () => {
+    const user = userEvent.setup()
+    const { events } = await renderApp('/apps')
+    act(() => {
+      events.emit('templates', [mail])
+      events.emit('agent', available)
+    })
+
+    await user.click(await screen.findByRole('button', { name: 'Update apps' }))
+
+    const sheet = await screen.findByRole('dialog', { name: /Terminal/ })
+    const socket = FakeWebSocket.last()
+    act(() => {
+      socket.accept()
+      socket.receive({ type: 'state', run: null, replay: true })
+    })
+    expect(socket.sent).toContainEqual(
+      expect.objectContaining({ type: 'start', command: 'apps' }),
+    )
+    act(() => {
+      socket.receive({
+        type: 'state',
+        run: {
+          command: 'apps',
+          template: null,
+          status: 'running',
+          exitCode: null,
+          startedAt: '2026-01-01T00:00:00.000Z',
+        },
+        replay: false,
+      })
+    })
+    expect(
+      await within(sheet).findByText('local-env apps update'),
+    ).toBeVisible()
+  })
+
   test('hides Manage when the dashboard server sends no environment id', async () => {
     const { events } = await renderApp('/apps')
     act(() => {

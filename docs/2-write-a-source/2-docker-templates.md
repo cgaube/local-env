@@ -240,8 +240,8 @@ lists the variables a deploy asks for.
 
 ## How updates reach users
 
-When you commit a change to a template, users get it with
-`local-env sources sync` (or `local-env update`, which asks first):
+When you commit a change to a template, `local-env update` tells users about it,
+and they get it with `local-env sources sync` or `local-env apps update`:
 
 1. local-env finds the stacks deployed from the template: the same `name:`, or,
    for stacks without one (`type: 1`), the same image, after asking the user

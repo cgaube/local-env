@@ -13,7 +13,7 @@ import { useTerminal } from '#ui/features/terminal/terminal-provider'
 const BUTTONS = {
   install: {
     icon: DownloadIcon,
-    label: 'Install',
+    label: 'Install tools',
     running: 'Installing…',
     verb: 'install',
     line: 'local-env install',
@@ -24,6 +24,13 @@ const BUTTONS = {
     running: 'Updating…',
     verb: 'update',
     line: 'local-env update',
+  },
+  apps: {
+    icon: RefreshCwIcon,
+    label: 'Update apps',
+    running: 'Updating…',
+    verb: 'update the apps',
+    line: 'local-env apps update',
   },
   skills: {
     icon: RefreshCwIcon,
@@ -42,7 +49,7 @@ const BUTTONS = {
   },
 } as const
 
-// Runs `local-env install`, `update` or `skills update` in the terminal
+// Runs `local-env install`, `update` or one kind's `update` in the terminal
 // sheet, through the dashboard agent, whenever the user wants: with nothing
 // waiting too. During its run, it opens the terminal.
 export function RunButton({

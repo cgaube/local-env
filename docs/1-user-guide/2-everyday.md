@@ -18,12 +18,24 @@ dashboard agent, which lets the dashboard install your tools.
 local-env update
 ```
 
-`update` updates everything, in this order: local-env itself (with Homebrew),
-its services, your sources, the apps deployed from your sources, the images of
-your containers, your [skills](6-skills.md) and your
-[MCP servers](7-mcp-servers.md). When an app changed, it shows the change and
-asks before it applies it. Your own edits to the app are kept.
-`local-env update --dry-run` only shows what would change.
+`update` updates local-env itself (with Homebrew), its services and your
+sources. Then it lists what changed in your sources, and the command for each:
+
+| What changed                                  | Command                       |
+| --------------------------------------------- | ----------------------------- |
+| Apps that you deployed                        | `local-env apps update`       |
+| Tools of your profile and the ones you picked | `local-env install`           |
+| [Skills](6-skills.md)                         | `local-env skills update`     |
+| [MCP servers](7-mcp-servers.md)               | `local-env mcp update`        |
+| A bootstrap that you ran                      | `local-env sources bootstrap` |
+
+It applies none of them: run the ones that you want. `local-env sources sync`
+pulls your sources and applies apps, skills and MCP servers in one step.
+`local-env update --dry-run` pulls the sources and lists what changed, without
+touching the services.
+
+The images of your containers update on their own: Dockhand checks them on
+weekdays at 10:00 and 14:00.
 
 local-env tells you when a new version is out, at most once a day.
 
@@ -58,8 +70,8 @@ local-env sources remove <source>
 local-env sources links               # the apps you deployed, and their source
 ```
 
-`sources sync` is what you run after your team changes an app. `update` does it
-too, with everything else.
+`sources sync` is what you run to get all your team's changes. `apps update`
+applies only the changes of apps, from the sources as they are.
 
 ## Every command
 
@@ -67,7 +79,8 @@ too, with everything else.
 | ---------------------------------- | ------------------------------------------------------- |
 | `setup`                            | Set up the domain, the certificate and the DNS          |
 | `start` / `stop` / `status`        | Start, stop or show the services of local-env           |
-| `update`                           | Update local-env, its services, the sources and apps    |
+| `update`                           | Update local-env, its services and the sources          |
+| `apps update`                      | Apply the changes of the apps you deployed              |
 | `sources add <repo>`               | Add a source: a git URL or a git repo on your computer  |
 | `sources list` / `remove`          | Show or remove your sources                             |
 | `sources sync [source]`            | Pull the sources and apply the changes of apps          |

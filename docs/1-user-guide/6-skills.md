@@ -38,12 +38,12 @@ local-env skills update
 This command fetches the skill repositories of your sources. It installs the
 skills that you picked and the skills of your profile, removes the ones that
 nothing wants now, and updates all the skills that changed. `local-env install`,
-`local-env update`, `local-env sources sync`, `local-env sources add` and
-`local-env sources remove` do the same as their last step. A pick is saved with
-the name of its source: when you remove a source, its picks go, and the output
-names them. Pick the skills again from the source that offers them now. On the
-Skills page, **Update skills** runs this command in the terminal of the
-dashboard: it updates all your skills in one step.
+`local-env sources sync`, `local-env sources add` and `local-env sources remove`
+do the same as their last step. `local-env update` only says which skills wait.
+A pick is saved with the name of its source: when you remove a source, its picks
+go, and the output names them. Pick the skills again from the source that offers
+them now. On the Skills page, **Update skills** runs this command in the
+terminal of the dashboard: it updates all your skills in one step.
 
 > [!WARNING]
 > Do not edit an installed skill. The next update replaces your edit with the

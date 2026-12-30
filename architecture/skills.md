@@ -11,9 +11,11 @@ current with `local-env skills update`. The guides give the details:
 
 - All skills are global. Each has one copy in `~/.agents/skills/<name>`. An
   agent with its own folder (Claude Code) gets a link to it.
-- `install`, `update`, `sources sync`, `sources add`, `sources remove` and
-  `onboard` end with the same step. When a repository fails, the step warns and
-  the command goes on.
+- `install`, `sources sync`, `sources add`, `sources remove` and `onboard` end
+  with the same step. When a repository fails, the step warns and the command
+  goes on.
+- `update` installs nothing. It says which repositories and skills wait, without
+  a clone.
 - local-env never changes a skill that it did not install.
 
 ## How it works
@@ -153,8 +155,8 @@ and the disk, with no network (`report.ts`).
   fail on one, and can reset local edits. The output of `skills update` names
   each of these. A toast can not. It takes the command lock, like `install`.
 - **The update does not ask first.** It resets local edits from the CLI and from
-  `local-env update` too, like `npx skills update`. The details of an edited
-  skill warn before, and the output names each reset skill after.
+  `sources sync` too, like `npx skills update`. The details of an edited skill
+  warn before, and the output names each reset skill after.
 - **The skills lock, not the command lock.** A long `install` must not block a
   click on the Skills page. Two runs at once can break the lock of the library.
 

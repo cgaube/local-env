@@ -82,10 +82,10 @@ describe('NavVersion', () => {
     await user.click(screen.getByRole('button', { name: /v0\.2\.0/ }))
 
     const menu = await screen.findByRole('menu')
-    // Update is plain: it still updates the sources, services and skills
+    // Update is plain: it still updates local-env and the sources
     expect(
       within(screen.getByRole('button', { name: 'Update' })).getByText(
-        /Everything you installed|Run local-env start/,
+        /local-env and your sources|Run local-env start/,
       ),
     ).toBeInTheDocument()
     // Running and Latest

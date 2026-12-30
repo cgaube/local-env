@@ -24,8 +24,7 @@ It checks every login of every source and fixes what does not work: it logs in
 to the AWS and Vault sessions that are logged out (your browser opens), asks for
 the registry logins that are missing, and gets a new token for each AWS ECR
 registry whose token is missing or has lived half of its 12 hours. A login that
-works stays as it is. When it got a new ECR token, `local-env update` pulls the
-latest images with it now.
+works stays as it is.
 
 A login has a name, `<source>/<name>`, as `sources list` shows it. Name one to
 log in to it again, even when it works (another account, a new token):
@@ -60,8 +59,8 @@ acme has a bootstrap (AWS access). Run it now?
 ```
 
 If you say no, `local-env install` and `local-env login` run it first. When its
-tools change, `local-env update` and `local-env sources sync` ask again. To run
-it yourself, even when it is done:
+tools change, `local-env sources sync` asks again, and `local-env update` says
+so. To run it yourself, even when it is done:
 
 ```sh
 local-env sources bootstrap        # every source, or name one: acme

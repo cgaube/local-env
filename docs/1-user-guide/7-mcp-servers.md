@@ -43,9 +43,9 @@ Some agents (Pi, Hermes, fx) read their file again only when you reload them.
 local-env mcp update
 ```
 
-`local-env install`, `update`, `sources sync` and `onboard` do this too, after
-the tools. local-env writes each server into every agent that it finds. It keeps
-the other settings and servers of the file.
+`local-env install`, `sources sync` and `onboard` do this too, after the tools
+(`update` only says which servers wait). local-env writes each server into every
+agent that it finds. It keeps the other settings and servers of the file.
 
 - **No agent yet?** The output says how many servers wait. Install an agent,
   open it once if it does not show up, then run `local-env mcp update` again.

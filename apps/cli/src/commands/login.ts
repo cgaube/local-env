@@ -418,7 +418,7 @@ export const loginCommand = new LocalEnvCommand('login', {
           named ? 'Logged in' : 'All logins work',
           ...(run.newTokens > 0
             ? [
-                'New ECR token saved. `local-env update` pulls the latest images with it now.',
+                'New ECR token saved. Dockhand pulls the latest images with it at its next update.',
               ]
             : []),
         ].join('\n'),

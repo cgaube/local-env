@@ -1,9 +1,7 @@
-import { buildContainerUpdate } from '#cli-tests/support/factories/dockhand.js'
 import packageJson from '#package.json' with { type: 'json' }
 import { fakeFormula } from '#cli-tests/support/fake-formula.js'
-import { ansibleInstalled, dockerStopped } from '#cli-tests/support/machine.js'
-import { ANSIBLE_CORE_VERSION } from '#cli/core/ansible.js'
-import { COMPILED, createCli } from '#cli-tests/support/run-cli.js'
+import { dockerStopped } from '#cli-tests/support/machine.js'
+import { createCli } from '#cli-tests/support/run-cli.js'
 import {
   createLinkedStack,
   MAIL_V1,
@@ -13,16 +11,10 @@ import {
 const compose = (args: string[]) => (call: { args: string[] }) =>
   call.args[0] === 'compose' && args.every((arg) => call.args.includes(arg))
 
-// A linked stack whose template changed, and a container with a newer image
+// A linked stack whose template changed
 const createOutdated = async () => {
   const linked = await createLinkedStack()
   linked.publish(MAIL_V2)
-  linked.cli.dockhand.state.containerUpdates = [
-    buildContainerUpdate({ containerName: 'redis-1' }),
-    // Updated by Dockhand itself, or not at all
-    buildContainerUpdate({ containerName: 'dockhand', systemContainer: 'x' }),
-    buildContainerUpdate({ containerName: 'site-1', updateDisabled: true }),
-  ]
   return linked
 }
 
@@ -51,188 +43,73 @@ describe.concurrent('local-env update', () => {
     const result = await cli.run(['update', '--dry-run'])
 
     expect(result.exitCode).toBe(0)
-    expect(result.output).toContain('Template changed: mail')
-    expect(result.output).toContain('Updates available for redis-1')
+    expect(result.output).toContain('Apps changed: mail')
     expect(result.output).toContain('Dry run: nothing was changed')
     expect(stack().content).toBe(MAIL_V1)
-    expect(cli.dockhand.state.updatedContainers).toEqual([])
     const calls = cli.bin.calls('docker')
     expect(calls.some(compose(['pull']))).toBe(false)
-    expect(calls.some((call) => call.args.includes('prune'))).toBe(false)
   })
 
-  test('--yes updates the core stack, the stacks and the images', async () => {
+  test('updates the core stack, and only says which apps changed', async () => {
     const { cli, stack } = await createOutdated()
     await using _ = cli
 
-    const result = await cli.run(['update', '--yes'])
+    const result = await cli.run(['update'])
 
     expect(result.exitCode).toBe(0)
     const calls = cli.bin.calls('docker')
     expect(calls.some(compose(['pull', '--ignore-buildable']))).toBe(true)
     expect(calls.some(compose(['build', '--pull']))).toBe(true)
     expect(calls.some(compose(['up', '--remove-orphans']))).toBe(true)
-    expect(stack().content).toBe(MAIL_V2)
-    expect(cli.dockhand.state.updatedContainers).toEqual(['redis-1'])
-    expect(result.output).toContain('Stacks synced: mail')
-    expect(result.output).toContain('Images updated: redis-1')
-    expect(result.output).toContain('Pruned old images (0B reclaimed)')
+    // Never the images of other projects
+    expect(calls.some((call) => call.args.includes('prune'))).toBe(false)
+    expect(result.output).toContain('Apps changed: mail')
+    expect(result.output).toContain('local-env apps update')
+    expect(stack().content).toBe(MAIL_V1)
   })
 
-  test.skipIf(COMPILED)(
-    'reviews the template changes on approval',
-    async () => {
-      const { cli, stack } = await createOutdated()
-      await using _ = cli
-
-      const result = await cli.run(['update'], {
-        answers: [
-          { ask: 'Review and sync them now?', answer: true },
-          { ask: 'Apply template changes to "mail"', answer: 'apply' },
-        ],
-      })
-
-      expect(result.exitCode).toBe(0)
-      expect(stack().content).toBe(MAIL_V2)
-    },
-  )
-
-  test.skipIf(COMPILED)('leaves the review to `sources sync`', async () => {
-    const { cli, stack } = await createOutdated()
+  test('removes the images the core services left behind, only those', async () => {
+    const { cli } = await createLinkedStack()
     await using _ = cli
-
-    const result = await cli.run(['update'], {
-      answers: [{ ask: 'Review and sync them now?', answer: false }],
+    cli.bin.on('docker', ['compose', 'images'], { stdout: 'aaa\nbbb\n' })
+    cli.bin.on('docker', ['images', '--filter', 'dangling=true'], {
+      stdout: 'sha256:aaa\nsha256:other\n',
     })
+    cli.bin.on('docker', ['image', 'rm'])
+
+    const result = await cli.run(['update'])
 
     expect(result.exitCode).toBe(0)
-    expect(result.output).toContain(
-      'Run `local-env sources sync` to review them',
-    )
-    expect(stack().content).toBe(MAIL_V1)
-    // The images are updated anyway
-    expect(cli.dockhand.state.updatedContainers).toEqual(['redis-1'])
+    const removed = cli.bin
+      .calls('docker')
+      .filter((call) => call.args[0] === 'image')
+    expect(removed.map((call) => call.args)).toEqual([['image', 'rm', 'aaa']])
   })
 
-  test('upgrades the Galaxy collections of your tools, without installing them', async () => {
+  test('says which tools wait for install, and runs no playbook', async () => {
     const { cli } = await createLinkedStack({ files: GALAXY_FILES })
     await using _ = cli
     cli.home.writeJson('volumes/tools/profile.json', {
       profile: 'acme/acme.profiles.backend',
-    })
-    cli.bin.on('ansible-galaxy', ['collection', 'install'], {
-      stdout: 'geerlingguy.mac:5.1.0 was installed successfully\n',
     })
 
     const result = await cli.run(['update'])
 
     expect(result.exitCode).toBe(0)
-    expect(cli.bin.calls('ansible-galaxy')[0]?.args).toContain('--upgrade')
-    expect(result.output).toContain('✓ geerlingguy.mac 5.1.0  installed')
-    // In the summary
-    expect(result.output).toContain(
-      'Galaxy collections upgraded: geerlingguy.mac 5.1.0',
-    )
-    expect(result.output.match(/Collections from Galaxy/g)).toHaveLength(1)
+    expect(result.output).toContain('Tools to install: Backend')
+    expect(result.output).toContain('local-env install')
     expect(cli.bin.calls('ansible-playbook')).toEqual([])
-  })
-
-  test('upgrades the Galaxy collections once a day at most', async () => {
-    const { cli } = await createLinkedStack({ files: GALAXY_FILES })
-    await using _ = cli
-    cli.home.writeJson('volumes/tools/profile.json', {
-      profile: 'acme/acme.profiles.backend',
-    })
-    cli.bin.on('ansible-galaxy', ['collection', 'install'], {
-      stdout: 'geerlingguy.mac:5.1.0 was installed successfully\n',
-    })
-
-    await cli.run(['update'])
-    const second = await cli.run(['update'])
-
-    expect(second.exitCode).toBe(0)
-    expect(second.output).toContain('upgraded less than a day ago')
-    expect(cli.bin.calls('ansible-galaxy')).toHaveLength(1)
-  })
-
-  test('skips the Galaxy collections with --dry-run', async () => {
-    const { cli } = await createLinkedStack({ files: GALAXY_FILES })
-    await using _ = cli
-    cli.home.writeJson('volumes/tools/profile.json', {
-      profile: 'acme/acme.profiles.backend',
-    })
-
-    const result = await cli.run(['update', '--dry-run'])
-
-    expect(result.exitCode).toBe(0)
-    expect(result.output).toContain('Collections from Galaxy')
     expect(cli.bin.calls('ansible-galaxy')).toEqual([])
   })
 
-  test('goes on when Galaxy is out of reach', async () => {
-    const { cli } = await createLinkedStack({ files: GALAXY_FILES })
-    await using _ = cli
-    cli.home.writeJson('volumes/tools/profile.json', {
-      profile: 'acme/acme.profiles.backend',
-    })
-    cli.bin.on('ansible-galaxy', ['collection', 'install'], {
-      stderr: 'ERROR! Unknown error when attempting to call Galaxy',
-      exitCode: 1,
-    })
-
-    const result = await cli.run(['update'])
-
-    expect(result.exitCode).toBe(0)
-    expect(result.output).toContain(
-      'Could not install the collections your tools need from Galaxy',
-    )
-    expect(result.output).toContain('Update complete')
-  })
-
-  test('installs its ansible-core on a Mac set up without it', async () => {
-    const { cli } = await createLinkedStack()
-    await using _ = cli
-    // Set up when local-env used Homebrew's ansible
-    ansibleInstalled(cli, { pinned: false })
-    cli.bin.on('which', ['uv'])
-    cli.bin.on('uv', ['tool', 'install'])
-
-    const result = await cli.run(['update'])
-
-    expect(result.exitCode).toBe(0)
-    expect(cli.bin.calls('uv')[0]?.args).toContain(
-      `ansible-core==${ANSIBLE_CORE_VERSION}`,
-    )
-    // In the summary too
-    expect(
-      result.output.match(
-        new RegExp(`ansible-core ${ANSIBLE_CORE_VERSION} installed`, 'g'),
-      ),
-    ).toHaveLength(2)
-  })
-
-  test('goes on without uv, and says how to get it', async () => {
-    const { cli } = await createLinkedStack()
-    await using _ = cli
-    ansibleInstalled(cli, { pinned: false })
-    cli.bin.on('which', ['uv'], { exitCode: 1 })
-
-    const result = await cli.run(['update'])
-
-    expect(result.exitCode).toBe(0)
-    expect(result.output).toContain('`brew install uv`')
-    expect(result.output).toContain('Update complete')
-  })
-
-  test('says when everything is up to date', async () => {
+  test('says when nothing is new', async () => {
     const { cli } = await createLinkedStack()
     await using _ = cli
 
     const result = await cli.run(['update'])
 
     expect(result.exitCode).toBe(0)
-    expect(result.output).toContain('Stacks up to date with their templates')
-    expect(result.output).toContain('All containers up to date')
+    expect(result.output).toContain('Nothing new in your sources')
   })
 
   test('fails when Docker is not running', async () => {
@@ -257,7 +134,7 @@ describe.concurrent('local-env update, of local-env itself', () => {
     cli.bin.on('brew', ['upgrade', 'local-env'])
     cli.bin.on('local-env', ['update'])
 
-    const result = await cli.run(['update', '--yes'], { env: formula.env })
+    const result = await cli.run(['update'], { env: formula.env })
 
     expect(result.exitCode).toBe(0)
     expect(result.output).toContain(
@@ -270,7 +147,7 @@ describe.concurrent('local-env update, of local-env itself', () => {
     expect(result.output).toContain('Continuing with local-env 99.0.0')
     // The rest of the update runs on the new version, with the same options
     const [next] = cli.bin.calls('local-env')
-    expect(next?.args).toEqual(['update', '--yes'])
+    expect(next?.args).toEqual(['update'])
     expect(next?.env.LOCAL_ENV_UPDATED_FROM).toBe(packageJson.version)
     // under this process's command lock
     expect(next?.env.LOCAL_ENV_COMMAND_LOCK_HELD).toBe('1')
